@@ -7,6 +7,8 @@ for the router's final evaluation, so this refuses to score it. Scenario level o
 60 intents.
 
   python3 model/hebrew_router_baseline.py --massive DIR/1.1 > model/hebrew/keyword_baseline_dev.json
+  python3 model/hebrew_router_baseline.py --massive DIR/1.1 --labels > model/hebrew/labels.json
+      utterances per intent and split, and per product under model/hebrew/product_map.json (labels only)
 
 Standard library only.
 """
@@ -21,6 +23,7 @@ sys.path.insert(0, str(HERE))
 import hebrew_fertility as hf  # noqa: E402  (load_massive checks the recorded file hashes)
 
 RULES = HERE / "hebrew" / "keyword_rules.json"
+PRODUCTS = HERE / "hebrew" / "product_map.json"
 PREFIXES = set("ובהלמשכ")
 
 
@@ -81,11 +84,35 @@ def evaluate(rules, rows, train_rows):
             "top_confusions": [{"gold": g, "predicted": p, "count": c} for (g, p), c in confusions.most_common(10)]}
 
 
+def labels(rows, product_map):
+    """Counts of labels only (no text): per intent and split, and per product."""
+    splits = ("train", "dev", "test")
+    intents = sorted({r["intent"] for r in rows})
+    if set(intents) != set(product_map["intents"]):
+        raise SystemExit("Stop: product_map.json must map exactly the dataset's intents")
+    count = collections.Counter((r["intent"], r["partition"]) for r in rows)
+    by_intent = {i: {"scenario": i.split("_")[0], "product": product_map["intents"][i],
+                     **{s: count[(i, s)] for s in splits}} for i in intents}
+    by_product = {p: {s: sum(v[s] for v in by_intent.values() if v["product"] == p) for s in splits}
+                  for p in product_map["products"]}
+    by_product = {p: dict(v, intents=sum(x["product"] == p for x in by_intent.values())) for p, v in by_product.items()}
+    return {"intents": len(intents), "scenarios": len({r["scenario"] for r in rows}),
+            "utterances": {s: sum(r["partition"] == s for r in rows) for s in splits},
+            "intents_absent": {s: [i for i in intents if not count[(i, s)]] for s in splits},
+            "by_product": by_product, "by_intent": by_intent}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--massive", required=True)
     ap.add_argument("--split", default="dev", choices=["dev", "train", "test"])
+    ap.add_argument("--labels", action="store_true", help="count labels per split and product instead")
     args = ap.parse_args()
+    if args.labels:
+        data = hf.load_massive(args.massive)["he-IL"]
+        print(json.dumps({"product_map_sha256": hf.sha256(PRODUCTS),
+                          **labels(data, json.loads(PRODUCTS.read_text(encoding="utf-8")))}, indent=2))
+        return
     if args.split == "test":
         raise SystemExit("Stop: the test split is held for the router's final evaluation (HEBREW_ROUTER.md)")
     rules = json.loads(RULES.read_text(encoding="utf-8"))["scenarios"]

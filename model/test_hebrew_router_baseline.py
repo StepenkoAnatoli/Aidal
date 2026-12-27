@@ -42,6 +42,18 @@ class KeywordBaselineTests(unittest.TestCase):
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("held for the router's final evaluation", p.stderr)
 
+    def test_product_map_covers_massive_intents_once(self):
+        m = json.loads(hr.PRODUCTS.read_text(encoding="utf-8"))
+        self.assertEqual(len(m["intents"]), 60)
+        self.assertTrue(set(m["intents"].values()) <= set(m["products"]))
+        rules = json.loads(hr.RULES.read_text(encoding="utf-8"))["scenarios"]
+        self.assertEqual({i.split("_")[0] for i in m["intents"]}, set(rules))
+        rows = [dict(intent=i, scenario=i.split("_")[0], partition="train") for i in m["intents"]]
+        out = hr.labels(rows, m)
+        self.assertEqual(sum(v["intents"] for v in out["by_product"].values()), 60)
+        with self.assertRaises(SystemExit):
+            hr.labels(rows[1:], m)
+
     def test_evaluate_counts_abstentions_as_misses(self):
         rules = {"weather": ["גשם"], "alarm": ["התראה"]}
         rows = [dict(scenario="weather", intent="weather_query", utt="ירד גשם"),
