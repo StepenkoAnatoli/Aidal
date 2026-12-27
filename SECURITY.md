@@ -136,10 +136,14 @@ Wrong customer, an action nobody asked for, extra or missing fields.
   `v8.py`, `v8b.py`. A `.pt` file is a pickle, and unpickling can run code.
 - **Now:** every `torch.load` passes `weights_only=True`, which reads tensors and plain data only.
   `model/test_security.py`, `CheckpointLoadingTests`, fails if a `torch.load` lacks it or a module imports
-  `pickle`, `dill`, `cloudpickle`, `joblib` or `shelve`. Tracked Python files and the Python in notebook cells
-  are parsed, so an alias such as `from torch import load` is followed. Shell text is read by name
-  (`torch.load(`, `torch.serialization.load(`, `import` and `from`), so an alias there is not followed: shell
-  scripts, the YAML of the CI workflow, and a notebook cell's `!` and `%` lines and `%%` cells.
+  `pickle`, `dill`, `cloudpickle`, `joblib` or `shelve`. Tracked Python files, a notebook's code cells (read
+  together, in order, as one namespace) and shell heredocs whose body parses as Python are parsed: an alias
+  such as `import torch as t` is followed, a name bound by several imports is read as each, and a `torch.load`
+  imported by name (`from torch import load`, `import *`), assigned or passed on instead of called fails. All
+  shell text (shell scripts, the YAML of the CI workflow, and a notebook cell's `!` and `%` lines and `%%`
+  cells) is also searched by name for `torch.load(` and `torch.serialization.load(`, each call's arguments read
+  with Python's tokenizer so that a comment or string is not an argument (a call it cannot read fails), and for
+  `import` and `from` of those modules; outside a parsed heredoc, an alias in shell text is not followed.
   With `weights_only=True` passed explicitly, the environment variable
   `TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD` cannot turn it off (torch 2.8.0, `torch/serialization.py`, `load`).
   Before torch 2.6.0, `weights_only=True` could still run code (CVE-2025-32434, GHSA-53q9-r3pm-6pq6); CI,
@@ -191,9 +195,11 @@ Wrong customer, an action nobody asked for, extra or missing fields.
   workflow sets `permissions: contents: read`, checks out with `persist-credentials: false` and uses no
   secret. `model/test_security.py`, `WorkflowTests`, fails if a workflow adds a `pull_request_target` or
   `workflow_run` trigger, a secret, a permission other than `read`, `none` or `read-all` (quoted or not, in a
-  flow or block mapping, top-level or a job's), or a checkout step whose own `with` does not set
-  `persist-credentials: false`. It reads the YAML line by line, with no parser (CI installs none); a shape it
-  cannot read, such as a flow mapping split over lines or a `with` given by an alias, fails the test.
+  flow or block mapping, top-level or a job's), a `uses` value that is not a one-line action reference, or a
+  checkout step whose own `with` does not set `persist-credentials: false`. It reads the YAML line by line,
+  with no parser (CI installs none): a `#` inside quotes or a block scalar does not start a comment, and a line
+  inside a multi-line quoted string or a block scalar is not read as a key. Some shapes it cannot read fail the
+  test (a permissions flow mapping split over lines, a `with` given by an alias); it is not a full YAML reader.
 - **Gaps:** the actions and the Python packages are pinned by tag and version, not by hash (threat 7), and
   `main` is not protected, so a push to it needs neither CI nor review. Who may push was not checked.
 
