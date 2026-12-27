@@ -1185,6 +1185,36 @@ class PrivacyFilterTests(unittest.TestCase):
                 with self.subTest(text=text):
                     self.assertIn(kind, b.private_data(text))
 
+    def test_a_word_naming_a_phone_marks_an_unseparated_seven_or_eight_digit_number(self):
+        # Codex's review of ff27851 (1): a 7- or 8-digit run with no separator was never a phone, whatever came before
+        for text in ("My phone number is 5551234.", "My cell is 55512345.", "Text me at 5551234 tonight.",
+                     "Fax: 5551234", "Tel. 55512345", "my number is 5551234", "Contact number 5551234.",
+                     "Call me on 5551234 after six.",
+                     # the same class nearby: other words that name a phone, separated or not
+                     "You can reach me on 5551234.", "Contact me at 55512345.", "Her number is 5551234.",
+                     "my cellphone is 5551234", "my cellphone is 555-1234", "My smartphone: 555 1234",
+                     "Our landline is 555-1234."):
+            with self.subTest(text=text):
+                self.assertEqual(b.private_data(text), ["phone"])
+        # no separator, so the digits alone say nothing: "number" alone, a count, a date or no word stays a number
+        for text in ("The number of visitors was 2500000 last year.", "Call me about the order of 20231105.",
+                     "x = 12345678", "It sold 5551234 copies.", "Its confirmation number is 5551234.",
+                     "Phone sales rose from 2019.5 to 2023.75.", "We hope to reach 2500000 users.",
+                     "Contact 1500000 customers a year.", "The microphone cost 1250000 won."):
+            with self.subTest(text=text):
+                self.assertEqual(b.private_data(text), [])
+
+    def test_an_eight_group_ipv6_address_of_hex_letters_only_is_found_and_a_code_name_is_not(self):
+        # Codex's review of ff27851 (3): the rule for a::b dropped every match with no digit, a whole address too
+        for text in ("fdab:cdef:beef:cafe:face:dead:abcd:beef", "Ping FDAB:CDEF:BEEF:CAFE:FACE:DEAD:ABCD:BEEF now.",
+                     "It is [fdab:cdef:beef:cafe:face:dead:abcd:beef]:443 here.",
+                     "fdab:cdef:beef::face:dead:abcd:beef", "Try fdab:cdef::beef."):  # compressed, with a single colon
+            with self.subTest(text=text):
+                self.assertEqual(b.private_data(text), ["ip"])
+        for text in ("Use a::b here.", "Call Abc::Def in C++.", "x = cafe::bead", "Then dead::beef::face runs."):
+            with self.subTest(text=text):
+                self.assertEqual(b.private_data(text), [])
+
     def test_code_list_numbers_years_and_dates_are_not_domains_or_phones(self):
         for text in ("```python\nself.name = item.id\nplt.show()\napp.run()\n```", "Call `asyncio.run()` there.",
                      "Steps: 3.La salle, 4.In the end.", "Barack Obama (2009-2017) and Bush (2001-2009).",
@@ -1278,6 +1308,20 @@ class PrivacyFilterTests(unittest.TestCase):
         self.assertEqual(dropped, [("ride", ["address"]), ("home", ["address"]), ("late", ["address"])])
         self.assertFalse(b.customer_address("Is that the store at 12 Main Street?"))
         self.assertTrue(b.customer_address("We're at 1600 N Lake Shore Drive now."))
+
+    def test_a_customer_address_on_a_numbered_street_is_found(self):
+        # Codex's review of ff27851 (2): the street's name had to be a word, so 5th Avenue or 42nd Street was missed
+        for text in ("My address is 123 5th Avenue.", "I live at 200 W 42nd Street.", "Deliver it to 12 1st Ave please.",
+                     "I'm at 9 East 3rd St.", "Pick me up at 350 2nd Avenue.", "My address is 45 100 Street.",
+                     # the same class nearby: names with an apostrophe or a hyphen, or after Saint shortened
+                     "I live at 450 O'Farrell Street.", "I live at 450 O\u2019Farrell Street.",
+                     "I live at 12 Wilkes-Barre Road.", "I live at 3 St. James Place."):
+            with self.subTest(text=text):
+                self.assertTrue(b.customer_address(text))
+        for text in ("Is that the store at 12 5th Avenue?", "The theatre on 42nd Street, two tickets.",
+                     "I live 3 blocks away."):
+            with self.subTest(text=text):
+                self.assertFalse(b.customer_address(text))
 
     def test_the_build_lists_dropped_taskmaster_dialogues_by_id_and_category_only(self):
         t = BuildTests("test_the_corpus_has_only_the_pinned_sources_and_no_duplicates")
@@ -1419,6 +1463,27 @@ class SamplerTests(unittest.TestCase):
             held = {r["text"] for r in got["holdout"]}
             for name, arm in got["arms"].items():
                 self.assertFalse(held & {r["text"] for r in arm}, f"seed {seed}: a held-out text in {name}")
+
+    def test_each_source_gets_its_holdout_when_its_units_are_shared_with_an_earlier_source(self):
+        # Codex's review of ff27851 (4): a unit spanning two sources was drawn by the first only, so z-v9, whose every
+        # dialogue is a copy of an a-v9 one, held out 0 of its 10 at seed 4 and nothing said so
+        a = [dialogue("a-v9", i, 10) for i in range(100)]
+        z = [dict(dialogue("z-v9", i, 10), text=a[i]["text"]) for i in range(10)]
+        records = a + z + [book(n, k, 50) for n in range(20) for k in range(40)]
+        got = b.sample_arms(records, words, seed=4)
+        held = got["holdout"]
+        self.assertGreaterEqual(sum(r["source"] == "z-v9" for r in held), 2)  # 20% of z-v9's 10
+        for seed in range(10):
+            try:
+                got = b.sample_arms(records, words, seed=seed)
+            except SystemExit as e:
+                self.assertIn("holdout", str(e))  # over a fraction: the stop of Fable's review of 1678f36
+                continue
+            for source, total in (("a-v9", 1000), ("z-v9", 100)):
+                n = sum(words(r) for r in got["holdout"] if r["source"] == source)
+                self.assertGreaterEqual(n, 0.2 * total, f"seed {seed}: {source}")
+                self.assertEqual(got["report"]["holdout"]["tokens"][source], n)
+            self.assertEqual(got["report"]["holdout"]["units"], len({r["text"] for r in got["holdout"]}))
 
     def test_nothing_left_to_sample_stops_with_a_message_not_a_traceback(self):
         # the same review: a holdout of 0.999, a one-unit source or zero token counts divided by zero

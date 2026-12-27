@@ -154,18 +154,28 @@ def _code_view(code):
     return "".join(out)
 
 
-PHONE_CUE = re.compile(r"\b(?:call|phone|tel|telephone|ring|mobile|cell|fax|whatsapp|text|sms|number|contact|reach|"
-                       r"dial)\b[^\n]{0,25}$", re.I)
-NOT_PHONE = re.compile(rf"\d+\.\d+|(?:1[5-9]|20)\d\d\s*[{DASHES}]\s*(?:1[5-9]|20)\d\d|\d{{4}}-\d{{2}}-\d{{2}}|\d{{1,3}}(?: \d{{3}})+")
+# cellphone, smartphone and landline too (Codex's review of ff27851)
+PHONE_CUE = re.compile(r"\b(?:call|(?:tele|cell|smart)?phone|landline|tel|ring|mobile|cell|fax|whatsapp|text|sms|number|"
+                       r"contact|reach|dial)\b[^\n]{0,25}$", re.I)
+# digits with no separator have no phone's shape, so only a word that names a phone says they are one: not "number"
+# (an order or confirmation number, a count), "contact" or "reach" alone (Codex's review of ff27851)
+NAMED_PHONE = re.compile(r"\b(?:call|(?:tele|cell|smart)?phone|landline|tel|ring|mobile|cell|fax|whatsapp|text|sms|dial|"
+                         r"(?:reach|contact) (?:me|us)|(?:my|your|his|her|contact) number)\b[^\n]{0,25}$", re.I)
+# a decimal, a year range, a date (2023-11-05, or 20231105 with no separator), a number grouped in thousands
+NOT_PHONE = re.compile(rf"\d+\.\d+|(?:1[5-9]|20)\d\d\s*[{DASHES}]\s*(?:1[5-9]|20)\d\d|\d{{4}}-\d{{2}}-\d{{2}}|"
+                       r"(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])|\d{1,3}(?: \d{3})+")
 
 
 def _short_phone(text, m):
     """A 7- or 8-digit run counts as a phone number only after a word such as "call" or "mobile", or with a
-    leading + or (; and never when it is a year range, a date, a decimal or a number grouped in thousands."""
-    hit = m.group()
-    if not re.search(rf"[ (){DASHES}._]", hit) or NOT_PHONE.fullmatch(hit.strip("()")):
+    leading + or (; with no separator, only after a word that names a phone (NAMED_PHONE); and never when it is a
+    year range, a date, a decimal or a number grouped in thousands."""
+    hit, before = m.group(), text[max(0, m.start() - 40):m.start()]
+    if NOT_PHONE.fullmatch(hit.strip("()")):
         return False
-    return hit.startswith(("+", "(")) or bool(PHONE_CUE.search(text[max(0, m.start() - 40):m.start()]))
+    if not re.search(rf"[ (){DASHES}._]", hit):
+        return bool(NAMED_PHONE.search(before))
+    return hit.startswith(("+", "(")) or bool(PHONE_CUE.search(before))
 
 
 def private_data(text):
@@ -176,8 +186,8 @@ def private_data(text):
         where = CODE.sub(lambda c: _code_view(c.group()), rest) if kind == "bare" else rest  # same offsets
         for m in pattern.finditer(where):
             hit, digits = m.group(), sum(c.isdigit() for c in m.group())
-            if kind == "ip" and ":" in hit and not any(c.isdigit() for c in hit):
-                continue  # a::b is a name, not an address
+            if kind == "ip" and ":" not in hit.replace("::", "") and not any(c.isdigit() for c in hit):
+                continue  # a::b is a name, not an address; with a single colon too it is one (Codex's review of ff27851)
             if kind == "phone":
                 if digits < 7 or re.fullmatch(r"\(?\d+\.\d+\)?", hit) or (digits < 9 and not _short_phone(rest, m)):
                     continue  # a date, a score, a decimal, or a short number with nothing to say it is a phone
@@ -190,16 +200,19 @@ def private_data(text):
     return sorted(found)
 
 
-STREET = re.compile(r"\b\d{1,5}\s+(?:[NSEW]\.?\s+)?(?:[A-Z][a-z]+\s+){1,3}(?:St|Street|Ave|Avenue|Rd|Road|Blvd|"
-                    r"Boulevard|Dr|Drive|Ln|Lane|Way|Ct|Court|Pl|Place|Pkwy|Parkway)\b", re.I)
+# a street's name: words (O'Farrell, Wilkes-Barre, St. James), or a number or an ordinal (5th Avenue, 42nd Street;
+# Codex's review of ff27851)
+STREET = re.compile(r"\b\d{1,5}\s+(?:[NSEW]\.?\s+)?(?:(?:St\.|(?:[A-Z]['\u2019])?[A-Z][a-z]+(?:-[A-Z][a-z]+)*|"
+                    r"\d{1,4}(?:st|nd|rd|th)?)\s+){1,3}(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Dr|Drive|Ln|Lane|"
+                    r"Way|Ct|Court|Pl|Place|Pkwy|Parkway)\b", re.I)
 OWN_PLACE = re.compile(r"\b(?:i'?m at|i am at|we are at|we're at|my (?:home|house|address|apartment|place)|i live|"
                        r"deliver(?:ed|y)? (?:it )?to|pick (?:me|us) up (?:at|from)|from my|address is)\b", re.I)
 
 
 def customer_address(text):
     """Whether a customer's turn gives a street address as where they are, live or want something delivered: a
-    street address (a number, one to three words and a street type) with "I'm at", "my home", "I live",
-    "deliver to", "pick me up at" or the like in the 50 characters before it. The pattern scan of the
+    street address (a number, one to three words, numbers or ordinals and a street type) with "I'm at", "my home",
+    "I live", "deliver to", "pick me up at" or the like in the 50 characters before it. The pattern scan of the
     kept Taskmaster-1 dialogues (taskmaster1-privacy-check.md) found 111 such dialogues; GPT's review of b11aa03
     asked for them to be dropped or kept by decision, and they are dropped. A business's address, with no such
     words before it, stays."""
@@ -843,8 +856,9 @@ def _take(ordered, target, count):
 
 def sample_arms(records, count, mixes=MIXES, holdout=0.2, seed=9, budget=None, books=BOOKS):
     """The holdout and one corpus per mix. `count(record)` gives a record's tokens. First, for each dialogue
-    source (every source but `books`), its holdout units (_holdout_units: groups, numbered copies and
-    near-duplicates, each whole) in a seeded order go to the holdout until it has `holdout` of the source's tokens: one holdout, fixed before any arm is drawn and shared by all. Then each arm takes
+    source (every source but `books`), the holdout units holding its records (_holdout_units: groups, numbered copies
+    and near-duplicates, each whole, across the sources) in a seeded order go to the holdout until it has `holdout` of
+    the source's tokens: one holdout, fixed before any arm is drawn and shared by all. Then each arm takes
     budget x its dialogue share from the rest of each dialogue source, in proportion to that source's
     tokens, whole groups in a seeded order, and budget x its books share from the books, record by record
     in a seeded order of books; each side stops at the first record that reaches its share. The budget
@@ -867,13 +881,16 @@ def sample_arms(records, count, mixes=MIXES, holdout=0.2, seed=9, budget=None, b
         raise SystemExit(f"Stop: the corpus needs books ({books}) and at least one dialogue source to sample arms.")
     held, trainable, totals, held_units = [], {}, {}, 0
     # units across every dialogue source (GPT's review of 7de46fe: made per source, a dialogue's near-copy in another
-    # source stayed trainable when it was held out); each unit is drawn by the first source it has records in
+    # source stayed trainable when it was held out); each source draws from every unit it has records in, so a unit
+    # an earlier source took counts for both (Codex's review of ff27851: drawn by the first source only, a later
+    # source whose units were all shared could be left below its fraction with no error)
     units = _holdout_units([r for r in records if r["source"] != books])
-    home = {id(u[0]): min(r["source"] for r in u) for u in units}
     out_ids = set()
     for source in sources:
-        mine = sorted((u for u in units if home[id(u[0])] == source), key=lambda u: min(r["group"] for r in u))
+        mine = sorted((u for u in units if any(r["source"] == source for r in u)),
+                      key=lambda u: min(r["group"] for r in u))
         random.Random(f"{seed}:holdout:{source}").shuffle(mine)
+        mine = [u for u in mine if id(u[0]) not in out_ids]  # held out already, by an earlier source
         totals[source] = sum(tok(r) for r in records if r["source"] == source)
         if not totals[source]:
             raise SystemExit(f"Stop: {source} has no tokens to hold out or sample.")
