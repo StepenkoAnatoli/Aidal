@@ -1,5 +1,5 @@
 {
-  "about": "The Aidal-Benchmark fingerprint exports benchmark_fingerprints.py may use, by the SHA-256 of the file (GPT's review of 7c8041e: a file was checked for its shape only, so one made from other text passed). Hashes and counts only: the fingerprint files stay outside this public repository. Anyone with the benchmark at benchmark_commit can run the command and compare the file's hash (the export is deterministic). Only the owner sets an entry to approved; pending and revoked are refused.",
+  "about": "The Aidal-Benchmark fingerprint exports benchmark_fingerprints.py may use, by the SHA-256 of the file (GPT's review of 7c8041e: a file was checked for its shape only, so one made from other text passed), and the benchmark embeddings files benchmark_semantic.py may use, by the SHA-256 of the file, with their model, weights hash, counts and the calibrated threshold. Hashes, counts, model identifiers and thresholds only: the fingerprint, texts and embeddings files stay outside this public repository. Anyone with the benchmark at benchmark_commit can run the command and compare the file's hash (the export is deterministic). Only the owner sets an entry to approved; pending and revoked are refused.",
   "exports": {
     "47168a4d2b7ac8465241921abb80f9742961142103da2fceb218be3527acff9b": {
       "status": "revoked",
@@ -22,8 +22,8 @@
       "unicode_version": "15.1.0"
     },
     "b4fedfb4aec07cda47a230f368a5aba1671009b36fcf68835821cb861915b067": {
-      "status": "pending",
-      "reason": "made from Aidal-Benchmark PR #4 (branch fingerprint-export) at f0613748, not yet merged; the owner approves it once it is",
+      "status": "revoked",
+      "reason": "format aidal-benchmark-fingerprints/1, made from Aidal-Benchmark PR #4 at f0613748: it has no digests of short texts or paraphrase canaries, which this gate now requires (owner's request, 27 December 2026), so it is never to be used; the export of 0c389516 replaces it",
       "made": "25 December 2026",
       "benchmark_commit": "f0613748105ba3f84b9ae87597a90a6f68c981c2",
       "command": "python -m aidalbench fingerprints --out <a file outside every repository>",
@@ -40,6 +40,40 @@
         ]
       },
       "unicode_version": "15.1.0"
+    },
+    "93a9e54bf223d065489d1e5fcd74a93dedb365db55e66536d9f1f0c39e4971b2": {
+      "status": "pending",
+      "reason": "format aidal-benchmark-fingerprints/2, made from Aidal-Benchmark branch fingerprint-export-semantic at 0c389516 (stacked on PR #4), not yet merged; the owner approves it once it is",
+      "made": "27 December 2026",
+      "benchmark_commit": "0c389516a175566657d6021fd0919152e0853281",
+      "command": "python -m aidalbench fingerprints --out <a file outside every repository> --semantic-texts <another>",
+      "format": "aidal-benchmark-fingerprints/2",
+      "bank_sha256": "5e495cfd128feb465b65907bd5f27c40d613d05f53303aa70f04efb9f14261e4",
+      "runs": 2415,
+      "short": {
+        "whole": 337,
+        "runs": 128
+      },
+      "paraphrases": {
+        "rules": "aidalbench-paraphrase/1",
+        "texts": 175,
+        "variants": 698,
+        "runs": 3055,
+        "whole": 220,
+        "short_runs": 302
+      },
+      "sources": {
+        "files": 28,
+        "texts": 1209,
+        "texts_under_n_words": 1050,
+        "prompts": 910,
+        "splits": [
+          "dev",
+          "validation"
+        ]
+      },
+      "unicode_version": "15.1.0"
     }
-  }
+  },
+  "embeddings": {}
 }

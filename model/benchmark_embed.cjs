@@ -1,0 +1,100 @@
+// The embedding model of the benchmark fingerprint gate's semantic layer (BENCHMARK_FINGERPRINTS.md):
+// multilingual-e5-small, int8 (q8), through Transformers.js, as general/bakeoff.cjs ran it, with the "query: "
+// prefix on both sides (e5's model card: use it for symmetric similarity) and mean pooling, unit length.
+// benchmark_semantic.py runs this as a child process; it is not meant to be run by hand.
+//
+//   npm install --no-save @huggingface/transformers@4
+//   node model/benchmark_embed.cjs embed --models DIR [--model ID] [--dtype q8]
+//   node model/benchmark_embed.cjs score --models DIR --embeddings FILE [--model ID] [--dtype q8]
+//
+// The model is read from DIR/ID only (no download): benchmark_semantic.py hashes those files, so the weights it
+// records are the weights that ran. Protocol: one JSON line in per batch, {"texts": [...]}, one JSON line out:
+// embed answers {"vectors": [base64 of little-endian float32, ...]}, score answers {"scores": [...], "index":
+// [...]}, each window's best cosine against the embeddings file's vectors and that vector's index. No text is
+// written anywhere.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const readline = require('readline');
+
+const PREFIX = 'query: ';
+
+function args(argv) {
+  const out = { mode: argv[0], model: 'Xenova/multilingual-e5-small', dtype: 'q8' };
+  for (let i = 1; i < argv.length; i += 2) {
+    const key = argv[i].replace(/^--/, '');
+    if (!['models', 'model', 'dtype', 'embeddings', 'threads'].includes(key) || argv[i + 1] === undefined) {
+      throw new Error(`unknown or incomplete option ${argv[i]}`);
+    }
+    out[key] = argv[i + 1];
+  }
+  if (!['embed', 'score'].includes(out.mode) || !out.models || (out.mode === 'score' && !out.embeddings)) {
+    throw new Error('usage: benchmark_embed.cjs embed|score --models DIR [--embeddings FILE] [--model ID] [--dtype q8]');
+  }
+  return out;
+}
+
+async function extractor({ models, model, dtype, threads }) {
+  let lib;
+  try {
+    lib = await import('@huggingface/transformers');
+  } catch {
+    throw new Error('the semantic layer needs Transformers.js: npm install --no-save @huggingface/transformers@4');
+  }
+  lib.env.localModelPath = path.resolve(models);
+  lib.env.allowRemoteModels = false;
+  lib.env.allowLocalModels = true;
+  const options = { dtype };
+  if (threads) options.session_options = { intraOpNumThreads: Number(threads), interOpNumThreads: 1 };
+  const extract = await lib.pipeline('feature-extraction', model, options);
+  return async (texts) => {
+    const t = await extract(texts.map((x) => PREFIX + x), { pooling: 'mean', normalize: true });
+    const [n, d] = t.dims;
+    return Array.from({ length: n }, (_, r) => Float32Array.from(t.data.subarray(r * d, (r + 1) * d)));
+  };
+}
+
+function readEmbeddings(file) {
+  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const buf = Buffer.from(data.vectors, 'base64');
+  const all = new Float32Array(buf.buffer, buf.byteOffset, buf.length / 4);
+  if (all.length !== data.count * data.dim) throw new Error('the embeddings file holds a different number of vectors');
+  return { flat: Float32Array.from(all), dim: data.dim, count: data.count };
+}
+
+function best(v, { flat, dim, count }) {
+  let top = -2, at = -1;
+  for (let j = 0; j < count; j++) {
+    let s = 0;
+    const o = j * dim;
+    for (let k = 0; k < dim; k++) s += v[k] * flat[o + k];
+    if (s > top) { top = s; at = j; }
+  }
+  return [top, at];
+}
+
+async function main() {
+  const a = args(process.argv.slice(2));
+  const embed = await extractor(a);
+  const bench = a.mode === 'score' ? readEmbeddings(a.embeddings) : null;
+  if (bench && (await embed(['probe']))[0].length !== bench.dim) throw new Error('the model width is not the file\'s');
+  const lines = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+  for await (const line of lines) {
+    if (!line.trim()) continue;
+    const { texts } = JSON.parse(line);
+    const vectors = texts.length ? await embed(texts) : [];
+    let out;
+    if (bench) {
+      const scored = vectors.map((v) => best(v, bench));
+      out = { scores: scored.map((x) => x[0]), index: scored.map((x) => x[1]) };
+    } else {
+      out = { vectors: vectors.map((v) => Buffer.from(v.buffer, v.byteOffset, v.byteLength).toString('base64')) };
+    }
+    process.stdout.write(JSON.stringify(out) + '\n');
+  }
+}
+
+main().catch((e) => {
+  process.stderr.write(`benchmark_embed.cjs: ${e.message}\n`);
+  process.exit(2);
+});

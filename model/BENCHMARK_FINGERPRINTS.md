@@ -1,12 +1,24 @@
-# Benchmark fingerprints (format aidal-benchmark-fingerprints/1)
+# Benchmark fingerprints (format aidal-benchmark-fingerprints/2)
 
-`policy_gate.py run-file` refuses a training corpus that holds text from Aidal-Benchmark, the private benchmark (owner's request, 24 December 2026: "build the fingerprint contamination check in both repos"). This repository is public and may hold none of that text, so the benchmark writes a fingerprint file instead, and this side looks for its digests. The rules below are Aidal's own implementation (`model/benchmark_fingerprints.py`); Aidal-Benchmark implements the same rules on its side (`docs/fingerprints.md` there). Neither imports the other's code. Both test the vector below, so a change on one side that the other lacks fails a test.
+`policy_gate.py run-file` refuses a training corpus that holds text from Aidal-Benchmark, the private benchmark (owner's request, 24 December 2026: "build the fingerprint contamination check in both repos"), and puts records that may hold it in a review queue the owner reads before approving the run (owner's request, 27 December 2026: "Fix the paraphrase weakness in the benchmark fingerprint gate"). This repository is public and may hold none of that text, so the benchmark writes a fingerprint file of digests instead, and a private texts file that only the semantic layer's `embed` reads, outside this repository. The rules below are Aidal's own implementation (`model/benchmark_fingerprints.py`, `model/benchmark_semantic.py`); Aidal-Benchmark implements the same digest rules on its side (`docs/fingerprints.md` there). Neither imports the other's code. Both test the vectors below, so a change on one side that the other lacks fails a test.
+
+## Layers
+
+| Layer | Looks for | On a find |
+|---|---|---|
+| Exact | any 8 consecutive words of a benchmark text, of a rendered prompt or of a paraphrase canary; the canary line | refuses: no run file, exit 1 |
+| Short, whole | all the words of a benchmark text of 4 to 7 words, in a row | refuses |
+| Short, review | all the words of a benchmark text of 3 words, or any 4 consecutive words of one under 8 words (or of a canary under 8 words) | review queue |
+| Semantic | a window of a record whose cosine against a window of a benchmark text of 8 words or more is at or above the pin's threshold | review queue |
+
+The exact 8-word layer is the floor and is unchanged in what it refuses. Which short-text digests refuse and which go to review was measured on the clean v9 corpora (below): no clean record holds a whole benchmark text of 4 to 7 words, some hold one of 3 words or a 4-word run, and nearly all hold one of 1 or 2 words, so those are not looked for. The semantic layer does not refuse: an embedding model cannot tell a leaked item from an ordinary text on the same subject, so a person decides.
 
 ## Words, runs and digests
 
 - **Words of a text:** Unicode NFKC normalisation, then `casefold()`; every character whose Unicode general category does not begin with L (letter), M (mark) or N (number) becomes a space; split on whitespace.
-- **A run:** 8 consecutive words of one text. A text of fewer than 8 words has none.
-- **A digest:** the SHA-256 of a run's words joined by single spaces, in UTF-8, as 64 lowercase hex characters.
+- **A run:** 8 consecutive words of one text. A text of fewer than 8 words (a **short text**) has none; its **whole digest** is the digest of all its words, and its **short runs** are its runs of 4 words.
+- **A digest:** the SHA-256 of words joined by single spaces, in UTF-8, as 64 lowercase hex characters.
+- **The words of a corpus record:** the words of each of its strings of two words or more, under any key (`text`, `prompt`, `messages` and the rest), in order, as one sequence. Every run of each string is a run of the sequence, and a text split across two fields (two turns) is whole in it. One-word strings (a turn's role) are left out so they do not split it.
 
 ## The file
 
@@ -14,24 +26,33 @@ A JSON object, written by `python -m aidalbench fingerprints --out FILE` in Aida
 
 | Key | Value |
 |---|---|
-| `format`, `n` | `"aidal-benchmark-fingerprints/1"`, `8` |
+| `format`, `n`, `short_n` | `"aidal-benchmark-fingerprints/2"`, `8`, `4` |
 | `unicode_version` | the Unicode version of the Python that wrote the file |
 | `runs` | the sorted, distinct digests of every run of every benchmark text |
+| `short` | `{"whole": {"1": [...], ..., "7": [...]}, "runs": [...]}`: the whole digests of the short bank strings by word count, and the digests of their 4-word runs |
+| `paraphrases` | `{"rules", "texts", "variants", "runs", "short"}`: the paraphrase canaries, deterministic rule-based variants of every bank string of 4 words or more made at export time (Aidal-Benchmark `aidalbench/paraphrase.py`, AI-drafted rules; its decision 55): the rules' name, how many strings had variants and how many distinct variants there were, the digests of their 8-word runs, and the whole digests and 4-word runs of the variants under 8 words, as in `short`. The variants themselves are never written |
 | `canary` | `{"words": k, "sha256": d}`: the benchmark canary's word count and the digest of its k words |
 | `self_check` | `{"text": ..., "runs": [...]}`: the vector below |
 | `sources` | counts of bank files, texts, texts under 8 words and rendered prompts, and the splits exported |
 | `bank_sha256` | a hash of the benchmark's bank files |
 
+With `--semantic-texts TEXTS` the export also writes the texts file (format `aidal-benchmark-texts/1`): every distinct bank string, and each item's strings of two words or more joined, each with an ID (the first 16 hex characters of its SHA-256), its kind and word count. It holds the benchmark's text itself: only `benchmark_semantic.py embed` reads it, it refuses it inside this repository, inside any git checkout or with more than one hard link, and nothing made from it but hashes, counts, the model and the threshold comes into this repository.
+
 ## The pin
 
-A file is used only if [`benchmark-fingerprints.lock.json`](benchmark-fingerprints.lock.json) pins the SHA-256 of its bytes as `approved` (GPT's review of 7c8041e: a file was checked for its shape only, so one made from other text, with any bank hash, passed and checked nothing). Each entry holds hashes and counts only, never digests: the benchmark commit and command that made the export, its bank hash, its number of runs, its `sources` and its Unicode version. The export is deterministic, so anyone with the benchmark at that commit can make it again and compare the hash. Only the owner sets an entry to `approved`; `pending` and `revoked` entries are refused, and so is a file whose bank hash, runs, sources or Unicode version differ from its entry. `train.py` reads the entry again: it must still be `approved`, and its bank hash, runs, benchmark commit, sources and Unicode version must still be those the run file recorded (GPT's review of 2fcfc0c: an entry edited after the run file was made, still approved, passed). The pin, like the lock, guards against mistakes: someone who can edit this repository can edit it too.
+A file is used only if [`benchmark-fingerprints.lock.json`](benchmark-fingerprints.lock.json) pins the SHA-256 of its bytes as `approved` (GPT's review of 7c8041e: a file was checked for its shape only, so one made from other text, with any bank hash, passed and checked nothing). Each `exports` entry holds hashes and counts only, never digests: the benchmark commit and command that made the export, its format, bank hash, number of runs, its `short` and `paraphrases` counts, its `sources` and its Unicode version. The export is deterministic, so anyone with the benchmark at that commit can make it again and compare the hash. Only the owner sets an entry to `approved`; `pending` and `revoked` entries are refused, and so is a file whose format, bank hash, runs, counts, sources or Unicode version differ from its entry. `train.py` reads the entry again: it must still be `approved`, and its bank hash, runs, benchmark commit, sources, Unicode version, format and counts must still be those the run file recorded (GPT's review of 2fcfc0c: an entry edited after the run file was made, still approved, passed). The pin, like the lock, guards against mistakes: someone who can edit this repository can edit it too.
+
+The `embeddings` section pins the benchmark embeddings files the same way, by the SHA-256 of the file: `status`, `model`, `dtype`, `prefix`, `pooling`, `weights_sha256` (the model files' hash), `dim`, `count` (windows embedded), `window`, `min_words`, `bank_sha256`, `texts_sha256`, the calibrated `threshold`, and the benchmark commit, command and calibration run that made them. No vector, no window ID and no text. It is empty until the calibration below has run and the owner approves an entry, so until then `run-file` refuses every corpus.
 
 ## What this side does
 
-- `load` reads the file once, hashes those bytes and parses the same bytes. It refuses a file the pin does not approve (above), a file inside this repository, inside any other git checkout, or with more than one hard link (it may be a repository file under another name); a file with no `bank_sha256` digest; `sources` whose splits are not distinct names from `dev`, `validation` and `final-test`, or whose counts cannot describe a bank (whole numbers: files and texts at least 1, prompts 0 or more, texts under 8 words from 0 to texts); a file of another format or `n`, a file whose `unicode_version` is not this Python's `unicodedata.unidata_version`, an empty or malformed `runs`, a canary without a word count and digest, and a `self_check` that is not the vector, or that this Python does not reproduce. A field of the wrong type is refused like a missing one.
-- `scan` reads the corpus (JSONL records; a line that is not a JSON object is a text of its own). Every string of a record, under any key (`text`, `prompt`, `messages` and the rest), is a text of its own. A record matches if any of its runs has a digest in `runs`, or any k consecutive words have the canary's digest. A match is reported by its line number in the corpus, a hash prefix of its ID, the number of runs and digest prefixes: never by text, and never by the ID itself, which comes from the corpus and can hold the benchmark's text (GPT's review of f21b613).
-- `run-file --benchmark-fingerprints FILE` makes no run file if any record matches, and records the file's hash, the benchmark commit its pin names, the bank hash, the number of runs, its `sources` and Unicode version, the splits the file covers (so the owner sees whether the final test was in it), the corpus hash, the records checked and `matches: 0`. That record is part of the plan the owner's approval quotes (`plan_sha256`), so it cannot be edited afterwards. `train.py` refuses a run file without that record, one whose record names another corpus, and one whose export's pin entry is no longer approved or no longer says what the record says (above); a run file made before the record held `sources` and the Unicode version is refused and must be made again.
-- By hand: `python3 model/benchmark_fingerprints.py --fingerprints FILE CORPUS` (exit 1 on a match).
+- `benchmark_fingerprints.load` reads the file once, hashes those bytes and parses the same bytes. It refuses a file the pin does not approve (above), a file inside this repository, inside any other git checkout, or with more than one hard link (it may be a repository file under another name); a file with no `bank_sha256` digest; `sources` whose splits are not distinct names from `dev`, `validation` and `final-test`, or whose counts cannot describe a bank (whole numbers: files and texts at least 1, prompts 0 or more, texts under 8 words from 0 to texts); a file of another format, `n` or `short_n` (format 1 has no short or canary digests), malformed `short` or `paraphrases`, a file whose `unicode_version` is not this Python's `unicodedata.unidata_version`, an empty or malformed `runs`, a canary without a word count and digest, and a `self_check` that is not the vector, or that this Python does not reproduce. A field of the wrong type is refused like a missing one.
+- `benchmark_fingerprints.scan` reads the corpus (JSONL records; a line that is not a JSON object is a text of its own) as words of a record (above). A record **matches** if it holds a run in `runs` or `paraphrases.runs`, the canary's k words, or a whole digest of 4 to 7 words; it goes to **review** if it holds none of those but a whole digest of 3 words or a 4-word run of `short.runs` or `paraphrases.short.runs`. Each is reported by its line number in the corpus, a hash prefix of its ID, counts and digest prefixes: never by text, and never by the ID itself, which comes from the corpus and can hold the benchmark's text (GPT's review of f21b613).
+- `benchmark_semantic.py embed --texts TEXTS --models DIR --out EMBEDDINGS` embeds every benchmark text of 8 words or more (strings and item joins), in windows of 32 words every 16 (so any 17 consecutive words are whole in one window), with multilingual-e5-small int8 through Transformers.js (`benchmark_embed.cjs`, as `general/bakeoff.cjs` ran it; prefix `query: `, mean pooling, normalised), read from a local folder whose files it hashes (`weights_sha256`). The embeddings file is private like the texts file.
+- `benchmark_semantic.py scan --embeddings EMBEDDINGS --models DIR CORPUS --out REPORT` embeds, with the same model, the windows of each corpus string of 8 words or more and the windows of the record's joined strings that cross from one string to the next, so a text split across two fields is whole in one window. A record's score is its best window's best cosine against any benchmark window; a record at or above the pin's threshold is flagged by line, ID hash prefix, score, the benchmark window's ID (text ID and window number), where in the record (`string i` or `joined`) and how many windows reached the threshold. The report, like the queue, names records close to benchmark text, so it is refused inside this repository or any git checkout.
+- `run-file --benchmark-fingerprints FILE --semantic-scan REPORT --review-out QUEUE` makes no run file if any record matches. Otherwise it writes the review queue (format `aidal-benchmark-review/1`: the short-text and semantic entries, sorted by line, no text) to `QUEUE`, outside every repository, and records in the plan the fingerprint check (the file's hash, the benchmark commit its pin names, the bank hash, the counts, its `sources` and Unicode version, the splits the file covers, so the owner sees whether the final test was in it, the corpus hash, the records checked, `matches: 0`, the short-text thresholds and the number queued) and the review (the queue's hash, its entries and records, and the semantic scan's report hash, embeddings hash, model, weights, windowing, threshold, windows and records flagged). The report must be of this corpus, of the export's bank, made with an embeddings file the pin approves, at the pin's model, weights, windowing and threshold. All of it is part of the plan the owner's approval quotes (`plan_sha256`), so it cannot be edited afterwards; the first call names the queue and its counts with the plan's hash. `train.py` refuses a run file without these records, one whose records name another corpus, and one whose export's or embeddings file's pin entry is no longer approved or no longer says what the records say; a run file made before the records existed is refused and must be made again.
+- By hand: `python3 model/benchmark_fingerprints.py --fingerprints FILE CORPUS` (exit 1 on a match; review entries are listed by line and ID hash).
+- `benchmark_calibrate.py` measures every layer on planted controls (below).
 
 ## Vector
 
@@ -48,12 +69,30 @@ bbd2f60a0a6a167d4ce6582fc7a8a0bc9c3765e3af510e0115d7e90754f40263
 a2e7f0013cef7829f5df3ce315cb180e53a0588c7badbf837445dcd4cea97409
 ```
 
+Short vector. Text: `Ｒefund the Straße café’s ﬁle!` Words: `refund the strasse café s file` (6 words). Whole digest:
+
+```
+53e5a28522786b0d85fc94481d12a08e6176cf8dc8e64f814f908fe1ba0557dc
+```
+
+Its 3 runs of 4 words, in order:
+
+```
+4bfe42ae354fc4e9294d2d415113b5b3716e6189fca64c6b54a4b91ff535f4ee
+eb028a5857bf587508faa4d2d6c76cf1df012771c37672acfd24457b11223264
+b1f77ebd0c08c29f14285399d1e49490f35419c91ee6945bdc1aa2152eb769f7
+```
+
 ## Limits
 
-- Exact runs only: a paraphrase, a word changed in every 8-word window, a benchmark text under 8 words and a run across two benchmark strings (two turns of a dialogue) are not found. Zero matches is zero matches under these rules, not proof that no benchmark text is in the corpus.
-- The fingerprint file is checked when the run file is made. A benchmark item added later is not in that check: make the run file from a current export.
-- The run file is the trust root, as for its other fields: someone who can edit it can edit this record too.
-- The file does not hide text from someone who can guess it (a guessed sentence can be confirmed against it), so it stays outside this repository and private.
+- The exact and short layers find exact digests only. A paraphrase that is not one of the canaries, a word changed in every 8-word window (every 4-word one for a short text), a whole short text of 1 or 2 words, and a run across two benchmark strings in an order the bank does not hold are not found by them.
+- The semantic layer embeds benchmark texts of 8 words or more only: the short texts (most of the bank's strings) are not embedded, so a paraphrased or negated short text is found only if one of its 4-word runs survives, and only into the review queue.
+- The semantic layer scores windows of 32 words. Benchmark text that is a small part of a window (a sentence inside a long paragraph) scores lower than the same text alone, and text cut into pieces smaller than about a window apart, or spread over three or more fields, may not be whole in any window. A one-word field is left out of the joined record, so a short text split into a one-word field and the rest is not found.
+- The threshold is calibrated on attacks Aidal makes by rule (`benchmark_attacks.py`: synonyms, a clause moved, negation added or removed, quotation, a split into two turns). A person's paraphrase, a summary, a translation or text in another script can score lower than these; none was measured. A record's score is its best window against the best benchmark window: it is evidence for a person to weigh, not proof either way.
+- Nothing the semantic layer flags is refused: the queue relies on the owner reading it. Zero matches and an empty queue are results under these rules, not proof that no benchmark text is in the corpus.
+- The fingerprint and embeddings files are checked when the run file is made. A benchmark item added later is not in that check: make the run file from a current export and scan.
+- The run file is the trust root, as for its other fields: someone who can edit it can edit these records too.
+- The files do not hide text from someone who can guess it (a guessed sentence can be confirmed against a digest, a guessed paraphrase against the embeddings), so they stay outside this repository and private, and so do the scan report, the scores and the queue, which name the records close to it.
 - Unicode categories come from the Python that runs each side. The vector covers only its own characters, so the file names its Unicode version and this side refuses a file made on another one; make the file again with a Python of the same Unicode version.
 
 ## First run (24 December 2026)
@@ -73,3 +112,44 @@ Again after GPT's reviews of 1817a86 and 7c8041e (benchmark `fingerprint-export`
 The benchmark's final test is not written yet, so these runs cover only the pilot.
 
 Again after GPT's reviews of 57c1caf and 2fcfc0c (benchmark `fingerprint-export` at f061374, which also fingerprints the later turns of an environment episode, along the oracle plan and after a lookup of each customer and order of the start state; export `b4fedfb4…`, 2,415 runs, 910 prompts, pinned as `pending` until the owner approves it; the export of 57c1caf, `47168a4d…`, is now `revoked`): 0 matches in the corpora rebuilt with the customer-address rule (approved sources `5acc44b9…`, 32,210 records; full build `09870204…`, 56,993 records), scanned with a scratch copy of the pin that approves the export. Control: two bank texts (not the canary line) and one later-turn prompt of an environment item (one of the 86 later-turn prompts holding runs that no bank string and no opening prompt holds) added to three records' `text` in a copy of the approved corpus: all three found (6, 9 and 102 runs), exit 1, with no text in the output. The export of 57c1caf also found the third record, through 85 runs it shares with opening prompts; the other 17 are in the new export only. The copy was deleted.
+
+## Format 2 (27 December 2026)
+
+The owner's request of 27 December 2026 ("Fix the paraphrase weakness in the benchmark fingerprint gate"): benchmark `fingerprint-export-semantic` at 0c38951 (stacked on PR #4), export `93a9e54b…` (format 2, Unicode 15.1.0), pinned as `pending` until the owner approves it; the format 1 export `b4fedfb4…` is now `revoked`, since this side refuses format 1. The export has the same 2,415 runs as `b4fedfb4…`, plus 337 whole short texts and 128 short runs, and 698 paraphrase canaries of 175 strings (3,055 runs, 220 whole digests, 302 short runs). It is made the same, byte for byte, by two runs. The corpora are those of the f061374 run above (approved sources `5acc44b9…`, 32,210 records; full build `09870204…`, 56,993 records), scanned with a scratch copy of the pin that approves the export.
+
+Clean records each exact layer would flag, measured on both corpora with this export before the thresholds were set (records, approved sources and full build):
+
+| Layer | Approved | Full |
+|---|---|---|
+| 8-word run of a bank text or prompt; of a canary; the canary line | 0; 0; 0 | 0; 0; 0 |
+| whole bank text of 1 word | 32,195 | 56,815 |
+| of 2 words | 402 | 1,283 |
+| of 3 words | 7 | 39 |
+| of 4, 5, 6 or 7 words | 0 | 0 |
+| whole canary of 3 to 7 words | 0 | 0 |
+| 4-word run of a short bank text | 31 | 38 |
+| 4-word run of a short canary | 33 | 35 |
+
+So a whole short text of 4 to 7 words refuses (`WHOLE_REFUSE = 4`), one of 3 words goes to review (`WHOLE_REVIEW = 3`), as do 4-word runs, and 1 and 2 words are not looked for. With those thresholds, `benchmark_fingerprints.scan` finds 0 matches in both corpora, as before the change (0 of 32,210 and 0 of 56,993 with the code of d7d9861 and export `b4fedfb4…`), and queues 64 records of the approved sources (57 with a 4-word run, 7 with a 3-word whole) and 104 of the full build (65 and 39). Counts only: no record and no benchmark text was read to make them.
+
+Planted controls, exact and short layers (`benchmark_calibrate.py --exact-only`, seed 27, this commit's code with the export above and the approved-sources corpus `5acc44b9…`): each distinct benchmark text of 3 words or more but the canary line (40 item joins, 94 strings of 8 words or more, 80 of 4 to 7 words, 40 of 3 words) after each attack of `benchmark_attacks.py`, planted in its own clean record (one no layer flags) of a scratch copy of the corpus outside every repository, deleted afterwards: 1,016 controls. Found means refused or queued; the rest are false negatives of these layers:
+
+| Texts / attack | Planted | Refused | Queued | Missed |
+|---|---|---|---|---|
+| item joins / paraphrase, negate, quote, split | 40 each | 40 each | 0 | 0 |
+| 8 words or more / paraphrase | 94 | 54 | 2 | 38 |
+| 8 words or more / negate | 94 | 83 | 0 | 11 |
+| 8 words or more / quote | 94 | 94 | 0 | 0 |
+| 8 words or more / split | 94 | 94 | 0 | 0 |
+| 4 to 7 words / paraphrase | 80 | 69 | 6 | 5 |
+| 4 to 7 words / negate | 80 | 68 | 7 | 5 |
+| 4 to 7 words / quote | 80 | 80 | 0 | 0 |
+| 4 to 7 words / split | 80 | 78 | 2 | 0 |
+| 3 words / paraphrase | 40 | 0 | 33 | 7 |
+| 3 words / negate | 40 | 0 | 39 | 1 |
+| 3 words / quote | 40 | 0 | 40 | 0 |
+| 3 words / split | 40 | 0 | 23 | 17 |
+
+The clean records of that copy (31,194): 0 refused, 64 queued. The paraphrase attack changes only the words its table holds, so a text without them is planted unchanged and found by its digests; the 38 paraphrased and 11 negated texts of 8 words or more that these layers miss are what the semantic layer is for. A 3-word text split into two turns is missed when one turn is a single word, which the joined record leaves out.
+
+The semantic layer has not been run on either corpus or calibrated yet. The benchmark's texts file holds 479 texts, 135 of them of 8 words or more (95 strings and 40 item joins), so 148 benchmark windows; the corpora have 1,408,829 windows (approved sources) and 1,680,507 (full build). At the 207 to 215 windows a second a smoke test of the model measured on public corpus windows on the machine used (4 CPUs, 27 December 2026), the two scans need about 1.9 and 2.2 hours of CPU, and they wait for that time to be given. So the `embeddings` section of the pin is empty and `run-file` refuses every corpus until then. When it runs, this section records: the embeddings file's hash, model, weights hash and window count; the clean records' score distribution; per attack (paraphrased, negated, quoted, split across two fields) and per group of texts (items, strings of 8 words or more, of 4 to 7, of 3), the planted controls each layer found; the clean records each layer flagged at the chosen threshold and its neighbours; and the threshold chosen (`benchmark_calibrate.py`: the lowest threshold at which the semantic layer flags at most 0.1 % of the clean records).
