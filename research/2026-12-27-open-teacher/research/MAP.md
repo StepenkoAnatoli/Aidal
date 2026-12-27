@@ -33,8 +33,8 @@ is not enough.
 - D-3, D-7: Modal's prices and Starter credit (E-22) bound the cost; Colab's free-tier limits
   could not be captured keylessly and are a known unknown (U-10).
 - D-8: vLLM supports the T4 and the L4 (E-19, E-20); weight footprints from E-21 or inferred.
-- D-9 and T-12: the papers (E-26 to E-29, E-35) and POLICY (E-30) support a 5M-token arm beside
-  the human corpus; whether it helps Aidal is what the experiment measures.
+- D-9 and T-12: the papers (E-26 to E-29, E-35) and POLICY (E-30) support a teacher arm capped at 20%
+  of training tokens (counted with v9-C's tokenizer) beside the human corpus; whether it helps Aidal is what the experiment measures.
 - T-10: Phi-4 and Olmo 3 descend in part from GPT outputs (E-13, E-34); Qwen3, DeepSeek-V4-Flash,
   Ministral 3 and Gemma 4 do not say either way (U-9).
 - T-11: POLICY section 7 quoted from the pinned commit (E-30).

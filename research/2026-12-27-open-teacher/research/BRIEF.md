@@ -11,7 +11,7 @@ Reviewed by: agent
 **This is the phase-1 to phase-2 handoff.** **Gate: PASS.** The configured research checks passed. Disclosed known unknowns
 and gate warnings still apply; PASS does not establish that every claim is correct.
 
-**Gate warnings from this evaluation: 38.**
+**Gate warnings from this evaluation: 39.**
 
 These findings apply to the whole corpus at the time of this evaluation. Re-run
 preflight after edits; this list is not a fresh evaluation of the resulting document.
@@ -52,6 +52,7 @@ preflight after edits; this list is not a fresh evaluation of the resulting docu
 - **transport-provenance/transport-not-metered** (E-34): E-34 was collected by "http-keyless", not the metered Firecrawl CLI
 - **transport-provenance/transport-not-metered** (E-35): E-35 was collected by "http-keyless", not the metered Firecrawl CLI
 - **capture-completeness/partial-only** (U-8): U-8 rests solely on partial captures (omitted: 2 sibling section(s) totalling ~49 words were outside the page's main content and are not in this capture; 10 sibling section(s) totalling ~122 words were outside the page's main content and are not in this capture; 1 sibling section(s) totalling ~5 words were outside the page's main content and are not in this capture)
+- **hygiene/brief-stale**: research/BRIEF.md was drafted before the contract or evidence last changed - redraft with node /home/user/fetchproof/fetchproof/bin/brief.mjs --force (the edited brief is kept as a backup) and carry your judgements over
 - **corroboration/one-voice** (U-6): U-6 cites 4 rows and all are arxiv.org - a second reading of one source, which catches a misreading and not a source that is wrong about itself
 - **corroboration/single-source** (U-7): U-7 rests on E-30 alone - one reading, so a correct source and a lucky one look the same
 
@@ -130,7 +131,7 @@ says so.
 | POLICY.md at commit 0e03367 (identical to the local file read on 2026-12-27). Section 2: [quote: Their outputs never enter Aidal's training data.] Section 3 requires [quote: no condition incompatible with distributing Aidal under its own name]. Section 7: [quote: An exception is written down before it is used. It records what data or model it covers, why, its licence and technical consequences, its effect on Aidal's independence and distribution, and the owner's approval.] and [quote: An exception that would change what Aidal is requires the owner to revise the founding rule instead.] v9-C's soft floor is GPT's proposal, not yet the owner's decision: [quote: floor of 20 million deduplicated token occurrences]. | E-30 `raw.githubusercontent.com` (U-5, U-7) | P |
 | Muennighoff et al. (2023, revised 2025): [quote: training with up to 4 epochs of repeated data yields negligible changes to loss compared to having unique data]; beyond that, repeated tokens are worth less. _(partial capture)_ | E-29 `arxiv.org` (U-5) | P |
 | Shumailov et al.'s arXiv preprint (v3) of the Nature 2024 paper (the Nature page refused three keyless fetches with HTTP 503): fine-tuning OPT-125m generation after generation on its own outputs degraded perplexity on the real test set when no human data was kept, and keeping some fixed the worst of it [quote: every new generation of training, a random 10% of the original data points are sampled] [quote: We find that preservation of the original data allows for better model fine-tuning and leads to only minor degradation of performance.] [quote: access to the original data distribution is crucial]. _(partial capture)_ | E-35 `arxiv.org` (U-5, U-6) | P |
-| Gerstgrasser et al. (2024) trained models at Aidal's scale [quote: we pretrain 9M parameter GPT-2] and [quote: 12M, 42M and 125M parameter Llama2] on TinyStories, [quote: a 470M token GPT-3.5/4-generated dataset of short stories], and found [quote: replacing the original real data by each generation's synthetic data does indeed tend towards model collapse] while [quote: accumulating the successive generations of synthetic data alongside the original real data avoids model collapse]. _(partial capture)_ | E-28 `arxiv.org` (U-5, U-6) | P |
+| Gerstgrasser et al. (2024) trained models at Aidal's scale [quote: we pretrain 9M parameter GPT-2] and [quote: 12M, 42M and 125M parameter Llama2] on TinyStories, [quote: a 470M token GPT-3.5/4-generated dataset of short stories], and found [quote: replacing the original real data by each generation's synthetic data does indeed tend towards model collapse] while [quote: accumulating the successive generations of synthetic data alongside the original real data avoids model collapse]. Its language-model result is validation loss on TinyStories itself [quote: Cross-entropy validation loss increases when repeatedly replacing data (left), but not when accumulating data (right).] TinyStories is GPT-written, so its "original real data" is not human text: the result is about keeping the original data across recursive generations, not about performance on human-written text. _(partial capture)_ | E-28 `arxiv.org` (U-5, U-6) | P |
 | TinyStories (Eldan and Li, 2023): a dataset [quote: generated by GPT-3.5 and GPT-4] trains models [quote: much smaller than the state-of-the-art models (below 10 million total parameters)] that [quote: still produce fluent and consistent stories with several paragraphs that are diverse and have almost perfect grammar]. Diversity came from prompts that force random words and features [quote: In each generation, 3 words are chosen randomly (one verb, one noun, and one adjective)]. Its models [quote: can be trained on a single V100 GPU within at most 30 hours]. Its domain is narrow (children's vocabulary) and its quality judge was GPT-4, not held-out human text. | E-26 `ar5iv.labs.arxiv.org` (U-5, U-6) | P |
 | phi-1 (Gunasekar et al., 2023) mixed human-written and model-written data: [quote: A filtered code-language dataset, which is a subset of The Stack and StackOverflow, obtained by using a language model-based classifier (consisting of about 6B tokens)] plus [quote: 1B tokens of GPT-3.5 generated Python textbooks]. Its smallest model is above the tiny range [quote: phi-1-small, a smaller model with 350M parameters trained with the same pipeline as phi-1]. | E-27 `ar5iv.labs.arxiv.org` (U-6) | P |
 | Modal's price list (per second): [quote: Nvidia L4 $ 0.000206] (about $0.74 an hour), [quote: Nvidia T4 $ 0.000150], CPU [quote: CPU $ 0.0000131] per core per second and [quote: Memory $ 0.00000222] per GiB per second; the free plan is [quote: Starter $0 + $30/m compute credits]. _(partial capture)_ | E-22 `modal.com` (U-8) | P |
@@ -185,11 +186,14 @@ teacher text is distributed.
    it to anyone else.
 9. **What the papers measured versus what Aidal will measure.** TinyStories judged quality with
    GPT-4 grading on its own narrow domain (E-26); phi-1 measured code benchmarks (E-27);
-   Gerstgrasser and Shumailov measured loss or perplexity on real held-out data (E-28, E-35).
-   Only the last two match Aidal's bits-per-byte-on-human-text metric, and they study
-   recursion, not one generation from a stronger teacher. So the papers say a teacher arm can
-   help a tiny model and that human data must stay in the mix; none says how much a 12.6M model
-   gains on held-out human text. That is what the experiment is for.
+   Gerstgrasser measured validation loss on TinyStories itself, which GPT-3.5 and GPT-4 wrote, so
+   its "original real data" is not human text (E-28); Shumailov measured perplexity on the real
+   test set of its human-written training text (E-35). Only Shumailov's metric matches Aidal's
+   bits per byte on held-out human text, and both study recursion, not one generation from a
+   stronger teacher. So the papers say a teacher arm can help a tiny model (E-26, E-27), that
+   keeping the original data limits collapse across generations (E-28), and that keeping human
+   data limits it on human text (E-35); none says how much a 12.6M model gains on held-out human
+   text. That is what the experiment is for.
 10. **Measured memory versus the owner's GPUs.** Qwen's memory figures were measured on an H20
     with Transformers at batch size 1 (E-21). They are used only for weight footprints; every
     throughput number below is an estimate, not a measurement.
@@ -202,21 +206,6 @@ teacher text is distributed.
 - **U-10** - Colab free-tier limits for a generation run (session length, GPU availability) and the T4's memory bandwidth
   - Known so far: The keyless captures of the Colab FAQ (E-23) and NVIDIA's T4 page (E-24) are partial and miss both facts; the FAQ's source HTML beside E-23 holds a usage-limits answer the checked capture lacks.
   - Day-one verification: open https://research.google.com/colaboratory/faq.html in a browser and read "What are the usage limits of Colab?", and read the T4 bandwidth from NVIDIA's T4 datasheet; then time a 10-minute vLLM run on a free T4 and record tokens per second before planning hours
-
-Gaps found while writing the decision (inferred, not in the contract; each is checked on the
-day the teacher is downloaded, after the owner approves the exception):
-
-- Qwen3's KV-cache shape: the card gives 36 layers and 8 KV heads (E-01); the head dimension of
-  128 used in the estimates is assumed. Read `config.json` at the pinned revision.
-- Whether the Qwen3-8B repository carries a NOTICE file (Apache-2.0 section 4(d), E-02). List the
-  repository's files at the pinned revision.
-- Whether Qwen publishes an official AWQ-INT4 Qwen3-8B (its benchmark measured one, E-21; the
-  repository and its licence were not collected).
-- The T4 has no BF16 (inferred from its generation; not collected), so Qwen3 runs in FP16 there.
-  Check a sample of outputs for overflow garbage before a long run.
-- vLLM support for Gemma 4, and which kernel vLLM picks for Ministral 3's FP8 weights on a T4.
-- v9-C's corpus size and token budget are not known until it is built; the arm's teacher share
-  below assumes the 20M soft floor.
 
 ## Decision
 
@@ -296,24 +285,34 @@ Every case fits the $30 monthly Starter credit (E-22) with the net spend limit a
 
 ### How much teacher text (U-5) - proposal
 
-Add **5M teacher tokens** to the v9-C corpus (at least 20M human tokens by the soft floor, E-30)
-for one arm, at v9-C's token budget, so teacher text is at most 5 / 25 = 20% of what Aidal sees.
-Why 5M: it keeps human text at 80% or more, in line with Shumailov's preserved-real-data result
-(E-35) and Gerstgrasser's accumulate-not-replace result at 9M to 125M parameters (E-28); 20% of
+**Two units, kept apart.** The time and cost above are in Qwen tokens: that is what the teacher
+generates. The mix is set in Aidal's units: after filtering and deduplication, count both the
+human corpus and the kept teacher text with v9-C's frozen counting tokenizer
+(`build_v9_english.py tokens`, E-30), and cap teacher text at 20% of the arm's training tokens,
+that is at most a quarter of the human count. At the 20M soft floor that is at most 5M v9-C tokens
+of teacher text. How many Qwen tokens that takes is not known until both tokenizers are run on a
+sample, so generate about 5M Qwen tokens, count, and trim to the cap (inferred).
+
+Add teacher text **capped at 20% of the arm's training tokens, counted with v9-C's tokenizer**, to
+the v9-C corpus for one arm, at v9-C's token budget. Why 20%: it keeps human text at 80% or more,
+in line with Shumailov's result that keeping human data limits collapse on human text (E-35) and
+Gerstgrasser's result that keeping the original data limits it across generations at 9M to 125M
+parameters (E-28, whose data was itself GPT-written); 20% of
 training tokens is a large enough change to show in bits per byte if it helps (inferred); and it
-costs about $5 of credit or one long free T4 session (above). Generate **2M first as a pilot**
-(about 9%, one seed) to test the pipeline, deduplication and a manual sample audit; it is not
+costs about $5 of credit or one long free T4 session (above). Generate **2M Qwen tokens first as a pilot**
+(one seed; its share is counted in v9-C tokens too) to test the pipeline, deduplication and a manual sample audit; it is not
 scored as the experiment. Muennighoff et al. (E-29): if v9-C's budget repeats its human corpus
 four times or fewer, the control is not starved, so a gain measures the teacher's content rather
-than fewer repeats; if the budget is larger, record that confound. Not more than 5M yet: above a
-quarter of the mix the arm tests imitation of Qwen more than English (inferred); a 10M arm can
-follow if 5M helps.
+than fewer repeats; if the budget is larger, record that confound. Not more than 20% yet: above a
+quarter of the mix the arm tests imitation of Qwen more than English (inferred); a larger arm can
+follow if this one helps.
 
 ### The first experiment
 
 1. **Control:** v9-C as its run file sets it (approved human corpus, its English tokenizer, its
    hyperparameters and token budget), **3 seeds**.
-2. **Arm v9-T5:** the same corpus plus the 5M Qwen3-8B tokens; **the same tokenizer** (v9-C's,
+2. **Arm v9-T5:** the same corpus plus the kept Qwen3-8B text, capped at 20% of training tokens as
+   v9-C's counting tokenizer counts them; **the same tokenizer** (v9-C's,
    not retrained on teacher text), the same token budget, hyperparameters and seeds.
 3. **Scores:** bits per byte on held-out human text (a split of the approved human sources,
    frozen before any text is generated and never used as a prompt seed), and the business
@@ -337,8 +336,10 @@ follow if 5M helps.
 > **Exception X-1 (proposed): Qwen3-8B-written text for the v9-T5 arm.**
 >
 > - **What it covers:** text generated by Qwen/Qwen3-8B at a commit pinned on the download day,
->   non-thinking mode, served by a pinned vLLM version on a Modal L4 or a Colab T4; at most 5M
->   Qwen tokens (a 2M pilot first); for the runs v9-T2 (pilot) and v9-T5 only; recorded as one new
+>   non-thinking mode, served by a pinned vLLM version on a Modal L4 or a Colab T4; about 5M Qwen
+>   tokens generated (a 2M pilot first), of which the kept text is at most 20% of the arm's training
+>   tokens counted with v9-C's frozen counting tokenizer after filtering and deduplication; for the
+>   runs v9-T2 (pilot) and v9-T5 only; recorded as one new
 >   source in `model/datasets.lock.json`, `pending` until the owner approves its hash. Text only:
 >   no Qwen weights, logits or adapters are used.
 > - **Why:** the owner's decision of 27 December 2026 that Aidal learns from another model; to
@@ -355,7 +356,8 @@ follow if 5M helps.
 > - **Lineage:** Qwen3 learned from text Qwen2.5 models wrote and was distilled from Qwen3-32B or
 >   Qwen3-235B-A22B (E-03). Whether any Claude, GPT or Gemini output entered Qwen3 is not stated
 >   (U-9): ask Qwen in writing and record the answer here before the full run.
-> - **Technical consequences:** teacher text is at most 20% of training tokens and human text stays
+> - **Technical consequences:** teacher text is at most 20% of training tokens, counted with v9-C's
+>   tokenizer, and human text stays
 >   the majority; the risk is a narrower, teacher-styled distribution (E-28, E-35), mitigated by
 >   deduplication, diversity prompts and scoring on held-out human text; the tokenizer is not
 >   retrained on teacher text; each checkpoint records this exception and its run file.
@@ -387,4 +389,5 @@ checkpoint and the legal review are later steps.
    `model/datasets.lock.json` as `pending` for the owner's approval.
 5. Train v9-T5 (3 seeds) and compare with the decision rule above.
 
-<!-- fetchproof:brief-draft body=b7c1101a0d9215c2 inputs=75562df0b1ca90f3 gate=pass -->
+<!-- fetchproof:brief-draft body=2b1d42a26bc3527b inputs=3c497e536235816f gate=pass -->
+
