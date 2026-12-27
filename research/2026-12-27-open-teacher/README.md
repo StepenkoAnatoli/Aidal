@@ -17,6 +17,10 @@ A Fetchproof research project for the owner's decision of 27 December 2026: Aida
 ## Checking it without the pages
 - Run from this folder. `handoff.mjs` and `preflight.mjs` report the pages as missing; that is expected here, not damage.
 - To check a claim, open its URL and find the quoted sentence.
-- To rebuild the corpus, run `node "$HOME/.agents/fetchproof/bin/research.mjs" --transport http-keyless` here. It fetches each planned page afresh.
-- A page may have changed since 27 December 2026: compare the new capture's hash with the ledger's entry for that URL.
+- To rebuild the corpus, run `node "$HOME/.agents/fetchproof/bin/research.mjs" --transport http-keyless` here **twice**: one run fetches at most 25 of the plan's 35 pages.
+- **A rebuilt corpus does not pass the gate as the original did.** Two rebuilds in fresh clones on 27 December 2026, a few hours after collection, showed:
+  - Some pages change their bytes from one fetch to the next, so `preflight.mjs` fails `body-unmodified` for them against the ledger. Three of the 35 did in the first rebuild (the Colab FAQ, Modal's pricing page and vLLM's quantisation docs), and five in the second (the same three, plus NVIDIA's L4 and T4 pages).
+  - E-31 (Google Cloud's GPU page, first served in Indonesian) came back under its plan address as a new row, so E-31's own page stays missing.
+  - Apart from E-31, no quoted sentence was reported missing from the new pages, in either rebuild.
+- So check the claims by their quotes, not by the hashes. A different hash shows that a page's bytes changed, not that the quoted sentence did; `preflight.mjs` reports any quote it cannot find in the new page.
 - At collection time, the gate passed with the pages present: `PASS  0 blocking, 38 warning(s), 17 passing`.
