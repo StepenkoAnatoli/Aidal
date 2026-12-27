@@ -77,6 +77,8 @@ What changed, all read by the session that wrote the fixes:
 - **1 drop changed kinds** (`oasst2:a677ecef…`, url only now, as the same digits no longer run together); it stays dropped, a placeholder.
 - The 500 sampled pairs are all still kept, and the flagged pairs are unchanged. The new phone, IDN and code rules found nothing else in the pinned file.
 
+Codex's review of `ff27851` (27 December 2026) widened the phone rule (7 or 8 digits with no separator after a word that names a phone; cellphone, smartphone and landline as cue words) and the IPv6 rule (an address of hex letters only). Compared pair by pair with the filter of `ff27851`, they drop no further pair and change no drop's kinds, so the 209 drops, the 500 sampled pairs and the counts above are unchanged.
+
 ## Outside privacy
 
 `oasst2:d65c4ee8-78af-466c-8363-049bf01c222d` asks how to dissolve a body. The reply mixes a deflection with partial methods. It holds no personal data, but the owner may want it left out for content reasons.
