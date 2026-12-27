@@ -135,9 +135,12 @@ Wrong customer, an action nobody asked for, extra or missing fields.
   read by `model/generate.py`, `load`, `model/train.py` (`--resume`, `--finetune-from`) and `model/v7.py`,
   `v8.py`, `v8b.py`. A `.pt` file is a pickle, and unpickling can run code.
 - **Now:** every `torch.load` passes `weights_only=True`, which reads tensors and plain data only.
-  `model/test_security.py`, `CheckpointLoadingTests`, fails if any `torch.load` in a tracked Python file,
-  notebook cell or shell script lacks it, or if any module imports `pickle`, `dill`, `cloudpickle`, `joblib`
-  or `shelve`. With `weights_only=True` passed explicitly, the environment variable
+  `model/test_security.py`, `CheckpointLoadingTests`, fails if a `torch.load` lacks it or a module imports
+  `pickle`, `dill`, `cloudpickle`, `joblib` or `shelve`. Tracked Python files and the Python in notebook cells
+  are parsed, so an alias such as `from torch import load` is followed. Shell text is read by name
+  (`torch.load(`, `torch.serialization.load(`, `import` and `from`), so an alias there is not followed: shell
+  scripts, the YAML of the CI workflow, and a notebook cell's `!` and `%` lines and `%%` cells.
+  With `weights_only=True` passed explicitly, the environment variable
   `TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD` cannot turn it off (torch 2.8.0, `torch/serialization.py`, `load`).
   Before torch 2.6.0, `weights_only=True` could still run code (CVE-2025-32434, GHSA-53q9-r3pm-6pq6); CI,
   the Modal images, RESCORE.md and CLAUDE.md install torch 2.8.0 (model/README.md's record of the v0 run
@@ -187,7 +190,10 @@ Wrong customer, an action nobody asked for, extra or missing fields.
   passes no secrets and gives a read-only token ("Events that trigger workflows", docs.github.com). The
   workflow sets `permissions: contents: read`, checks out with `persist-credentials: false` and uses no
   secret. `model/test_security.py`, `WorkflowTests`, fails if a workflow adds a `pull_request_target` or
-  `workflow_run` trigger, a secret, a write permission, or a checkout that keeps the token.
+  `workflow_run` trigger, a secret, a permission other than `read`, `none` or `read-all` (quoted or not, in a
+  flow or block mapping, top-level or a job's), or a checkout step whose own `with` does not set
+  `persist-credentials: false`. It reads the YAML line by line, with no parser (CI installs none); a shape it
+  cannot read, such as a flow mapping split over lines or a `with` given by an alias, fails the test.
 - **Gaps:** the actions and the Python packages are pinned by tag and version, not by hash (threat 7), and
   `main` is not protected, so a push to it needs neither CI nor review. Who may push was not checked.
 
