@@ -12,11 +12,16 @@ repository. A pattern finds only the formats below; GitHub's own secret scanning
 Standard library only.
 """
 import ast
+import bisect
+import io
+import itertools
 import json
 import re
 import subprocess
 import tempfile
+import tokenize
 import unittest
+from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -61,13 +66,19 @@ def notebook_cells(p, root=ROOT):
 
 
 def python_sources(files, root=ROOT):
-    """(name, source) for every Python file and the Python of every notebook code cell."""
+    """(name, source, where) for every Python file, and for every notebook the Python of its code cells joined in
+    order, since the cells share one namespace; where(line) names a notebook line's cell (None: name:line)."""
     for p in files:
         if p.suffix == ".py":
-            yield p.relative_to(root).as_posix(), p.read_text(encoding="utf-8")
+            yield p.relative_to(root).as_posix(), p.read_text(encoding="utf-8"), None
         elif p.suffix == ".ipynb":
-            for name, python, _ in notebook_cells(p, root):
-                yield name, python
+            cells = [(name, python) for name, python, _ in notebook_cells(p, root)]
+            starts = list(itertools.accumulate([1] + [python.count("\n") + 1 for _, python in cells]))
+
+            def where(n, cells=cells, starts=starts):
+                k = bisect.bisect_right(starts, n) - 1
+                return f"{cells[k][0]}:{n - starts[k] + 1}"
+            yield p.relative_to(root).as_posix(), "\n".join(python for _, python in cells), where
 
 
 SHELL_SUFFIXES = {".sh", ".bash", ".yml", ".yaml"}
@@ -84,65 +95,122 @@ def shell_sources(files, root=ROOT):
                 yield name, shell
 
 
-TORCH_LOADS = {"torch.load", "torch.serialization.load"}
+TORCH_LOADS = {("torch", "load"), ("torch", "serialization", "load")}
 PICKLE_FAMILY = {"pickle", "_pickle", "cPickle", "dill", "cloudpickle", "joblib", "shelve"}
 
 
-def unsafe_loading(name, source):
-    """A torch.load without weights_only=True (a literal True), or an import of a pickle-family module."""
+def is_torch_load(dotted):
+    """Whether a dotted name ends in torch.load or torch.serialization.load (a.torch.load counts: a may hold torch)."""
+    parts = tuple(dotted.split("."))
+    return any(parts[-len(load):] == load for load in TORCH_LOADS)
+
+
+def dotted(node):
+    """a.b.c for a chain of attribute lookups; a base that is not a name, such as a call's result, is left out."""
+    parts = []
+    while isinstance(node, ast.Attribute):
+        parts.append(node.attr)
+        node = node.value
+    return ".".join(([node.id] if isinstance(node, ast.Name) else []) + parts[::-1])
+
+
+def passes_weights_only(call):
+    return any(k.arg == "weights_only" and isinstance(k.value, ast.Constant) and k.value.value is True
+               for k in call.keywords)
+
+
+def unsafe_loading(name, source, where=None):
+    """A torch.load used other than in a call that passes weights_only=True (a literal True); an import of
+    torch's load by name, which other modules could call unchecked; or an import of a pickle-family module.
+    A name bound by several imports is read as each of them."""
+    where = where or (lambda n: f"{name}:{n}")
     tree = ast.parse(source, name)
     alias, problems = {}, []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for a in node.names:
-                alias[a.asname or a.name.split(".")[0]] = a.name if a.asname else a.name.split(".")[0]
+                alias.setdefault(a.asname or a.name.split(".")[0], set()).add(
+                    a.name if a.asname else a.name.split(".")[0])
         elif isinstance(node, ast.ImportFrom) and node.module:
-            for a in node.names:
-                alias[a.asname or a.name] = f"{node.module}.{a.name}"
+            for a in node.names:  # import * binds load too: it is in torch's and torch.serialization's __all__
+                bound = "load" if a.name == "*" else a.asname or a.name
+                alias.setdefault(bound, set()).add(f"{node.module}.{bound if a.name == '*' else a.name}")
+                if is_torch_load(f"{node.module}.{bound if a.name == '*' else a.name}"):
+                    problems.append(f"{where(node.lineno)}: imports torch's load by name, which other modules can call")
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             modules = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
             for m in modules:
                 if m.split(".")[0] in PICKLE_FAMILY:
-                    problems.append(f"{name}:{node.lineno}: imports {m}, which can run code from the file it loads")
+                    problems.append(f"{where(node.lineno)}: imports {m}, which can run code from the file it loads")
+
+    def loads(node):
+        head, _, rest = dotted(node).partition(".")
+        return any(is_torch_load(".".join(filter(None, (target, rest)))) for target in alias.get(head, set()) | {head})
+    called = set()
     for node in ast.walk(tree):
-        if isinstance(node, ast.Call):
-            head, _, rest = ast.unparse(node.func).partition(".")
-            if ".".join(filter(None, (alias.get(head, head), rest))) in TORCH_LOADS and not any(
-                    k.arg == "weights_only" and isinstance(k.value, ast.Constant) and k.value.value is True
-                    for k in node.keywords):
-                problems.append(f"{name}:{node.lineno}: torch.load without weights_only=True")
+        if isinstance(node, ast.Call) and isinstance(node.func, (ast.Name, ast.Attribute)) and loads(node.func):
+            called.add(id(node.func))
+            if not passes_weights_only(node):
+                problems.append(f"{where(node.lineno)}: torch.load without weights_only=True")
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Name, ast.Attribute)) and id(node) not in called and loads(node):
+            problems.append(f"{where(node.lineno)}: torch.load used other than in a call, so weights_only goes unread")
     return problems
 
 
-SHELL_LOAD = re.compile(r"\btorch(?:\.serialization)?\.load\s*\(")
+SHELL_LOAD = re.compile(r"\btorch\s*\.\s*(?:serialization\s*\.\s*)?load\s*\(")
+HEREDOC = re.compile(r"(?<!<)<<(-?)(?!<)[ \t]*(['\"]?)(\w+)\2[^\n]*\n(.*?)^[ \t]*\3[ \t]*$", re.M | re.S)
 SHELL_PICKLE = re.compile(r"\b(?:from\s+|import\s+(?:[\w.]+(?:\s+as\s+\w+)?\s*,\s*)*)(%s)\b"
                           % "|".join(sorted(PICKLE_FAMILY)))
 
 
+def call_passes_weights_only(text):
+    """Whether the call that text starts with passes weights_only=True. Python's tokenizer finds where the call
+    ends, so a bracket, comment or string is not taken for an argument, and the call is then parsed; a call that
+    either step cannot read does not pass."""
+    depth = 0
+    try:
+        for token in tokenize.generate_tokens(io.StringIO(text).readline):
+            if token.type == tokenize.OP and token.string in "([{":
+                depth += 1
+            elif token.type == tokenize.OP and token.string in ")]}":
+                depth -= 1
+                if depth == 0:
+                    lines = text.split("\n")[:token.end[0]]
+                    lines[-1] = lines[-1][:token.end[1]]
+                    call = ast.parse("\n".join(lines), mode="eval").body
+                    return isinstance(call, ast.Call) and passes_weights_only(call)
+    except (tokenize.TokenError, SyntaxError):
+        return False
+    return False
+
+
 def unsafe_loading_in_shell(name, text):
-    """Python inside shell text, read by name, not parsed: each torch.load( must pass weights_only=True among its
-    own arguments (a call whose parentheses never close counts as unsafe), and no pickle-family module may be
-    imported."""
-    problems = []
-    for m in SHELL_LOAD.finditer(text):
-        depth, own = 1, []
-        for ch in text[m.end():]:
-            depth += {"(": 1, ")": -1}.get(ch, 0)
-            if depth == 0:
-                break
-            own.append(ch if depth == 1 else " ")
-        if depth or not re.search(r"\bweights_only\s*=\s*True\b", "".join(own)):
-            problems.append(f"{name}:{text.count(chr(10), 0, m.start()) + 1}: torch.load without weights_only=True")
-    for m in SHELL_PICKLE.finditer(text):
-        problems.append(f"{name}:{text.count(chr(10), 0, m.start()) + 1}: imports {m.group(1)}, "
-                        "which can run code from the file it loads")
-    return problems
+    """Python inside shell text. A heredoc whose body parses as Python is checked as Python. All of the text is
+    also searched by name for torch.load( and torch.serialization.load(, each call read by
+    call_passes_weights_only, and for imports of a pickle-family module. A problem both readings find on one
+    line counts once."""
+    parsed = []
+    for m in HEREDOC.finditer(text):
+        body = re.sub(r"(?m)^\t+", "", m.group(4)) if m.group(1) else m.group(4)
+        first = text.count("\n", 0, m.start(4))
+        try:
+            parsed += unsafe_loading(name, body, lambda n, first=first: f"{name}:{n + first}")
+        except SyntaxError:
+            pass
+    named = [f"{name}:{text.count(chr(10), 0, m.start()) + 1}: torch.load without weights_only=True"
+             for m in SHELL_LOAD.finditer(text) if not call_passes_weights_only(text[m.start():])]
+    named += [f"{name}:{text.count(chr(10), 0, m.start()) + 1}: imports {m.group(1)}, "
+              "which can run code from the file it loads" for m in SHELL_PICKLE.finditer(text)]
+    return list((Counter(parsed) | Counter(named)).elements())
 
 
 def loading_problems(files, root=ROOT):
-    """Every unsafe load in these files: Python is parsed, shell text is read by name."""
-    problems = [p for name, src in python_sources(files, root) for p in unsafe_loading(name, src)]
-    return problems + [p for name, text in shell_sources(files, root) for p in unsafe_loading_in_shell(name, text)]
+    """Every unsafe load in these files: Python is parsed, shell text is read as unsafe_loading_in_shell says. A
+    problem that a notebook's Python and its shell text both find counts once."""
+    python = [p for name, src, where in python_sources(files, root) for p in unsafe_loading(name, src, where)]
+    shell = [p for name, text in shell_sources(files, root) for p in unsafe_loading_in_shell(name, text)]
+    return list((Counter(python) | Counter(shell)).elements())
 
 
 CREDENTIALS = {
@@ -177,7 +245,52 @@ def notebook_outputs(name, text):
 
 PERMISSIONS = re.compile(r"""(?:^|(?<=[\s{,]))(["']?)permissions\1[ \t]*:""", re.M)
 READ_ONLY = {"read", "none", "read-all"}
-CHECKOUT = re.compile(r"""(?<![\w-])(["']?)uses\1[ \t]*:[ \t]*(["']?)actions/checkout@""")
+USES = re.compile(r"""(?<![\w-])(["']?)uses\1[ \t]*:""")
+ACTION = re.compile(r"[\w.-]+/[\w.-]+(?:/[^\s@]+)?@[\w./-]+|\./\S*|docker://\S+")
+QUOTE_STARTS = re.compile(r"(?:^|[\[{,:]|(?:^|\s)[-?])\s*$")
+BLOCK_SCALAR = re.compile(r"(?:(?:^|\s)-|:)\s+[|>][1-9+-]{0,2}$|^\s*[|>][1-9+-]{0,2}$")
+
+
+def yaml_without_comments(text):
+    """(text, structure) for a workflow. text has its comments removed: a # starts one only outside quotes and
+    outside a block scalar. structure is text with the part of a line inside a multi-line quoted scalar, and each
+    line of a block scalar, blanked, so that only keys are read there. A quote starts a scalar after a key's
+    colon, a - or a flow bracket, and is followed across lines; a block scalar (| or > ending a line) runs while
+    lines are blank or indented deeper than its key."""
+    kept_lines, structure, quote, block = [], [], None, None
+    for line in text.split("\n"):
+        indent = len(line) - len(line.lstrip())
+        if block is not None:
+            if not line.strip() or indent > block:
+                kept_lines.append(line)
+                structure.append("")
+                continue
+            block = None
+        inside, closed, kept, i = quote is not None, None, "", 0
+        while i < len(line):
+            ch = line[i]
+            if quote:
+                if quote == '"' and ch == "\\":
+                    kept, i = kept + line[i:i + 2], i + 2
+                    continue
+                if ch == quote and quote == "'" and line[i + 1:i + 2] == "'":
+                    kept, i = kept + "''", i + 2
+                    continue
+                if ch == quote:
+                    quote = None
+                    closed = len(kept) + 1 if closed is None else closed
+            elif ch == "#" and (i == 0 or line[i - 1] in " \t"):
+                break
+            elif ch in "\"'" and QUOTE_STARTS.search(kept):
+                quote = ch
+            kept, i = kept + ch, i + 1
+        kept = kept.rstrip()
+        kept_lines.append(kept)
+        structure.append(kept if not inside else "" if closed is None else " " * closed + kept[closed:])
+        if quote is None and BLOCK_SCALAR.search(kept):
+            lead = re.match(r"(\s*)((?:-\s+)*)", kept)
+            block = len(lead.group(1)) if re.fullmatch(r"\s*(?:-\s+)*[|>][1-9+-]{0,2}", kept) else len(lead.group(0))
+    return "\n".join(kept_lines), "\n".join(structure)
 
 
 def unquote(value):
@@ -297,27 +410,47 @@ def checkout_credentials(body, at):
     return found
 
 
+def uses_values(body):
+    """(offset of the uses key, its value) for each uses key: the rest of its line, cut at a flow mapping's , or }
+    or a flow sequence's ], with its quotes removed."""
+    for m in USES.finditer(body):
+        start = body.rfind("\n", 0, m.start()) + 1
+        before, rest = body[start:m.start()], body[m.end():].split("\n", 1)[0]
+        if before.count("{") + before.count("[") > before.count("}") + before.count("]"):
+            rest = re.split(r"[,}\]]", rest, maxsplit=1)[0]
+        yield m.start(), unquote(rest.strip())
+
+
 def workflow_problems(name, text):
     """A workflow that could hand a pull request's code a secret or a write token. Line-based, with no YAML
-    parser (CI installs none): comments are removed; every permissions value must be read, none or read-all;
-    and every checkout step must set persist-credentials: false in its own with. A shape these rules cannot
-    read counts as a problem."""
-    body = "\n".join(re.sub(r"(^|\s)#.*$", "", line) for line in text.split("\n"))
+    parser (CI installs none), on yaml_without_comments: every permissions value must be read, none or read-all;
+    every uses value must be a one-line action reference; and every checkout step must set
+    persist-credentials: false in its own with. Some shapes these rules cannot read count as a problem."""
+    body, structure = yaml_without_comments(text)
     problems = []
     if re.search(r"\b(?:pull_request_target|workflow_run)\b", body):
         problems.append(f"{name}: a pull_request_target or workflow_run trigger runs with the base repository's secrets")
     if re.search(r"\$\{\{[^}]*\bsecrets\b|\bsecrets:\s*inherit\b", body):
         problems.append(f"{name}: uses a secret")
-    if not re.search(r"^permissions:", body, re.M):
+    if not re.search(r"^permissions:", structure, re.M):
         problems.append(f"{name}: no top-level permissions, so the token gets the repository's default")
-    if re.search(r":\s*write\b|\bwrite-all\b", body) or any(v not in READ_ONLY for v in permission_values(body)):
+    if re.search(r":\s*write\b|\bwrite-all\b", body) or any(v not in READ_ONLY for v in permission_values(structure)):
         problems.append(f"{name}: asks for a write permission, or for one this check cannot read")
-    for m in CHECKOUT.finditer(body):
-        found = checkout_credentials(body, m.start())
+    uses = list(uses_values(structure))
+    if any(not ACTION.fullmatch(value) for _, value in uses):
+        problems.append(f"{name}: a uses value this check cannot read")
+    for at, value in uses:
+        found = checkout_credentials(structure, at) if value.startswith("actions/checkout@") else ["false"]
         if not found or any(v != "false" for v in found):
             problems.append(f"{name}: a checkout step without persist-credentials: false keeps the token on disk")
             break
     return problems
+
+
+def write_notebook(path, *sources):
+    path.write_text(json.dumps({"cells": [{"cell_type": "code", "source": [s], "outputs": []} for s in sources]}),
+                    encoding="utf-8")
+    return path
 
 
 def planted(*parts):
@@ -329,11 +462,11 @@ class CheckpointLoadingTests(unittest.TestCase):
     def test_every_torch_load_reads_weights_only(self):
         files = tracked_files()
         self.assertEqual(loading_problems(files), [])
-        self.assertTrue(any("torch.load" in src for _, src in python_sources(files)), "the scan read no loader")
+        self.assertTrue(any("torch.load" in src for _, src, _ in python_sources(files)), "the scan read no loader")
 
     def test_the_check_finds_each_unsafe_form(self):
         bad = {"import torch\ntorch.load(p)": 1, "import torch as t\nt.load(p, weights_only=False)": 1,
-               "from torch import load\nload(p, map_location='cpu')": 1,
+               "from torch import load\nload(p, map_location='cpu')": 2,
                "import torch\nflag = True\ntorch.load(p, weights_only=flag)": 1,
                "import torch\ntorch.serialization.load(p, **kw)": 1, "import pickle": 1, "from dill import load": 1,
                "import torch\ntorch.load(p, weights_only=True)": 0, "import json\njson.load(f)": 0}
@@ -360,11 +493,59 @@ class CheckpointLoadingTests(unittest.TestCase):
                                                                "outputs": []}]}), encoding="utf-8")
                     self.assertEqual(len(loading_problems([notebook], Path(tmp))), n)
 
+    def test_a_notebook_s_cells_share_one_namespace(self):
+        # Codex's review of b7a3577: each cell was read with its own aliases, so an import in one cell and the load
+        # in the next passed.
+        cases = {("from torch import load", "x = load('checkpoint.pt', weights_only=False)"): 2,
+                 ("import torch as t", "x = t.load(p)"): 1,
+                 ("import torch as t", "!echo hi", "x = t.load(p, weights_only=True)"): 0}
+        with tempfile.TemporaryDirectory() as tmp:
+            for cells, n in cases.items():
+                with self.subTest(cells):
+                    notebook = write_notebook(Path(tmp) / "n.ipynb", *cells)
+                    self.assertEqual(len(loading_problems([notebook], Path(tmp))), n)
+            notebook = write_notebook(Path(tmp) / "n.ipynb", "import torch as t", "x = t.load(p)")
+            self.assertEqual(loading_problems([notebook], Path(tmp)),
+                             ["n.ipynb cell 1:1: torch.load without weights_only=True"])
+
+    def test_a_loader_reached_another_way_is_found(self):
+        cases = {"from torch import load\nload(p)\nfrom json import load": 2,
+                 "import torch\nloader = torch.load\nloader(p)": 1,
+                 "import torch, functools\nf = functools.partial(torch.load, weights_only=False)": 1,
+                 "import a\nx = a.torch.load(p)": 1,
+                 "from torch.serialization import load as read": 1,
+                 "from torch.serialization import *\nload(p)": 2, "from torch import *\nx = 1": 1,
+                 "import torch\nx = torch.load(p, weights_only=True)\ny = torch.nn.Linear(2, 2).load_state_dict": 0}
+        for src, n in cases.items():
+            with self.subTest(src):
+                self.assertEqual(len(unsafe_loading("planted", src)), n)
+        with tempfile.TemporaryDirectory() as tmp, self.subTest("re-exported by another module"):
+            (Path(tmp) / "a.py").write_text("from torch import load as tl\n", encoding="utf-8")
+            (Path(tmp) / "b.py").write_text("from a import tl\nx = tl(p)\n", encoding="utf-8")
+            self.assertEqual(len(loading_problems([Path(tmp) / "a.py", Path(tmp) / "b.py"], Path(tmp))), 1)
+
+    def test_a_comment_or_a_string_in_shell_text_is_not_an_argument(self):
+        # Codex's review of b7a3577: a commented-out weights_only=True line passed for the call around it.
+        cases = {"python - <<'PY'\nimport torch\nx = torch.load(\n    p,\n    # weights_only=True,\n"
+                 "    weights_only=False)\nPY": 1,
+                 'python3 -c "import torch\ntorch.load(p,  # weights_only=True\n  weights_only=False)"': 1,
+                 "python3 -c 'import torch; torch.load(p, \"weights_only=True\")'": 1,
+                 "python - <<'PY'\nimport torch as t\nt.load(p)\nPY": 1,
+                 "python3 -c 'import torch; torch .load(p)'": 1,
+                 "cat <<'EOF' | bash\n'python3' '-c' 'import torch; torch.load(p)'\nEOF": 1,
+                 # a call the tokenizer cannot read (here a shell-escaped quote) counts as unsafe
+                 'python3 -c "import torch; torch.load(\\"c.pt\\", weights_only=True)"': 1,
+                 "python - <<'PY'\nimport torch\nx = torch.load(p,  # a checkpoint\n    weights_only=True)\nPY": 0,
+                 "python - <<'PY'\nimport torch\nx = torch.load(\"a)b\", weights_only=True)\nPY": 0}
+        for text, n in cases.items():
+            with self.subTest(text):
+                self.assertEqual(len(unsafe_loading_in_shell("x.sh", text)), n)
+
     def test_each_torch_load_in_shell_text_is_read_by_its_own_arguments(self):
         cases = {"python - <<'PY'\ntorch.load(a, weights_only=True); torch.load(b)\nPY": 1,
                  "python - <<'PY'\ntorch.load(p, map_location=f(weights_only=True))\nPY": 1,
                  "python - <<'PY'\ntorch.serialization.load(p)\nPY": 1,
-                 "python3 -c 'import os, pickle'": 1,
+                 "python3 -c 'import os, pickle'": 1, "python3 -c 'from dill import load'": 1,
                  "python - <<'PY'\nx = torch.load(\n    p,\n    weights_only=True)\nPY": 0}
         for text, n in cases.items():
             with self.subTest(text):
@@ -430,7 +611,8 @@ class WorkflowTests(unittest.TestCase):
         bad = ['permissions:\n  contents: "write"\n', "permissions:\n  contents: 'write'\n",
                "permissions: {contents: write}\n", 'permissions: {contents: "write", issues: read}\n',
                'permissions: "write-all"\n', "permissions:\n  contents: !!str write\n",
-               "permissions:\n  contents: >-\n    write\n", "permissions:\n  contents: *w\n"]
+               "permissions:\n  contents: >-\n    write\n", "permissions:\n  contents: *w\n",
+               "permissions: {contents: read,\n  issues: read}\n"]
         for permissions in bad:
             with self.subTest(permissions):
                 self.assertEqual(len(workflow_problems("planted", self.workflow(permissions))), 1)
@@ -450,7 +632,8 @@ class WorkflowTests(unittest.TestCase):
                "      - uses: actions/checkout@v4\n        with:\n          persist-credentials: true\n",
                '      - uses: "actions/checkout@v4"\n',
                "      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n"
-               "      - uses: actions/checkout@v4\n"]
+               "      - uses: actions/checkout@v4\n",
+               "      - uses: actions/checkout@v4\n        with: *w\n"]
         for steps in bad:
             with self.subTest(steps):
                 self.assertEqual(len(workflow_problems("planted", self.workflow(steps=steps))), 1)
@@ -465,6 +648,40 @@ class WorkflowTests(unittest.TestCase):
         for steps in good:
             with self.subTest(steps):
                 self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), [])
+
+
+    def test_a_uses_value_the_check_cannot_read_is_a_problem(self):
+        # Codex's review of b7a3577: uses: >- with actions/checkout@v4 on the next line was not seen as a checkout.
+        for uses in (">-\n          actions/checkout@v4", "|\n          actions/checkout@v4",
+                     "\n          actions/checkout@v4", "*checkout", "!!str actions/checkout@v4"):
+            with self.subTest(uses):
+                steps = f"      - uses: {uses}\n"
+                self.assertEqual(len(workflow_problems("planted", self.workflow(steps=steps))), 1)
+        readable = ("      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n"
+                    "      - uses: 'actions/setup-node@v4'\n      - uses: ./.github/actions/local\n"
+                    "      - uses: docker://alpine:3.20\n      - {uses: actions/setup-python@v5}\n")
+        self.assertEqual(workflow_problems("planted", self.workflow(steps=readable)), [])
+
+    def test_a_comment_sign_inside_a_string_does_not_start_a_comment(self):
+        checkout = "      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false  # no token\n"
+        for run in ("      - run: |\n          echo hi # ${{ secrets.HF_TOKEN }}\n",
+                    '      - run: "echo hi # ${{ secrets.HF_TOKEN }}"\n'):
+            with self.subTest(run):
+                self.assertEqual(workflow_problems("planted", self.workflow(steps=checkout + run)),
+                                 ["planted: uses a secret"])
+        with self.subTest("a checkout after a quoted #"):
+            steps = '      - {name: "a # b", uses: actions/checkout@v4}\n'
+            self.assertEqual(len(workflow_problems("planted", self.workflow(steps=steps))), 1)
+        with self.subTest("permissions inside a multi-line string"):
+            text = 'on: pull_request\nname: "x\npermissions:\n  contents: read"\njobs: {}\n'
+            self.assertEqual(workflow_problems("planted", text),
+                             ["planted: no top-level permissions, so the token gets the repository's default"])
+        good = (checkout + '      - run: echo "a#b"  # a comment\n'
+                '      - run: |\n          # a shell comment\n          true\n')
+        self.assertEqual(workflow_problems("planted", self.workflow(steps=good)), [])
+        with self.subTest("a key inside a block scalar"):
+            steps = checkout + "      - run: |\n          echo permissions: granted\n"
+            self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), [])
 
 
 if __name__ == "__main__":
