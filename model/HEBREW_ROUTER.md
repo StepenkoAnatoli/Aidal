@@ -165,7 +165,11 @@ models 20 to 46 times Aidal's size: a reference point for a CPU router, not a ta
 - dev (2,033): every choice: k, centroid or vote, thresholds, keyword edits, the product map.
 - test (2,974): once per frozen candidate, with the commit that froze it in the report. A candidate changed after a
   test run gets a new commit and a new test run, and the old figure stays in the record. `hebrew_router_baseline.py`
-  already refuses `--split test`.
+  refuses `--split test`, and its loader, `load_rows`, keeps no test utterance text: it hashes the whole of
+  `he-IL.jsonl` and parses every line to read its split, and drops a test line's text there. Before Codex's review of
+  #35 its runs loaded every split's text, test included, and scored only the split asked for; the dev baseline in
+  section 4 was made that way, and the fixed loader gives it byte for byte. The fertility measurement reads the test
+  split on purpose, through `hebrew_fertility.load_massive`, which the router does not use.
 
 **Measures.** All on the 60 intents, with abstentions counted wrong unless stated:
 

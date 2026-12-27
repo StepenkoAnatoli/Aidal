@@ -3,8 +3,9 @@
 
 The rules (model/hebrew/keyword_rules.json) name Hebrew keywords per MASSIVE scenario. They were written
 and frozen before the one run on the dev split, and nothing is learned from data. The test split is held
-for the router's final evaluation, so this refuses to score it. Scenario level only (18 labels), not the
-60 intents.
+for the router's final evaluation, so this refuses to score it, and its loader (load_rows) keeps no test
+utterance text: every line of he-IL.jsonl is parsed to read its split, and a test line's text is dropped
+there. Scenario level only (18 labels), not the 60 intents.
 
   python3 model/hebrew_router_baseline.py --massive DIR/1.1 > model/hebrew/keyword_baseline_dev.json
   python3 model/hebrew_router_baseline.py --massive DIR/1.1 --labels > model/hebrew/labels.json
@@ -23,8 +24,30 @@ sys.path.insert(0, str(HERE))
 import hebrew_fertility as hf  # noqa: E402  (load_massive checks the recorded file hashes)
 
 RULES = HERE / "hebrew" / "keyword_rules.json"
+HELD = "Stop: the test split is held for the router's final evaluation (HEBREW_ROUTER.md)"
 PRODUCTS = HERE / "hebrew" / "product_map.json"
 PREFIXES = set("ובהלמשכ")
+
+
+def load_rows(root, splits, check=True):
+    """MASSIVE he-IL rows (id, partition, scenario, intent) in file order, with the utterance text (utt) only for the
+    splits named; splits=() gives labels only, for statistics. The text of a test line is never kept: the router is
+    built on train and tuned on dev. hebrew_fertility.load_massive, which keeps every split's text, is for the
+    fertility measurement only."""
+    if "test" in splits:
+        raise SystemExit(HELD)
+    root = Path(root)
+    if check:  # the files the router reads; the whole file's bytes are hashed, its text is not kept
+        hf.check_files(root, ("LICENSE", "NOTICE.md", "data/he-IL.jsonl"))
+    rows = []
+    with open(root / "data" / "he-IL.jsonl", encoding="utf-8") as f:
+        for line in filter(str.strip, f):
+            r = json.loads(line)
+            row = {k: r[k] for k in ("id", "partition", "scenario", "intent")}
+            if r["partition"] in splits:
+                row["utt"] = r["utt"]
+            rows.append(row)
+    return rows
 
 
 def stems(word):
@@ -109,14 +132,14 @@ def main():
     ap.add_argument("--labels", action="store_true", help="count labels per split and product instead")
     args = ap.parse_args()
     if args.labels:
-        data = hf.load_massive(args.massive)["he-IL"]
+        data = load_rows(args.massive, ())
         print(json.dumps({"product_map_sha256": hf.sha256(PRODUCTS),
                           **labels(data, json.loads(PRODUCTS.read_text(encoding="utf-8")))}, indent=2))
         return
     if args.split == "test":
-        raise SystemExit("Stop: the test split is held for the router's final evaluation (HEBREW_ROUTER.md)")
+        raise SystemExit(HELD)
     rules = json.loads(RULES.read_text(encoding="utf-8"))["scenarios"]
-    data = hf.load_massive(args.massive)["he-IL"]
+    data = load_rows(args.massive, (args.split,))
     rows = [r for r in data if r["partition"] == args.split]
     result = {"rules": str(RULES.relative_to(HERE.parent)), "rules_sha256": hf.sha256(RULES), "split": args.split,
               **evaluate(rules, rows, [r for r in data if r["partition"] == "train"])}

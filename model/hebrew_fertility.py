@@ -67,14 +67,21 @@ def vocab_sha256(sp):
                                       for i in range(sp.get_piece_size())]).encode()).hexdigest()
 
 
+def check_files(root, names=tuple(FILES)):
+    """Refuse MASSIVE files that are not the recorded ones."""
+    for name in names:
+        got = sha256(Path(root) / name)
+        if got != FILES[name]:
+            raise SystemExit(f"Stop: {Path(root) / name} has sha256 {got}, not the recorded {FILES[name]}")
+
+
 def load_massive(root, check=True):
-    """{locale: [row]} with id, partition, scenario, intent and utt; refuses files that are not the recorded ones."""
+    """{locale: [row]} with id, partition, scenario, intent and utt, every split's text included: the fertility
+    measurement reads the test split on purpose. The router reads MASSIVE through its own loader
+    (hebrew_router_baseline.load_rows), which keeps no test text. Refuses files that are not the recorded ones."""
     root = Path(root)
     if check:
-        for name, want in FILES.items():
-            got = sha256(root / name)
-            if got != want:
-                raise SystemExit(f"Stop: {root / name} has sha256 {got}, not the recorded {want}")
+        check_files(root)
     out = {}
     for loc in LOCALES:
         with open(root / "data" / f"{loc}.jsonl", encoding="utf-8") as f:

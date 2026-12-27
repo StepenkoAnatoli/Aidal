@@ -1,13 +1,35 @@
 """Keyword baseline for the Hebrew router (hebrew_router_baseline.py), on made-up sentences. Standard library only."""
+import contextlib
+import io
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+import hebrew_fertility as hf
 import hebrew_router_baseline as hr
 
 HERE = Path(__file__).resolve().parent
+TEST_TEXT = "משפט מבחן שאסור לנתב לראות"  # the made-up test split's utterances all hold this text
+
+
+def fake_massive(root):
+    """A MASSIVE-shaped folder (both locales, parallel by id) and the sha256 of each file, to patch hf.FILES with."""
+    (root / "data").mkdir()
+    rows = [("1", "train", "weather_query", "יהיה גשם מחר"), ("2", "train", "alarm_set", "תעירי אותי בשש"),
+            ("3", "train", "weather_query", "מה מזג האוויר"), ("4", "dev", "alarm_set", "תגדירי התראה לשבע"),
+            ("5", "dev", "weather_query", "ירד שלג"), ("6", "test", "alarm_set", TEST_TEXT + " בשמונה"),
+            ("7", "test", "weather_query", TEST_TEXT)]
+    for loc in hf.LOCALES:
+        (root / "data" / f"{loc}.jsonl").write_text("".join(json.dumps(dict(
+            id=i, locale=loc, partition=p, scenario=n.split("_")[0], intent=n, utt=u if loc == "he-IL" else f"en {i}"),
+            ensure_ascii=False) + "\n" for i, p, n, u in rows), encoding="utf-8")
+    (root / "LICENSE").write_text("licence\n", encoding="utf-8")
+    (root / "NOTICE.md").write_text("notice\n", encoding="utf-8")
+    return {name: hf.sha256(root / name) for name in hf.FILES}
 
 
 class KeywordBaselineTests(unittest.TestCase):
@@ -63,6 +85,73 @@ class KeywordBaselineTests(unittest.TestCase):
         self.assertEqual((r["answered"], r["correct"], r["abstained"]), (2, 2, 1))
         self.assertEqual(r["accuracy_abstain_counted_wrong"], round(2 / 3, 3))
         self.assertEqual(r["by_scenario"]["alarm"]["recall"], 0.5)
+
+
+class TestSplitStaysOutTests(unittest.TestCase):
+    """Codex's review of #35 (comment 5068386139): refusing --split test is not enough, the router's runs loaded
+    every test utterance's text too. No row the router code loads may hold test text, and label statistics no text."""
+
+    def run_main(self, root, hashes, *argv):
+        loaded, seen = [], []
+        spies = {name: getattr(mod, name) for mod, name in ((hf, "load_massive"), (hr, "load_rows")) if hasattr(mod, name)}
+
+        def spy(fn):
+            def wrapped(*a, **k):
+                out = fn(*a, **k)
+                loaded.append(out)
+                return out
+            return wrapped
+
+        def record(fn):
+            def wrapped(*a, **k):
+                seen.append(a)
+                return fn(*a, **k)
+            return wrapped
+
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(patch.dict(hf.FILES, hashes))
+            stack.enter_context(patch.object(sys, "argv", ["hebrew_router_baseline.py", "--massive", str(root), *argv]))
+            stack.enter_context(patch.object(hf, "load_massive", spy(spies["load_massive"])))
+            if "load_rows" in spies:
+                stack.enter_context(patch.object(hr, "load_rows", spy(spies["load_rows"])))
+            stack.enter_context(patch.object(hr, "evaluate", record(hr.evaluate)))
+            stack.enter_context(patch.object(hr, "labels", record(lambda rows, m: {"rows": len(rows)})))
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            hr.main()
+        return loaded, seen
+
+    def test_dev_run_loads_no_test_text(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            hashes = fake_massive(Path(tmp))
+            loaded, seen = self.run_main(Path(tmp), hashes, "--split", "dev")
+        self.assertTrue(loaded and seen)
+        self.assertNotIn(TEST_TEXT, json.dumps(loaded, ensure_ascii=False))
+        rules, rows, train_rows = seen[0]
+        self.assertEqual(sorted(r["utt"] for r in rows), ["ירד שלג", "תגדירי התראה לשבע"])
+        self.assertFalse(any("utt" in r for r in train_rows))  # the majority floor needs labels only
+
+    def test_label_statistics_load_no_text(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            hashes = fake_massive(Path(tmp))
+            loaded, seen = self.run_main(Path(tmp), hashes, "--labels")
+        self.assertTrue(loaded and seen)
+        self.assertFalse(any("utt" in r for rows in loaded for r in (rows["he-IL"] if isinstance(rows, dict) else rows)))
+        self.assertEqual(len(seen[0][0]), 7)
+        self.assertFalse(any("utt" in r for r in seen[0][0]))
+
+    def test_loader_refuses_test_and_other_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            hashes = fake_massive(Path(tmp))
+            loader = getattr(hr, "load_rows", None)
+            self.assertIsNotNone(loader, "the router needs its own loader, apart from hebrew_fertility.load_massive")
+            with self.assertRaises(SystemExit):
+                loader(tmp, ("test",), check=False)
+            with self.assertRaises(SystemExit):  # the fake files are not the recorded MASSIVE files
+                loader(tmp, ("dev",))
+            with patch.dict(hf.FILES, hashes):
+                rows = loader(tmp, ("train", "dev"))
+        self.assertEqual(len(rows), 7)
+        self.assertEqual([("utt" in r) for r in rows], [True] * 5 + [False] * 2)
 
 
 if __name__ == "__main__":
