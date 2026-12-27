@@ -1,0 +1,2823 @@
+{
+  "source": {
+    "dataset": "MASSIVE 1.1 (Amazon), CC BY 4.0",
+    "archive": "https://amazon-massive-nlu-dataset.s3.amazonaws.com/amazon-massive-dataset-1.1.tar.gz",
+    "archive_sha256": "4cba5faa11c71437928e17cb1b9b3d8b8e727e7ea363a3a9a8045e19c0491577",
+    "files_sha256": {
+      "LICENSE": "c2e6ea015269147de02117ebdd91f30ef09831251f5345fa8365273b1db1d435",
+      "NOTICE.md": "b90534ccd20c6f0e1e5239567af0d150496339542b75a15bfbc3e1e737593ddb",
+      "data/he-IL.jsonl": "21190f24f5f067f11a33fc23d5cd524ae5df6443255252365fb19e74e4a00e13",
+      "data/en-US.jsonl": "c70f75c6a543a26e249ec383df67733ad9b1066f6c0406c2e04a3f03356e407e"
+    },
+    "rows": {
+      "he-IL": {
+        "train": 11514,
+        "dev": 2033,
+        "test": 2974
+      },
+      "en-US": {
+        "train": 11514,
+        "dev": 2033,
+        "test": 2974
+      }
+    }
+  },
+  "counting": "tokens: len(sp.encode(utt)), no BOS or EOS, SentencePiece's dummy prefix included; words: len(utt.split()); characters: len(utt), spaces included",
+  "candidates": {
+    "recipe": "build_v9_english.tokens() settings, sentencepiece 0.2.1",
+    "settings_except_vocab": {
+      "model_type": "bpe",
+      "character_coverage": 0.9995,
+      "byte_fallback": true,
+      "user_defined_symbols": [
+        "<|end|>"
+      ],
+      "input_sentence_size": 0,
+      "shuffle_input_sentence": false,
+      "max_sentence_length": 65536
+    },
+    "corpus_sha256": "09870204238a5554a14a826ac6c50ccd79780c0567dde3415d4eec953c628caf",
+    "hebrew": "MASSIVE 1.1 he-IL train split, every utterance once",
+    "hebrew_utterances": 11514,
+    "hebrew_characters": 326685,
+    "english": "v9 corpus records (clean text) in sha256-of-id order, the first that reach the share"
+  },
+  "tokenizers": {
+    "v9-count": {
+      "vocab_size": 6000,
+      "vocab_sha256": "5f1e070e5c032cae894b9a18138bd69b84be327dda09fa5aa431d79a035b989a",
+      "hebrew_letters_as_pieces": 7,
+      "hebrew_letters_missing": "גדזחטךכםמןנסעףפץצקשת",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 458578,
+            "tokens_per_word": 6.998,
+            "characters_per_token": 0.712,
+            "byte_fallback_share": 0.5282,
+            "unknown_share": 0.0,
+            "mean_tokens": 39.83,
+            "p95_tokens": 73,
+            "max_tokens": 192,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 80413,
+            "tokens_per_word": 7.002,
+            "characters_per_token": 0.712,
+            "byte_fallback_share": 0.5285,
+            "unknown_share": 0.0,
+            "mean_tokens": 39.55,
+            "p95_tokens": 70,
+            "max_tokens": 157,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 117341,
+            "tokens_per_word": 7.015,
+            "characters_per_token": 0.711,
+            "byte_fallback_share": 0.53,
+            "unknown_share": 0.0,
+            "mean_tokens": 39.46,
+            "p95_tokens": 71,
+            "max_tokens": 405,
+            "over_256_tokens": 1
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 106140,
+            "tokens_per_word": 1.331,
+            "characters_per_token": 3.801,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.22,
+            "p95_tokens": 18,
+            "max_tokens": 53,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 18628,
+            "tokens_per_word": 1.334,
+            "characters_per_token": 3.797,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.16,
+            "p95_tokens": 17,
+            "max_tokens": 34,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 27053,
+            "tokens_per_word": 1.334,
+            "characters_per_token": 3.799,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.1,
+            "p95_tokens": 17,
+            "max_tokens": 82,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 4.321,
+        "dev": 4.317,
+        "test": 4.337
+      }
+    },
+    "mix-he10-v6000": {
+      "vocab_size": 6000,
+      "vocab_sha256": "5fda1872c5ba02f14896180bf4577ace14df38ce194745026efe1d4777d560fe",
+      "training_text_sha256": "736602574a25385d6957a8afbede9475f49d7a51801bb640e53d25fbc6df99c4",
+      "english_records": 1058,
+      "english_characters": 2941680,
+      "hebrew_block_characters_in_english": 546,
+      "hebrew_characters": 326685,
+      "hebrew_share": 0.1,
+      "hebrew_letters_as_pieces": 27,
+      "hebrew_letters_missing": "",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 103975,
+            "tokens_per_word": 1.587,
+            "characters_per_token": 3.142,
+            "byte_fallback_share": 0.0002,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.03,
+            "p95_tokens": 18,
+            "max_tokens": 56,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 18325,
+            "tokens_per_word": 1.596,
+            "characters_per_token": 3.123,
+            "byte_fallback_share": 0.0003,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.01,
+            "p95_tokens": 18,
+            "max_tokens": 48,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 27008,
+            "tokens_per_word": 1.615,
+            "characters_per_token": 3.089,
+            "byte_fallback_share": 0.0003,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.08,
+            "p95_tokens": 18,
+            "max_tokens": 136,
+            "over_256_tokens": 0
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 109411,
+            "tokens_per_word": 1.372,
+            "characters_per_token": 3.687,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.5,
+            "p95_tokens": 18,
+            "max_tokens": 55,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 19239,
+            "tokens_per_word": 1.378,
+            "characters_per_token": 3.676,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.46,
+            "p95_tokens": 18,
+            "max_tokens": 38,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 27935,
+            "tokens_per_word": 1.377,
+            "characters_per_token": 3.679,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.39,
+            "p95_tokens": 18,
+            "max_tokens": 86,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 0.95,
+        "dev": 0.952,
+        "test": 0.967
+      }
+    },
+    "en-only-he10-v6000": {
+      "vocab_size": 6000,
+      "vocab_sha256": "8034b43483fb84cd2915dab84c3c20580d1168dd52c1124d09df1f3c3bb03b48",
+      "training_text_sha256": "94680fbea77233470cc3070deb1160744dc121862cac6d1c1a88e1fee705aafa",
+      "english_records": 1058,
+      "english_characters": 2941680,
+      "hebrew_block_characters_in_english": 546,
+      "hebrew_characters": 0,
+      "hebrew_share": 0.0,
+      "hebrew_letters_as_pieces": 0,
+      "hebrew_letters_missing": "אבגדהוזחטיךכלםמןנסעףפץצקרשת",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 608937,
+            "tokens_per_word": 9.293,
+            "characters_per_token": 0.536,
+            "byte_fallback_share": 0.8916,
+            "unknown_share": 0.0,
+            "mean_tokens": 52.89,
+            "p95_tokens": 98,
+            "max_tokens": 250,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 106763,
+            "tokens_per_word": 9.296,
+            "characters_per_token": 0.536,
+            "byte_fallback_share": 0.8916,
+            "unknown_share": 0.0,
+            "mean_tokens": 52.52,
+            "p95_tokens": 96,
+            "max_tokens": 211,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 155646,
+            "tokens_per_word": 9.306,
+            "characters_per_token": 0.536,
+            "byte_fallback_share": 0.8918,
+            "unknown_share": 0.0,
+            "mean_tokens": 52.34,
+            "p95_tokens": 95,
+            "max_tokens": 518,
+            "over_256_tokens": 1
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 107232,
+            "tokens_per_word": 1.345,
+            "characters_per_token": 3.762,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.31,
+            "p95_tokens": 18,
+            "max_tokens": 52,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 18828,
+            "tokens_per_word": 1.349,
+            "characters_per_token": 3.757,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.26,
+            "p95_tokens": 18,
+            "max_tokens": 36,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 27362,
+            "tokens_per_word": 1.349,
+            "characters_per_token": 3.756,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.2,
+            "p95_tokens": 17,
+            "max_tokens": 83,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 5.679,
+        "dev": 5.67,
+        "test": 5.688
+      }
+    },
+    "mix-he10-v8000": {
+      "vocab_size": 8000,
+      "vocab_sha256": "8ebfc2cea0b75a38e430c2fa5b843e858d87bff0f6d362df408c792aedf69dce",
+      "training_text_sha256": "736602574a25385d6957a8afbede9475f49d7a51801bb640e53d25fbc6df99c4",
+      "english_records": 1058,
+      "english_characters": 2941680,
+      "hebrew_block_characters_in_english": 546,
+      "hebrew_characters": 326685,
+      "hebrew_share": 0.1,
+      "hebrew_letters_as_pieces": 27,
+      "hebrew_letters_missing": "",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 96669,
+            "tokens_per_word": 1.475,
+            "characters_per_token": 3.379,
+            "byte_fallback_share": 0.0002,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.4,
+            "p95_tokens": 17,
+            "max_tokens": 53,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 17141,
+            "tokens_per_word": 1.492,
+            "characters_per_token": 3.338,
+            "byte_fallback_share": 0.0004,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.43,
+            "p95_tokens": 16,
+            "max_tokens": 43,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 25194,
+            "tokens_per_word": 1.506,
+            "characters_per_token": 3.311,
+            "byte_fallback_share": 0.0003,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.47,
+            "p95_tokens": 16,
+            "max_tokens": 129,
+            "over_256_tokens": 0
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 105655,
+            "tokens_per_word": 1.325,
+            "characters_per_token": 3.818,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.18,
+            "p95_tokens": 17,
+            "max_tokens": 52,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 18546,
+            "tokens_per_word": 1.328,
+            "characters_per_token": 3.814,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.12,
+            "p95_tokens": 17,
+            "max_tokens": 35,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 26977,
+            "tokens_per_word": 1.33,
+            "characters_per_token": 3.81,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.07,
+            "p95_tokens": 17,
+            "max_tokens": 81,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 0.915,
+        "dev": 0.924,
+        "test": 0.934
+      }
+    },
+    "en-only-he10-v8000": {
+      "vocab_size": 8000,
+      "vocab_sha256": "a0535b0a110437d9caaf75b3db196758bfb05f9a612386914ddc73861d9245f4",
+      "training_text_sha256": "94680fbea77233470cc3070deb1160744dc121862cac6d1c1a88e1fee705aafa",
+      "english_records": 1058,
+      "english_characters": 2941680,
+      "hebrew_block_characters_in_english": 546,
+      "hebrew_characters": 0,
+      "hebrew_share": 0.0,
+      "hebrew_letters_as_pieces": 0,
+      "hebrew_letters_missing": "אבגדהוזחטיךכלםמןנסעףפץצקרשת",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 608931,
+            "tokens_per_word": 9.293,
+            "characters_per_token": 0.536,
+            "byte_fallback_share": 0.8916,
+            "unknown_share": 0.0,
+            "mean_tokens": 52.89,
+            "p95_tokens": 98,
+            "max_tokens": 250,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 106762,
+            "tokens_per_word": 9.296,
+            "characters_per_token": 0.536,
+            "byte_fallback_share": 0.8916,
+            "unknown_share": 0.0,
+            "mean_tokens": 52.51,
+            "p95_tokens": 96,
+            "max_tokens": 211,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 155643,
+            "tokens_per_word": 9.305,
+            "characters_per_token": 0.536,
+            "byte_fallback_share": 0.8918,
+            "unknown_share": 0.0,
+            "mean_tokens": 52.33,
+            "p95_tokens": 95,
+            "max_tokens": 518,
+            "over_256_tokens": 1
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 104159,
+            "tokens_per_word": 1.306,
+            "characters_per_token": 3.873,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.05,
+            "p95_tokens": 17,
+            "max_tokens": 52,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 18296,
+            "tokens_per_word": 1.31,
+            "characters_per_token": 3.866,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.0,
+            "p95_tokens": 17,
+            "max_tokens": 34,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 26588,
+            "tokens_per_word": 1.311,
+            "characters_per_token": 3.866,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.94,
+            "p95_tokens": 17,
+            "max_tokens": 79,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 5.846,
+        "dev": 5.835,
+        "test": 5.854
+      }
+    },
+    "mix-he10-v12000": {
+      "vocab_size": 12000,
+      "vocab_sha256": "e85430660677163507334c21ba4c7313184422db2aec1d87443f92704c2c74dd",
+      "training_text_sha256": "736602574a25385d6957a8afbede9475f49d7a51801bb640e53d25fbc6df99c4",
+      "english_records": 1058,
+      "english_characters": 2941680,
+      "hebrew_block_characters_in_english": 546,
+      "hebrew_characters": 326685,
+      "hebrew_share": 0.1,
+      "hebrew_letters_as_pieces": 27,
+      "hebrew_letters_missing": "",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 88400,
+            "tokens_per_word": 1.349,
+            "characters_per_token": 3.696,
+            "byte_fallback_share": 0.0002,
+            "unknown_share": 0.0,
+            "mean_tokens": 7.68,
+            "p95_tokens": 15,
+            "max_tokens": 48,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 15761,
+            "tokens_per_word": 1.372,
+            "characters_per_token": 3.631,
+            "byte_fallback_share": 0.0004,
+            "unknown_share": 0.0,
+            "mean_tokens": 7.75,
+            "p95_tokens": 15,
+            "max_tokens": 41,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 23178,
+            "tokens_per_word": 1.386,
+            "characters_per_token": 3.599,
+            "byte_fallback_share": 0.0003,
+            "unknown_share": 0.0,
+            "mean_tokens": 7.79,
+            "p95_tokens": 15,
+            "max_tokens": 122,
+            "over_256_tokens": 0
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 100630,
+            "tokens_per_word": 1.262,
+            "characters_per_token": 4.009,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.74,
+            "p95_tokens": 17,
+            "max_tokens": 49,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 17685,
+            "tokens_per_word": 1.267,
+            "characters_per_token": 3.999,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.7,
+            "p95_tokens": 16,
+            "max_tokens": 32,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 25658,
+            "tokens_per_word": 1.265,
+            "characters_per_token": 4.006,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.63,
+            "p95_tokens": 16,
+            "max_tokens": 77,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 0.878,
+        "dev": 0.891,
+        "test": 0.903
+      }
+    },
+    "en-only-he10-v12000": {
+      "vocab_size": 12000,
+      "vocab_sha256": "3d27f3b952736ea049e8a7c61d8778b6bf17c3e45cac50e1e3a1bd25d0e8d9d5",
+      "training_text_sha256": "94680fbea77233470cc3070deb1160744dc121862cac6d1c1a88e1fee705aafa",
+      "english_records": 1058,
+      "english_characters": 2941680,
+      "hebrew_block_characters_in_english": 546,
+      "hebrew_characters": 0,
+      "hebrew_share": 0.0,
+      "hebrew_letters_as_pieces": 0,
+      "hebrew_letters_missing": "אבגדהוזחטיךכלםמןנסעףפץצקרשת",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 608916,
+            "tokens_per_word": 9.292,
+            "characters_per_token": 0.537,
+            "byte_fallback_share": 0.8917,
+            "unknown_share": 0.0,
+            "mean_tokens": 52.88,
+            "p95_tokens": 98,
+            "max_tokens": 250,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 106760,
+            "tokens_per_word": 9.296,
+            "characters_per_token": 0.536,
+            "byte_fallback_share": 0.8917,
+            "unknown_share": 0.0,
+            "mean_tokens": 52.51,
+            "p95_tokens": 96,
+            "max_tokens": 211,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 155638,
+            "tokens_per_word": 9.305,
+            "characters_per_token": 0.536,
+            "byte_fallback_share": 0.8918,
+            "unknown_share": 0.0,
+            "mean_tokens": 52.33,
+            "p95_tokens": 95,
+            "max_tokens": 518,
+            "over_256_tokens": 1
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 99915,
+            "tokens_per_word": 1.253,
+            "characters_per_token": 4.038,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.68,
+            "p95_tokens": 16,
+            "max_tokens": 45,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 17551,
+            "tokens_per_word": 1.257,
+            "characters_per_token": 4.03,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.63,
+            "p95_tokens": 16,
+            "max_tokens": 32,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 25432,
+            "tokens_per_word": 1.254,
+            "characters_per_token": 4.042,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.55,
+            "p95_tokens": 16,
+            "max_tokens": 76,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 6.094,
+        "dev": 6.083,
+        "test": 6.12
+      }
+    },
+    "mix-he10-v16000": {
+      "vocab_size": 16000,
+      "vocab_sha256": "4cde2ac9400919c99d35d034312c3a92eb47fee9e5a0647ee230fb0c37bfea6f",
+      "training_text_sha256": "736602574a25385d6957a8afbede9475f49d7a51801bb640e53d25fbc6df99c4",
+      "english_records": 1058,
+      "english_characters": 2941680,
+      "hebrew_block_characters_in_english": 546,
+      "hebrew_characters": 326685,
+      "hebrew_share": 0.1,
+      "hebrew_letters_as_pieces": 27,
+      "hebrew_letters_missing": "",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 83240,
+            "tokens_per_word": 1.27,
+            "characters_per_token": 3.925,
+            "byte_fallback_share": 0.0003,
+            "unknown_share": 0.0,
+            "mean_tokens": 7.23,
+            "p95_tokens": 14,
+            "max_tokens": 47,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 14883,
+            "tokens_per_word": 1.296,
+            "characters_per_token": 3.845,
+            "byte_fallback_share": 0.0004,
+            "unknown_share": 0.0,
+            "mean_tokens": 7.32,
+            "p95_tokens": 14,
+            "max_tokens": 39,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 21994,
+            "tokens_per_word": 1.315,
+            "characters_per_token": 3.793,
+            "byte_fallback_share": 0.0004,
+            "unknown_share": 0.0,
+            "mean_tokens": 7.4,
+            "p95_tokens": 14,
+            "max_tokens": 106,
+            "over_256_tokens": 0
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 98055,
+            "tokens_per_word": 1.23,
+            "characters_per_token": 4.114,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.52,
+            "p95_tokens": 16,
+            "max_tokens": 43,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 17217,
+            "tokens_per_word": 1.233,
+            "characters_per_token": 4.108,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.47,
+            "p95_tokens": 16,
+            "max_tokens": 32,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 25003,
+            "tokens_per_word": 1.232,
+            "characters_per_token": 4.111,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.41,
+            "p95_tokens": 16,
+            "max_tokens": 76,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 0.849,
+        "dev": 0.864,
+        "test": 0.88
+      }
+    },
+    "en-only-he10-v16000": {
+      "vocab_size": 16000,
+      "vocab_sha256": "2c661ec59afdaf5d629ac28215501678a906789fe20182956718ed697e7189a9",
+      "training_text_sha256": "94680fbea77233470cc3070deb1160744dc121862cac6d1c1a88e1fee705aafa",
+      "english_records": 1058,
+      "english_characters": 2941680,
+      "hebrew_block_characters_in_english": 546,
+      "hebrew_characters": 0,
+      "hebrew_share": 0.0,
+      "hebrew_letters_as_pieces": 0,
+      "hebrew_letters_missing": "אבגדהוזחטיךכלםמןנסעףפץצקרשת",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 608889,
+            "tokens_per_word": 9.292,
+            "characters_per_token": 0.537,
+            "byte_fallback_share": 0.8917,
+            "unknown_share": 0.0,
+            "mean_tokens": 52.88,
+            "p95_tokens": 98,
+            "max_tokens": 250,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 106757,
+            "tokens_per_word": 9.295,
+            "characters_per_token": 0.536,
+            "byte_fallback_share": 0.8917,
+            "unknown_share": 0.0,
+            "mean_tokens": 52.51,
+            "p95_tokens": 96,
+            "max_tokens": 211,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 155635,
+            "tokens_per_word": 9.305,
+            "characters_per_token": 0.536,
+            "byte_fallback_share": 0.8918,
+            "unknown_share": 0.0,
+            "mean_tokens": 52.33,
+            "p95_tokens": 95,
+            "max_tokens": 518,
+            "over_256_tokens": 1
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 96569,
+            "tokens_per_word": 1.211,
+            "characters_per_token": 4.178,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.39,
+            "p95_tokens": 16,
+            "max_tokens": 40,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 16944,
+            "tokens_per_word": 1.214,
+            "characters_per_token": 4.174,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.33,
+            "p95_tokens": 16,
+            "max_tokens": 32,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 24597,
+            "tokens_per_word": 1.212,
+            "characters_per_token": 4.179,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.27,
+            "p95_tokens": 15,
+            "max_tokens": 73,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 6.305,
+        "dev": 6.301,
+        "test": 6.327
+      }
+    },
+    "mix-he25-v6000": {
+      "vocab_size": 6000,
+      "vocab_sha256": "811eb91cd23a8e1fe8f20a00d686ea50c5371b371bea795a3c74572dafd36943",
+      "training_text_sha256": "affead1a8ebfbe00e478bd1f89c937f3cf0136b7c5f84340895a364f1113bf68",
+      "english_records": 366,
+      "english_characters": 980841,
+      "hebrew_block_characters_in_english": 427,
+      "hebrew_characters": 326685,
+      "hebrew_share": 0.2498,
+      "hebrew_letters_as_pieces": 27,
+      "hebrew_letters_missing": "",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 91090,
+            "tokens_per_word": 1.39,
+            "characters_per_token": 3.586,
+            "byte_fallback_share": 0.0002,
+            "unknown_share": 0.0,
+            "mean_tokens": 7.91,
+            "p95_tokens": 16,
+            "max_tokens": 50,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 16192,
+            "tokens_per_word": 1.41,
+            "characters_per_token": 3.534,
+            "byte_fallback_share": 0.0004,
+            "unknown_share": 0.0,
+            "mean_tokens": 7.96,
+            "p95_tokens": 15,
+            "max_tokens": 42,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 23840,
+            "tokens_per_word": 1.425,
+            "characters_per_token": 3.499,
+            "byte_fallback_share": 0.0003,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.02,
+            "p95_tokens": 16,
+            "max_tokens": 123,
+            "over_256_tokens": 0
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 112595,
+            "tokens_per_word": 1.412,
+            "characters_per_token": 3.583,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.78,
+            "p95_tokens": 19,
+            "max_tokens": 53,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 19769,
+            "tokens_per_word": 1.416,
+            "characters_per_token": 3.578,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.72,
+            "p95_tokens": 19,
+            "max_tokens": 37,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 28802,
+            "tokens_per_word": 1.42,
+            "characters_per_token": 3.569,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.68,
+            "p95_tokens": 18,
+            "max_tokens": 86,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 0.809,
+        "dev": 0.819,
+        "test": 0.828
+      }
+    },
+    "en-only-he25-v6000": {
+      "vocab_size": 6000,
+      "vocab_sha256": "7d65cdb7bd3eb5fa504d531afad41dc9107f5f7b502b9f23b6821c567919d58d",
+      "training_text_sha256": "935cd9aee70ad1a7eb16dd216c4348edbd234a6371672496acebfcb5ab44df16",
+      "english_records": 366,
+      "english_characters": 980841,
+      "hebrew_block_characters_in_english": 427,
+      "hebrew_characters": 0,
+      "hebrew_share": 0.0,
+      "hebrew_letters_as_pieces": 7,
+      "hebrew_letters_missing": "אגדזחטךכלםמןנסעףפץצק",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 446353,
+            "tokens_per_word": 6.812,
+            "characters_per_token": 0.732,
+            "byte_fallback_share": 0.5481,
+            "unknown_share": 0.0,
+            "mean_tokens": 38.77,
+            "p95_tokens": 71,
+            "max_tokens": 183,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 78316,
+            "tokens_per_word": 6.819,
+            "characters_per_token": 0.731,
+            "byte_fallback_share": 0.5482,
+            "unknown_share": 0.0,
+            "mean_tokens": 38.52,
+            "p95_tokens": 70,
+            "max_tokens": 165,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 114336,
+            "tokens_per_word": 6.836,
+            "characters_per_token": 0.73,
+            "byte_fallback_share": 0.5511,
+            "unknown_share": 0.0,
+            "mean_tokens": 38.45,
+            "p95_tokens": 69,
+            "max_tokens": 386,
+            "over_256_tokens": 1
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 107671,
+            "tokens_per_word": 1.35,
+            "characters_per_token": 3.747,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.35,
+            "p95_tokens": 18,
+            "max_tokens": 53,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 18865,
+            "tokens_per_word": 1.351,
+            "characters_per_token": 3.749,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.28,
+            "p95_tokens": 18,
+            "max_tokens": 36,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 27500,
+            "tokens_per_word": 1.356,
+            "characters_per_token": 3.738,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.25,
+            "p95_tokens": 17,
+            "max_tokens": 84,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 4.146,
+        "dev": 4.151,
+        "test": 4.158
+      }
+    },
+    "mix-he25-v8000": {
+      "vocab_size": 8000,
+      "vocab_sha256": "444dbcae821ba52cfcd54f66e2b6e6222e251460620226b74a6a6f2049566dfc",
+      "training_text_sha256": "affead1a8ebfbe00e478bd1f89c937f3cf0136b7c5f84340895a364f1113bf68",
+      "english_records": 366,
+      "english_characters": 980841,
+      "hebrew_block_characters_in_english": 427,
+      "hebrew_characters": 326685,
+      "hebrew_share": 0.2498,
+      "hebrew_letters_as_pieces": 27,
+      "hebrew_letters_missing": "",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 85669,
+            "tokens_per_word": 1.307,
+            "characters_per_token": 3.813,
+            "byte_fallback_share": 0.0003,
+            "unknown_share": 0.0,
+            "mean_tokens": 7.44,
+            "p95_tokens": 15,
+            "max_tokens": 47,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 15279,
+            "tokens_per_word": 1.33,
+            "characters_per_token": 3.745,
+            "byte_fallback_share": 0.0004,
+            "unknown_share": 0.0,
+            "mean_tokens": 7.52,
+            "p95_tokens": 14,
+            "max_tokens": 40,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 22558,
+            "tokens_per_word": 1.349,
+            "characters_per_token": 3.698,
+            "byte_fallback_share": 0.0004,
+            "unknown_share": 0.0,
+            "mean_tokens": 7.59,
+            "p95_tokens": 15,
+            "max_tokens": 116,
+            "over_256_tokens": 0
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 107769,
+            "tokens_per_word": 1.352,
+            "characters_per_token": 3.744,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.36,
+            "p95_tokens": 18,
+            "max_tokens": 53,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 18873,
+            "tokens_per_word": 1.352,
+            "characters_per_token": 3.748,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.28,
+            "p95_tokens": 18,
+            "max_tokens": 36,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 27556,
+            "tokens_per_word": 1.358,
+            "characters_per_token": 3.73,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.27,
+            "p95_tokens": 17,
+            "max_tokens": 84,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 0.795,
+        "dev": 0.81,
+        "test": 0.819
+      }
+    },
+    "en-only-he25-v8000": {
+      "vocab_size": 8000,
+      "vocab_sha256": "4b82356552df7f9199e4bd8567c007a3352be9d485d409f3bc47f2135f480ace",
+      "training_text_sha256": "935cd9aee70ad1a7eb16dd216c4348edbd234a6371672496acebfcb5ab44df16",
+      "english_records": 366,
+      "english_characters": 980841,
+      "hebrew_block_characters_in_english": 427,
+      "hebrew_characters": 0,
+      "hebrew_share": 0.0,
+      "hebrew_letters_as_pieces": 7,
+      "hebrew_letters_missing": "אגדזחטךכלםמןנסעףפץצק",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 442029,
+            "tokens_per_word": 6.746,
+            "characters_per_token": 0.739,
+            "byte_fallback_share": 0.5535,
+            "unknown_share": 0.0,
+            "mean_tokens": 38.39,
+            "p95_tokens": 70,
+            "max_tokens": 180,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 77557,
+            "tokens_per_word": 6.753,
+            "characters_per_token": 0.738,
+            "byte_fallback_share": 0.5536,
+            "unknown_share": 0.0,
+            "mean_tokens": 38.15,
+            "p95_tokens": 69,
+            "max_tokens": 162,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 113170,
+            "tokens_per_word": 6.766,
+            "characters_per_token": 0.737,
+            "byte_fallback_share": 0.5568,
+            "unknown_share": 0.0,
+            "mean_tokens": 38.05,
+            "p95_tokens": 68,
+            "max_tokens": 381,
+            "over_256_tokens": 1
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 103647,
+            "tokens_per_word": 1.3,
+            "characters_per_token": 3.892,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.0,
+            "p95_tokens": 17,
+            "max_tokens": 52,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 18175,
+            "tokens_per_word": 1.302,
+            "characters_per_token": 3.892,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.94,
+            "p95_tokens": 17,
+            "max_tokens": 36,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 26437,
+            "tokens_per_word": 1.303,
+            "characters_per_token": 3.888,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.89,
+            "p95_tokens": 17,
+            "max_tokens": 78,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 4.265,
+        "dev": 4.267,
+        "test": 4.281
+      }
+    },
+    "mix-he25-v12000": {
+      "vocab_size": 12000,
+      "vocab_sha256": "08054903d0aad86f44d8b743ea6a26ce8d3b57023d0a825e11859f459bbfcd38",
+      "training_text_sha256": "affead1a8ebfbe00e478bd1f89c937f3cf0136b7c5f84340895a364f1113bf68",
+      "english_records": 366,
+      "english_characters": 980841,
+      "hebrew_block_characters_in_english": 427,
+      "hebrew_characters": 326685,
+      "hebrew_share": 0.2498,
+      "hebrew_letters_as_pieces": 27,
+      "hebrew_letters_missing": "",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 79870,
+            "tokens_per_word": 1.219,
+            "characters_per_token": 4.09,
+            "byte_fallback_share": 0.0003,
+            "unknown_share": 0.0,
+            "mean_tokens": 6.94,
+            "p95_tokens": 13,
+            "max_tokens": 43,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 14397,
+            "tokens_per_word": 1.254,
+            "characters_per_token": 3.975,
+            "byte_fallback_share": 0.0004,
+            "unknown_share": 0.0,
+            "mean_tokens": 7.08,
+            "p95_tokens": 13,
+            "max_tokens": 38,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 21207,
+            "tokens_per_word": 1.268,
+            "characters_per_token": 3.933,
+            "byte_fallback_share": 0.0004,
+            "unknown_share": 0.0,
+            "mean_tokens": 7.13,
+            "p95_tokens": 14,
+            "max_tokens": 98,
+            "over_256_tokens": 0
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 102172,
+            "tokens_per_word": 1.281,
+            "characters_per_token": 3.949,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.87,
+            "p95_tokens": 17,
+            "max_tokens": 52,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 17923,
+            "tokens_per_word": 1.284,
+            "characters_per_token": 3.946,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.82,
+            "p95_tokens": 16,
+            "max_tokens": 36,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 26082,
+            "tokens_per_word": 1.286,
+            "characters_per_token": 3.941,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.77,
+            "p95_tokens": 16,
+            "max_tokens": 76,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 0.782,
+        "dev": 0.803,
+        "test": 0.813
+      }
+    },
+    "en-only-he25-v12000": {
+      "vocab_size": 12000,
+      "vocab_sha256": "d44abf33cbb9f324f885b23a58f74f969d375be99f585045e5e589c262d83f5f",
+      "training_text_sha256": "935cd9aee70ad1a7eb16dd216c4348edbd234a6371672496acebfcb5ab44df16",
+      "english_records": 366,
+      "english_characters": 980841,
+      "hebrew_block_characters_in_english": 427,
+      "hebrew_characters": 0,
+      "hebrew_share": 0.0,
+      "hebrew_letters_as_pieces": 7,
+      "hebrew_letters_missing": "אגדזחטךכלםמןנסעףפץצק",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 427887,
+            "tokens_per_word": 6.53,
+            "characters_per_token": 0.763,
+            "byte_fallback_share": 0.5718,
+            "unknown_share": 0.0,
+            "mean_tokens": 37.16,
+            "p95_tokens": 68,
+            "max_tokens": 178,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 75061,
+            "tokens_per_word": 6.536,
+            "characters_per_token": 0.762,
+            "byte_fallback_share": 0.572,
+            "unknown_share": 0.0,
+            "mean_tokens": 36.92,
+            "p95_tokens": 67,
+            "max_tokens": 159,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 109601,
+            "tokens_per_word": 6.553,
+            "characters_per_token": 0.761,
+            "byte_fallback_share": 0.5749,
+            "unknown_share": 0.0,
+            "mean_tokens": 36.85,
+            "p95_tokens": 66,
+            "max_tokens": 373,
+            "over_256_tokens": 1
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 100430,
+            "tokens_per_word": 1.26,
+            "characters_per_token": 4.017,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.72,
+            "p95_tokens": 17,
+            "max_tokens": 51,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 17591,
+            "tokens_per_word": 1.26,
+            "characters_per_token": 4.021,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.65,
+            "p95_tokens": 16,
+            "max_tokens": 34,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 25585,
+            "tokens_per_word": 1.261,
+            "characters_per_token": 4.017,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.6,
+            "p95_tokens": 16,
+            "max_tokens": 73,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 4.261,
+        "dev": 4.267,
+        "test": 4.284
+      }
+    },
+    "mix-he25-v16000": {
+      "vocab_size": 16000,
+      "vocab_sha256": "fe7524666f6131bc3c2e354e404b8f220e87264fd95193bbc87d32301ca10f84",
+      "training_text_sha256": "affead1a8ebfbe00e478bd1f89c937f3cf0136b7c5f84340895a364f1113bf68",
+      "english_records": 366,
+      "english_characters": 980841,
+      "hebrew_block_characters_in_english": 427,
+      "hebrew_characters": 326685,
+      "hebrew_share": 0.2498,
+      "hebrew_letters_as_pieces": 27,
+      "hebrew_letters_missing": "",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 75970,
+            "tokens_per_word": 1.159,
+            "characters_per_token": 4.3,
+            "byte_fallback_share": 0.0003,
+            "unknown_share": 0.0,
+            "mean_tokens": 6.6,
+            "p95_tokens": 13,
+            "max_tokens": 38,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 13811,
+            "tokens_per_word": 1.203,
+            "characters_per_token": 4.143,
+            "byte_fallback_share": 0.0004,
+            "unknown_share": 0.0,
+            "mean_tokens": 6.79,
+            "p95_tokens": 13,
+            "max_tokens": 37,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 20350,
+            "tokens_per_word": 1.217,
+            "characters_per_token": 4.099,
+            "byte_fallback_share": 0.0004,
+            "unknown_share": 0.0,
+            "mean_tokens": 6.84,
+            "p95_tokens": 13,
+            "max_tokens": 92,
+            "over_256_tokens": 0
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 99832,
+            "tokens_per_word": 1.252,
+            "characters_per_token": 4.041,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.67,
+            "p95_tokens": 16,
+            "max_tokens": 51,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 17476,
+            "tokens_per_word": 1.252,
+            "characters_per_token": 4.047,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.6,
+            "p95_tokens": 16,
+            "max_tokens": 34,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 25437,
+            "tokens_per_word": 1.254,
+            "characters_per_token": 4.041,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.55,
+            "p95_tokens": 16,
+            "max_tokens": 73,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 0.761,
+        "dev": 0.79,
+        "test": 0.8
+      }
+    },
+    "en-only-he25-v16000": {
+      "vocab_size": 16000,
+      "vocab_sha256": "9fcacbf6990d453f548087a9981dace29bb72a88ee817b2a8702dede8feb00f2",
+      "training_text_sha256": "935cd9aee70ad1a7eb16dd216c4348edbd234a6371672496acebfcb5ab44df16",
+      "english_records": 366,
+      "english_characters": 980841,
+      "hebrew_block_characters_in_english": 427,
+      "hebrew_characters": 0,
+      "hebrew_share": 0.0,
+      "hebrew_letters_as_pieces": 7,
+      "hebrew_letters_missing": "אגדזחטךכלםמןנסעףפץצק",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 427613,
+            "tokens_per_word": 6.526,
+            "characters_per_token": 0.764,
+            "byte_fallback_share": 0.5722,
+            "unknown_share": 0.0,
+            "mean_tokens": 37.14,
+            "p95_tokens": 68,
+            "max_tokens": 178,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 75015,
+            "tokens_per_word": 6.532,
+            "characters_per_token": 0.763,
+            "byte_fallback_share": 0.5723,
+            "unknown_share": 0.0,
+            "mean_tokens": 36.9,
+            "p95_tokens": 67,
+            "max_tokens": 159,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 109542,
+            "tokens_per_word": 6.549,
+            "characters_per_token": 0.762,
+            "byte_fallback_share": 0.5752,
+            "unknown_share": 0.0,
+            "mean_tokens": 36.83,
+            "p95_tokens": 66,
+            "max_tokens": 373,
+            "over_256_tokens": 1
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 98290,
+            "tokens_per_word": 1.233,
+            "characters_per_token": 4.105,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.54,
+            "p95_tokens": 16,
+            "max_tokens": 47,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 17197,
+            "tokens_per_word": 1.232,
+            "characters_per_token": 4.113,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.46,
+            "p95_tokens": 16,
+            "max_tokens": 32,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 24981,
+            "tokens_per_word": 1.231,
+            "characters_per_token": 4.115,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.4,
+            "p95_tokens": 16,
+            "max_tokens": 72,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 4.351,
+        "dev": 4.362,
+        "test": 4.385
+      }
+    },
+    "mix-he50-v6000": {
+      "vocab_size": 6000,
+      "vocab_sha256": "447d24ed0c6db03e3c51460224bfac3bf95b6922dc719cb9c7e08cd84e2f6d48",
+      "training_text_sha256": "ad7640dac43daef8e748e79745072160d73f281fb3f7d290230a912b02a36ac2",
+      "english_records": 115,
+      "english_characters": 330389,
+      "hebrew_block_characters_in_english": 242,
+      "hebrew_characters": 326685,
+      "hebrew_share": 0.4972,
+      "hebrew_letters_as_pieces": 27,
+      "hebrew_letters_missing": "",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 83393,
+            "tokens_per_word": 1.273,
+            "characters_per_token": 3.917,
+            "byte_fallback_share": 0.0003,
+            "unknown_share": 0.0,
+            "mean_tokens": 7.24,
+            "p95_tokens": 14,
+            "max_tokens": 47,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 14906,
+            "tokens_per_word": 1.298,
+            "characters_per_token": 3.839,
+            "byte_fallback_share": 0.0004,
+            "unknown_share": 0.0,
+            "mean_tokens": 7.33,
+            "p95_tokens": 14,
+            "max_tokens": 39,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 22029,
+            "tokens_per_word": 1.317,
+            "characters_per_token": 3.787,
+            "byte_fallback_share": 0.0004,
+            "unknown_share": 0.0,
+            "mean_tokens": 7.41,
+            "p95_tokens": 14,
+            "max_tokens": 107,
+            "over_256_tokens": 0
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 118642,
+            "tokens_per_word": 1.488,
+            "characters_per_token": 3.4,
+            "byte_fallback_share": 0.0001,
+            "unknown_share": 0.0,
+            "mean_tokens": 10.3,
+            "p95_tokens": 20,
+            "max_tokens": 59,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 20803,
+            "tokens_per_word": 1.49,
+            "characters_per_token": 3.4,
+            "byte_fallback_share": 0.0001,
+            "unknown_share": 0.0,
+            "mean_tokens": 10.23,
+            "p95_tokens": 20,
+            "max_tokens": 40,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 30265,
+            "tokens_per_word": 1.492,
+            "characters_per_token": 3.396,
+            "byte_fallback_share": 0.0001,
+            "unknown_share": 0.0,
+            "mean_tokens": 10.18,
+            "p95_tokens": 19,
+            "max_tokens": 92,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 0.703,
+        "dev": 0.717,
+        "test": 0.728
+      }
+    },
+    "en-only-he50-v6000": {
+      "vocab_size": 6000,
+      "vocab_sha256": "6902738c06b9cc03ab90f00b027d09b89c098df9f2c2eda75c4f77f6cfacf62e",
+      "training_text_sha256": "4db82d218eaccf0baf82cbb56fafa999523403ed843bd817798c57b6a39fdadd",
+      "english_records": 115,
+      "english_characters": 330389,
+      "hebrew_block_characters_in_english": 242,
+      "hebrew_characters": 0,
+      "hebrew_share": 0.0,
+      "hebrew_letters_as_pieces": 14,
+      "hebrew_letters_missing": "גדזטךכםןסףפץצ",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 350312,
+            "tokens_per_word": 5.346,
+            "characters_per_token": 0.933,
+            "byte_fallback_share": 0.263,
+            "unknown_share": 0.0,
+            "mean_tokens": 30.42,
+            "p95_tokens": 56,
+            "max_tokens": 140,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 61362,
+            "tokens_per_word": 5.343,
+            "characters_per_token": 0.933,
+            "byte_fallback_share": 0.2613,
+            "unknown_share": 0.0,
+            "mean_tokens": 30.18,
+            "p95_tokens": 54,
+            "max_tokens": 122,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 89658,
+            "tokens_per_word": 5.36,
+            "characters_per_token": 0.93,
+            "byte_fallback_share": 0.2664,
+            "unknown_share": 0.0,
+            "mean_tokens": 30.15,
+            "p95_tokens": 54,
+            "max_tokens": 326,
+            "over_256_tokens": 1
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 109989,
+            "tokens_per_word": 1.379,
+            "characters_per_token": 3.668,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.55,
+            "p95_tokens": 18,
+            "max_tokens": 55,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 19295,
+            "tokens_per_word": 1.382,
+            "characters_per_token": 3.666,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.49,
+            "p95_tokens": 18,
+            "max_tokens": 38,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 28029,
+            "tokens_per_word": 1.382,
+            "characters_per_token": 3.667,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.42,
+            "p95_tokens": 18,
+            "max_tokens": 85,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 3.185,
+        "dev": 3.18,
+        "test": 3.199
+      }
+    },
+    "mix-he50-v8000": {
+      "vocab_size": 8000,
+      "vocab_sha256": "5d042ae072161f103c90b5c025d88f6cc40201766d6c5a3b5cd58b8a7a9a35a6",
+      "training_text_sha256": "ad7640dac43daef8e748e79745072160d73f281fb3f7d290230a912b02a36ac2",
+      "english_records": 115,
+      "english_characters": 330389,
+      "hebrew_block_characters_in_english": 242,
+      "hebrew_characters": 326685,
+      "hebrew_share": 0.4972,
+      "hebrew_letters_as_pieces": 27,
+      "hebrew_letters_missing": "",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 79105,
+            "tokens_per_word": 1.207,
+            "characters_per_token": 4.13,
+            "byte_fallback_share": 0.0003,
+            "unknown_share": 0.0,
+            "mean_tokens": 6.87,
+            "p95_tokens": 13,
+            "max_tokens": 42,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 14271,
+            "tokens_per_word": 1.243,
+            "characters_per_token": 4.01,
+            "byte_fallback_share": 0.0004,
+            "unknown_share": 0.0,
+            "mean_tokens": 7.02,
+            "p95_tokens": 13,
+            "max_tokens": 39,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 21003,
+            "tokens_per_word": 1.256,
+            "characters_per_token": 3.972,
+            "byte_fallback_share": 0.0004,
+            "unknown_share": 0.0,
+            "mean_tokens": 7.06,
+            "p95_tokens": 13,
+            "max_tokens": 97,
+            "over_256_tokens": 0
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 113547,
+            "tokens_per_word": 1.424,
+            "characters_per_token": 3.553,
+            "byte_fallback_share": 0.0001,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.86,
+            "p95_tokens": 19,
+            "max_tokens": 56,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 19962,
+            "tokens_per_word": 1.43,
+            "characters_per_token": 3.543,
+            "byte_fallback_share": 0.0002,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.82,
+            "p95_tokens": 19,
+            "max_tokens": 38,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 28994,
+            "tokens_per_word": 1.429,
+            "characters_per_token": 3.545,
+            "byte_fallback_share": 0.0001,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.75,
+            "p95_tokens": 18,
+            "max_tokens": 87,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 0.697,
+        "dev": 0.715,
+        "test": 0.724
+      }
+    },
+    "en-only-he50-v8000": {
+      "vocab_size": 8000,
+      "vocab_sha256": "4b5ffd6f7e61585470d9b4fe0dc9445c1460cff8ead30b382df778eb330c32b1",
+      "training_text_sha256": "4db82d218eaccf0baf82cbb56fafa999523403ed843bd817798c57b6a39fdadd",
+      "english_records": 115,
+      "english_characters": 330389,
+      "hebrew_block_characters_in_english": 242,
+      "hebrew_characters": 0,
+      "hebrew_share": 0.0,
+      "hebrew_letters_as_pieces": 14,
+      "hebrew_letters_missing": "גדזטךכםןסףפץצ",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 335599,
+            "tokens_per_word": 5.121,
+            "characters_per_token": 0.973,
+            "byte_fallback_share": 0.2745,
+            "unknown_share": 0.0,
+            "mean_tokens": 29.15,
+            "p95_tokens": 55,
+            "max_tokens": 136,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 58728,
+            "tokens_per_word": 5.113,
+            "characters_per_token": 0.974,
+            "byte_fallback_share": 0.2731,
+            "unknown_share": 0.0,
+            "mean_tokens": 28.89,
+            "p95_tokens": 53,
+            "max_tokens": 119,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 85903,
+            "tokens_per_word": 5.136,
+            "characters_per_token": 0.971,
+            "byte_fallback_share": 0.2781,
+            "unknown_share": 0.0,
+            "mean_tokens": 28.88,
+            "p95_tokens": 53,
+            "max_tokens": 314,
+            "over_256_tokens": 1
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 106901,
+            "tokens_per_word": 1.341,
+            "characters_per_token": 3.774,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.28,
+            "p95_tokens": 18,
+            "max_tokens": 50,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 18753,
+            "tokens_per_word": 1.343,
+            "characters_per_token": 3.772,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.22,
+            "p95_tokens": 17,
+            "max_tokens": 37,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 27265,
+            "tokens_per_word": 1.344,
+            "characters_per_token": 3.77,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.17,
+            "p95_tokens": 17,
+            "max_tokens": 82,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 3.139,
+        "dev": 3.132,
+        "test": 3.151
+      }
+    },
+    "mix-he50-v12000": {
+      "vocab_size": 12000,
+      "vocab_sha256": "5443f83cdd944b2e31f9b276ef57105305a2447d396c0d149e3571b31bcfeb4d",
+      "training_text_sha256": "ad7640dac43daef8e748e79745072160d73f281fb3f7d290230a912b02a36ac2",
+      "english_records": 115,
+      "english_characters": 330389,
+      "hebrew_block_characters_in_english": 242,
+      "hebrew_characters": 326685,
+      "hebrew_share": 0.4972,
+      "hebrew_letters_as_pieces": 27,
+      "hebrew_letters_missing": "",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 74446,
+            "tokens_per_word": 1.136,
+            "characters_per_token": 4.388,
+            "byte_fallback_share": 0.0003,
+            "unknown_share": 0.0,
+            "mean_tokens": 6.47,
+            "p95_tokens": 12,
+            "max_tokens": 36,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 13615,
+            "tokens_per_word": 1.185,
+            "characters_per_token": 4.203,
+            "byte_fallback_share": 0.0004,
+            "unknown_share": 0.0,
+            "mean_tokens": 6.7,
+            "p95_tokens": 13,
+            "max_tokens": 36,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 20028,
+            "tokens_per_word": 1.197,
+            "characters_per_token": 4.165,
+            "byte_fallback_share": 0.0004,
+            "unknown_share": 0.0,
+            "mean_tokens": 6.73,
+            "p95_tokens": 13,
+            "max_tokens": 90,
+            "over_256_tokens": 0
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 108030,
+            "tokens_per_word": 1.355,
+            "characters_per_token": 3.734,
+            "byte_fallback_share": 0.0001,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.38,
+            "p95_tokens": 18,
+            "max_tokens": 55,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 18950,
+            "tokens_per_word": 1.357,
+            "characters_per_token": 3.732,
+            "byte_fallback_share": 0.0002,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.32,
+            "p95_tokens": 18,
+            "max_tokens": 38,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 27563,
+            "tokens_per_word": 1.359,
+            "characters_per_token": 3.729,
+            "byte_fallback_share": 0.0001,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.27,
+            "p95_tokens": 17,
+            "max_tokens": 83,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 0.689,
+        "dev": 0.718,
+        "test": 0.727
+      }
+    },
+    "en-only-he50-v12000": {
+      "vocab_size": 12000,
+      "vocab_sha256": "5a0849c0441d70b2108e95e0d828a093298ff7e1b598b8b97bf82b3b3d28a9f7",
+      "training_text_sha256": "4db82d218eaccf0baf82cbb56fafa999523403ed843bd817798c57b6a39fdadd",
+      "english_records": 115,
+      "english_characters": 330389,
+      "hebrew_block_characters_in_english": 242,
+      "hebrew_characters": 0,
+      "hebrew_share": 0.0,
+      "hebrew_letters_as_pieces": 14,
+      "hebrew_letters_missing": "גדזטךכםןסףפץצ",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 335130,
+            "tokens_per_word": 5.114,
+            "characters_per_token": 0.975,
+            "byte_fallback_share": 0.2749,
+            "unknown_share": 0.0,
+            "mean_tokens": 29.11,
+            "p95_tokens": 55,
+            "max_tokens": 135,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 58649,
+            "tokens_per_word": 5.107,
+            "characters_per_token": 0.976,
+            "byte_fallback_share": 0.2734,
+            "unknown_share": 0.0,
+            "mean_tokens": 28.85,
+            "p95_tokens": 53,
+            "max_tokens": 119,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 85786,
+            "tokens_per_word": 5.129,
+            "characters_per_token": 0.972,
+            "byte_fallback_share": 0.2784,
+            "unknown_share": 0.0,
+            "mean_tokens": 28.85,
+            "p95_tokens": 53,
+            "max_tokens": 313,
+            "over_256_tokens": 1
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 104702,
+            "tokens_per_word": 1.313,
+            "characters_per_token": 3.853,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.09,
+            "p95_tokens": 17,
+            "max_tokens": 46,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 18376,
+            "tokens_per_word": 1.316,
+            "characters_per_token": 3.849,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.04,
+            "p95_tokens": 17,
+            "max_tokens": 36,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 26714,
+            "tokens_per_word": 1.317,
+            "characters_per_token": 3.848,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.98,
+            "p95_tokens": 17,
+            "max_tokens": 77,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 3.201,
+        "dev": 3.192,
+        "test": 3.211
+      }
+    },
+    "mix-he50-v16000": {
+      "vocab_size": 16000,
+      "vocab_sha256": "f6e626573e305d8f1988a4f20472f899d4d7731bd9b9fb230b30b672354ab195",
+      "training_text_sha256": "ad7640dac43daef8e748e79745072160d73f281fb3f7d290230a912b02a36ac2",
+      "english_records": 115,
+      "english_characters": 330389,
+      "hebrew_block_characters_in_english": 242,
+      "hebrew_characters": 326685,
+      "hebrew_share": 0.4972,
+      "hebrew_letters_as_pieces": 27,
+      "hebrew_letters_missing": "",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 71559,
+            "tokens_per_word": 1.092,
+            "characters_per_token": 4.565,
+            "byte_fallback_share": 0.0003,
+            "unknown_share": 0.0,
+            "mean_tokens": 6.21,
+            "p95_tokens": 12,
+            "max_tokens": 34,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 13290,
+            "tokens_per_word": 1.157,
+            "characters_per_token": 4.306,
+            "byte_fallback_share": 0.0005,
+            "unknown_share": 0.0,
+            "mean_tokens": 6.54,
+            "p95_tokens": 13,
+            "max_tokens": 36,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 19436,
+            "tokens_per_word": 1.162,
+            "characters_per_token": 4.292,
+            "byte_fallback_share": 0.0004,
+            "unknown_share": 0.0,
+            "mean_tokens": 6.54,
+            "p95_tokens": 12,
+            "max_tokens": 85,
+            "over_256_tokens": 0
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 104743,
+            "tokens_per_word": 1.314,
+            "characters_per_token": 3.852,
+            "byte_fallback_share": 0.0001,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.1,
+            "p95_tokens": 17,
+            "max_tokens": 50,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 18351,
+            "tokens_per_word": 1.314,
+            "characters_per_token": 3.854,
+            "byte_fallback_share": 0.0002,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.03,
+            "p95_tokens": 17,
+            "max_tokens": 37,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 26766,
+            "tokens_per_word": 1.319,
+            "characters_per_token": 3.84,
+            "byte_fallback_share": 0.0001,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.0,
+            "p95_tokens": 17,
+            "max_tokens": 80,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 0.683,
+        "dev": 0.724,
+        "test": 0.726
+      }
+    },
+    "en-only-he50-v16000": {
+      "vocab_size": 16000,
+      "vocab_sha256": "cf4931a7677b007dbfe4f314e41d465ee35fa419e6cbe1cf4768319d288d42c9",
+      "training_text_sha256": "4db82d218eaccf0baf82cbb56fafa999523403ed843bd817798c57b6a39fdadd",
+      "english_records": 115,
+      "english_characters": 330389,
+      "hebrew_block_characters_in_english": 242,
+      "hebrew_characters": 0,
+      "hebrew_share": 0.0,
+      "hebrew_letters_as_pieces": 14,
+      "hebrew_letters_missing": "גדזטךכםןסףפץצ",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 331616,
+            "tokens_per_word": 5.061,
+            "characters_per_token": 0.985,
+            "byte_fallback_share": 0.2778,
+            "unknown_share": 0.0,
+            "mean_tokens": 28.8,
+            "p95_tokens": 54,
+            "max_tokens": 133,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 58056,
+            "tokens_per_word": 5.055,
+            "characters_per_token": 0.986,
+            "byte_fallback_share": 0.2762,
+            "unknown_share": 0.0,
+            "mean_tokens": 28.56,
+            "p95_tokens": 52,
+            "max_tokens": 118,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 84871,
+            "tokens_per_word": 5.074,
+            "characters_per_token": 0.983,
+            "byte_fallback_share": 0.2814,
+            "unknown_share": 0.0,
+            "mean_tokens": 28.54,
+            "p95_tokens": 52,
+            "max_tokens": 313,
+            "over_256_tokens": 1
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 101972,
+            "tokens_per_word": 1.279,
+            "characters_per_token": 3.956,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.86,
+            "p95_tokens": 17,
+            "max_tokens": 46,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 17852,
+            "tokens_per_word": 1.279,
+            "characters_per_token": 3.962,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.78,
+            "p95_tokens": 16,
+            "max_tokens": 36,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 26008,
+            "tokens_per_word": 1.282,
+            "characters_per_token": 3.952,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 8.75,
+            "p95_tokens": 17,
+            "max_tokens": 74,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 3.252,
+        "dev": 3.252,
+        "test": 3.263
+      }
+    },
+    "v9-plus-he-train-v6000": {
+      "vocab_size": 6000,
+      "vocab_sha256": "3f8fe22f1e051c2b9211acd02ec7158e2ed00d48120aa5311c60261faf81dec2",
+      "training_text_sha256": "c7e0288aeb7f7d7902f7aa003473619c5d64f5c93dc262629f1d004b4970025a",
+      "english_records": 56993,
+      "english_characters": 153486552,
+      "hebrew_block_characters_in_english": 42231,
+      "hebrew_characters": 326685,
+      "hebrew_share": 0.0021,
+      "hebrew_letters_as_pieces": 24,
+      "hebrew_letters_missing": "ךףץ",
+      "by_locale": {
+        "he-IL": {
+          "train": {
+            "utterances": 11514,
+            "words": 65528,
+            "characters": 326685,
+            "tokens": 232740,
+            "tokens_per_word": 3.552,
+            "characters_per_token": 1.404,
+            "byte_fallback_share": 0.0187,
+            "unknown_share": 0.0,
+            "mean_tokens": 20.21,
+            "p95_tokens": 38,
+            "max_tokens": 100,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 11485,
+            "characters": 57225,
+            "tokens": 40708,
+            "tokens_per_word": 3.544,
+            "characters_per_token": 1.406,
+            "byte_fallback_share": 0.0178,
+            "unknown_share": 0.0,
+            "mean_tokens": 20.02,
+            "p95_tokens": 37,
+            "max_tokens": 89,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 16726,
+            "characters": 83417,
+            "tokens": 59557,
+            "tokens_per_word": 3.561,
+            "characters_per_token": 1.401,
+            "byte_fallback_share": 0.018,
+            "unknown_share": 0.0,
+            "mean_tokens": 20.03,
+            "p95_tokens": 36,
+            "max_tokens": 205,
+            "over_256_tokens": 0
+          }
+        },
+        "en-US": {
+          "train": {
+            "utterances": 11514,
+            "words": 79732,
+            "characters": 403436,
+            "tokens": 106221,
+            "tokens_per_word": 1.332,
+            "characters_per_token": 3.798,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.23,
+            "p95_tokens": 18,
+            "max_tokens": 53,
+            "over_256_tokens": 0
+          },
+          "dev": {
+            "utterances": 2033,
+            "words": 13962,
+            "characters": 70729,
+            "tokens": 18648,
+            "tokens_per_word": 1.336,
+            "characters_per_token": 3.793,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.17,
+            "p95_tokens": 17,
+            "max_tokens": 34,
+            "over_256_tokens": 0
+          },
+          "test": {
+            "utterances": 2974,
+            "words": 20287,
+            "characters": 102785,
+            "tokens": 27076,
+            "tokens_per_word": 1.335,
+            "characters_per_token": 3.796,
+            "byte_fallback_share": 0.0,
+            "unknown_share": 0.0,
+            "mean_tokens": 9.1,
+            "p95_tokens": 17,
+            "max_tokens": 82,
+            "over_256_tokens": 0
+          }
+        }
+      },
+      "hebrew_over_english_tokens": {
+        "train": 2.191,
+        "dev": 2.183,
+        "test": 2.2
+      }
+    }
+  }
+}

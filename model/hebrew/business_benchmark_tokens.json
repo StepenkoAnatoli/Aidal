@@ -1,0 +1,456 @@
+{
+  "made_by": "python3 model/tokenizer_report.py <tokenizer>.model, once per tokenizer below (defaults: --ctx 256 --reply-tokens 80); the tokenizer path replaced by its name and vocabulary hash",
+  "items": "business benchmark v1 evaluation set (business_tasks.eval_set()), prompts written 'User: {q}\\nAidal:'",
+  "tokenizers": {
+    "v9-count": {
+      "vocab_size": 6000,
+      "vocab_sha256": "5f1e070e5c032cae894b9a18138bd69b84be327dda09fa5aa431d79a035b989a",
+      "ctx": 256,
+      "reply_tokens": 80,
+      "by_language": {
+        "en": {
+          "items": 156,
+          "mean_prompt_tokens": 46.7,
+          "max_prompt_tokens": 93,
+          "tokens_per_character": 0.324,
+          "byte_fallback_share": 0.0,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        },
+        "he": {
+          "items": 156,
+          "mean_prompt_tokens": 153.7,
+          "max_prompt_tokens": 279,
+          "tokens_per_character": 1.238,
+          "byte_fallback_share": 0.544,
+          "unknown_share": 0.0,
+          "prompts_over_context": 2,
+          "reference_answers_over_reply_budget": 90,
+          "prompt_plus_reference_over_context": 83
+        }
+      }
+    },
+    "en-only-he25-v8000": {
+      "vocab_size": 8000,
+      "vocab_sha256": "4b82356552df7f9199e4bd8567c007a3352be9d485d409f3bc47f2135f480ace",
+      "ctx": 256,
+      "reply_tokens": 80,
+      "by_language": {
+        "en": {
+          "items": 156,
+          "mean_prompt_tokens": 46.2,
+          "max_prompt_tokens": 89,
+          "tokens_per_character": 0.321,
+          "byte_fallback_share": 0.0,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        },
+        "he": {
+          "items": 156,
+          "mean_prompt_tokens": 144.2,
+          "max_prompt_tokens": 258,
+          "tokens_per_character": 1.162,
+          "byte_fallback_share": 0.541,
+          "unknown_share": 0.0,
+          "prompts_over_context": 1,
+          "reference_answers_over_reply_budget": 89,
+          "prompt_plus_reference_over_context": 80
+        }
+      }
+    },
+    "mix-he10-v6000": {
+      "vocab_size": 6000,
+      "vocab_sha256": "5fda1872c5ba02f14896180bf4577ace14df38ce194745026efe1d4777d560fe",
+      "ctx": 256,
+      "reply_tokens": 80,
+      "by_language": {
+        "en": {
+          "items": 156,
+          "mean_prompt_tokens": 48.5,
+          "max_prompt_tokens": 96,
+          "tokens_per_character": 0.337,
+          "byte_fallback_share": 0.004,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        },
+        "he": {
+          "items": 156,
+          "mean_prompt_tokens": 57.5,
+          "max_prompt_tokens": 113,
+          "tokens_per_character": 0.463,
+          "byte_fallback_share": 0.048,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        }
+      }
+    },
+    "mix-he10-v8000": {
+      "vocab_size": 8000,
+      "vocab_sha256": "8ebfc2cea0b75a38e430c2fa5b843e858d87bff0f6d362df408c792aedf69dce",
+      "ctx": 256,
+      "reply_tokens": 80,
+      "by_language": {
+        "en": {
+          "items": 156,
+          "mean_prompt_tokens": 46.3,
+          "max_prompt_tokens": 92,
+          "tokens_per_character": 0.321,
+          "byte_fallback_share": 0.004,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        },
+        "he": {
+          "items": 156,
+          "mean_prompt_tokens": 54.2,
+          "max_prompt_tokens": 110,
+          "tokens_per_character": 0.437,
+          "byte_fallback_share": 0.051,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        }
+      }
+    },
+    "mix-he10-v12000": {
+      "vocab_size": 12000,
+      "vocab_sha256": "e85430660677163507334c21ba4c7313184422db2aec1d87443f92704c2c74dd",
+      "ctx": 256,
+      "reply_tokens": 80,
+      "by_language": {
+        "en": {
+          "items": 156,
+          "mean_prompt_tokens": 44.6,
+          "max_prompt_tokens": 87,
+          "tokens_per_character": 0.31,
+          "byte_fallback_share": 0.005,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        },
+        "he": {
+          "items": 156,
+          "mean_prompt_tokens": 51.5,
+          "max_prompt_tokens": 106,
+          "tokens_per_character": 0.415,
+          "byte_fallback_share": 0.054,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        }
+      }
+    },
+    "mix-he10-v16000": {
+      "vocab_size": 16000,
+      "vocab_sha256": "4cde2ac9400919c99d35d034312c3a92eb47fee9e5a0647ee230fb0c37bfea6f",
+      "ctx": 256,
+      "reply_tokens": 80,
+      "by_language": {
+        "en": {
+          "items": 156,
+          "mean_prompt_tokens": 43.3,
+          "max_prompt_tokens": 86,
+          "tokens_per_character": 0.301,
+          "byte_fallback_share": 0.005,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        },
+        "he": {
+          "items": 156,
+          "mean_prompt_tokens": 48.8,
+          "max_prompt_tokens": 102,
+          "tokens_per_character": 0.393,
+          "byte_fallback_share": 0.057,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        }
+      }
+    },
+    "mix-he25-v6000": {
+      "vocab_size": 6000,
+      "vocab_sha256": "811eb91cd23a8e1fe8f20a00d686ea50c5371b371bea795a3c74572dafd36943",
+      "ctx": 256,
+      "reply_tokens": 80,
+      "by_language": {
+        "en": {
+          "items": 156,
+          "mean_prompt_tokens": 49.3,
+          "max_prompt_tokens": 97,
+          "tokens_per_character": 0.342,
+          "byte_fallback_share": 0.004,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        },
+        "he": {
+          "items": 156,
+          "mean_prompt_tokens": 52.5,
+          "max_prompt_tokens": 108,
+          "tokens_per_character": 0.423,
+          "byte_fallback_share": 0.053,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        }
+      }
+    },
+    "mix-he25-v8000": {
+      "vocab_size": 8000,
+      "vocab_sha256": "444dbcae821ba52cfcd54f66e2b6e6222e251460620226b74a6a6f2049566dfc",
+      "ctx": 256,
+      "reply_tokens": 80,
+      "by_language": {
+        "en": {
+          "items": 156,
+          "mean_prompt_tokens": 47.9,
+          "max_prompt_tokens": 95,
+          "tokens_per_character": 0.333,
+          "byte_fallback_share": 0.004,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        },
+        "he": {
+          "items": 156,
+          "mean_prompt_tokens": 50.2,
+          "max_prompt_tokens": 107,
+          "tokens_per_character": 0.404,
+          "byte_fallback_share": 0.055,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        }
+      }
+    },
+    "mix-he25-v12000": {
+      "vocab_size": 12000,
+      "vocab_sha256": "08054903d0aad86f44d8b743ea6a26ce8d3b57023d0a825e11859f459bbfcd38",
+      "ctx": 256,
+      "reply_tokens": 80,
+      "by_language": {
+        "en": {
+          "items": 156,
+          "mean_prompt_tokens": 45.8,
+          "max_prompt_tokens": 87,
+          "tokens_per_character": 0.318,
+          "byte_fallback_share": 0.004,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        },
+        "he": {
+          "items": 156,
+          "mean_prompt_tokens": 47.2,
+          "max_prompt_tokens": 98,
+          "tokens_per_character": 0.381,
+          "byte_fallback_share": 0.058,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        }
+      }
+    },
+    "mix-he25-v16000": {
+      "vocab_size": 16000,
+      "vocab_sha256": "fe7524666f6131bc3c2e354e404b8f220e87264fd95193bbc87d32301ca10f84",
+      "ctx": 256,
+      "reply_tokens": 80,
+      "by_language": {
+        "en": {
+          "items": 156,
+          "mean_prompt_tokens": 44.3,
+          "max_prompt_tokens": 84,
+          "tokens_per_character": 0.308,
+          "byte_fallback_share": 0.005,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        },
+        "he": {
+          "items": 156,
+          "mean_prompt_tokens": 46.0,
+          "max_prompt_tokens": 97,
+          "tokens_per_character": 0.371,
+          "byte_fallback_share": 0.06,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        }
+      }
+    },
+    "mix-he50-v6000": {
+      "vocab_size": 6000,
+      "vocab_sha256": "447d24ed0c6db03e3c51460224bfac3bf95b6922dc719cb9c7e08cd84e2f6d48",
+      "ctx": 256,
+      "reply_tokens": 80,
+      "by_language": {
+        "en": {
+          "items": 156,
+          "mean_prompt_tokens": 52.3,
+          "max_prompt_tokens": 103,
+          "tokens_per_character": 0.363,
+          "byte_fallback_share": 0.004,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        },
+        "he": {
+          "items": 156,
+          "mean_prompt_tokens": 49.8,
+          "max_prompt_tokens": 107,
+          "tokens_per_character": 0.401,
+          "byte_fallback_share": 0.055,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        }
+      }
+    },
+    "mix-he50-v8000": {
+      "vocab_size": 8000,
+      "vocab_sha256": "5d042ae072161f103c90b5c025d88f6cc40201766d6c5a3b5cd58b8a7a9a35a6",
+      "ctx": 256,
+      "reply_tokens": 80,
+      "by_language": {
+        "en": {
+          "items": 156,
+          "mean_prompt_tokens": 50.8,
+          "max_prompt_tokens": 100,
+          "tokens_per_character": 0.353,
+          "byte_fallback_share": 0.004,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        },
+        "he": {
+          "items": 156,
+          "mean_prompt_tokens": 47.9,
+          "max_prompt_tokens": 103,
+          "tokens_per_character": 0.386,
+          "byte_fallback_share": 0.058,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        }
+      }
+    },
+    "mix-he50-v12000": {
+      "vocab_size": 12000,
+      "vocab_sha256": "5443f83cdd944b2e31f9b276ef57105305a2447d396c0d149e3571b31bcfeb4d",
+      "ctx": 256,
+      "reply_tokens": 80,
+      "by_language": {
+        "en": {
+          "items": 156,
+          "mean_prompt_tokens": 47.8,
+          "max_prompt_tokens": 93,
+          "tokens_per_character": 0.332,
+          "byte_fallback_share": 0.004,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        },
+        "he": {
+          "items": 156,
+          "mean_prompt_tokens": 46.1,
+          "max_prompt_tokens": 100,
+          "tokens_per_character": 0.371,
+          "byte_fallback_share": 0.06,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        }
+      }
+    },
+    "mix-he50-v16000": {
+      "vocab_size": 16000,
+      "vocab_sha256": "f6e626573e305d8f1988a4f20472f899d4d7731bd9b9fb230b30b672354ab195",
+      "ctx": 256,
+      "reply_tokens": 80,
+      "by_language": {
+        "en": {
+          "items": 156,
+          "mean_prompt_tokens": 45.9,
+          "max_prompt_tokens": 88,
+          "tokens_per_character": 0.319,
+          "byte_fallback_share": 0.004,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        },
+        "he": {
+          "items": 156,
+          "mean_prompt_tokens": 45.1,
+          "max_prompt_tokens": 98,
+          "tokens_per_character": 0.364,
+          "byte_fallback_share": 0.061,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        }
+      }
+    },
+    "v9-plus-he-train-v6000": {
+      "vocab_size": 6000,
+      "vocab_sha256": "3f8fe22f1e051c2b9211acd02ec7158e2ed00d48120aa5311c60261faf81dec2",
+      "ctx": 256,
+      "reply_tokens": 80,
+      "by_language": {
+        "en": {
+          "items": 156,
+          "mean_prompt_tokens": 46.7,
+          "max_prompt_tokens": 93,
+          "tokens_per_character": 0.324,
+          "byte_fallback_share": 0.003,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 0,
+          "prompt_plus_reference_over_context": 0
+        },
+        "he": {
+          "items": 156,
+          "mean_prompt_tokens": 86.8,
+          "max_prompt_tokens": 165,
+          "tokens_per_character": 0.7,
+          "byte_fallback_share": 0.048,
+          "unknown_share": 0.0,
+          "prompts_over_context": 0,
+          "reference_answers_over_reply_budget": 37,
+          "prompt_plus_reference_over_context": 0
+        }
+      }
+    }
+  }
+}

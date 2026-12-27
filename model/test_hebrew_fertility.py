@@ -1,0 +1,112 @@
+"""Hebrew fertility measurement (hebrew_fertility.py), offline on made-up text. Needs sentencepiece."""
+import itertools
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+try:
+    import sentencepiece as spm
+except ImportError:
+    spm = None
+
+import build_v9_english as b
+import hebrew_fertility as hf
+
+EN = ["Customer: my order did not arrive and I would like a refund please",
+      "Agent: I am sorry to hear that, could you give me the order number",
+      "User: how do I keep bread fresh for longer\nAidal: keep it in a cloth bag",
+      "It was a dark and stormy night; the rain fell in torrents, except at occasional intervals."]
+HE_WORDS = ["שלום", "תזכיר", "לי", "מחר", "בבוקר", "לקנות", "חלב", "מה", "מזג", "האוויר", "היום", "בתל", "אביב",
+            "תדליק", "את", "האור", "בסלון", "תכבה", "המוזיקה", "תשמיע", "שיר", "של", "אריק", "איינשטיין"]
+
+
+def hebrew_lines(n):
+    words = itertools.cycle(HE_WORDS)
+    return [" ".join(next(words) for _ in range(3 + i % 5)) for i in range(n)]
+
+
+def english_lines(n):
+    return [f"{EN[i % len(EN)]} number {i} of {n}" for i in range(n)]
+
+
+def massive(n=60):
+    he, en = hebrew_lines(n), english_lines(n)
+    parts = ["train"] * (n - 20) + ["dev"] * 10 + ["test"] * 10
+    return {"he-IL": [dict(id=str(i), partition=p, scenario="alarm", intent="alarm_set", utt=u)
+                      for i, (p, u) in enumerate(zip(parts, he))],
+            "en-US": [dict(id=str(i), partition=p, scenario="alarm", intent="alarm_set", utt=u)
+                      for i, (p, u) in enumerate(zip(parts, en))]}
+
+
+def corpus(path, n=200):
+    with open(path, "w", encoding="utf-8") as f:
+        for i, text in enumerate(english_lines(n)):
+            f.write(json.dumps({"id": f"x:{i}", "source": "abcd-v9", "text": text + "\n<|end|>"}) + "\n")
+    return path
+
+
+@unittest.skipUnless(spm, "sentencepiece not installed")
+class HebrewFertilityTests(unittest.TestCase):
+    def test_same_recipe_as_the_v9_counting_tokenizer(self):
+        # the candidates must be trained exactly as build_v9_english.py tokens trains the v9 counting tokenizer
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            corpus(tmp / "corpus.records.jsonl")
+            (tmp / "counts.json").write_text("{}", encoding="utf-8")
+            theirs = b.tokens(tmp, vocab=400)["tokenizer"]
+            rows = [json.loads(l) for l in (tmp / "corpus.records.jsonl").read_text(encoding="utf-8").splitlines()]
+            ours = hf.train([b.clean(r["text"]) for r in rows], tmp / "ours", 400)
+        self.assertEqual(theirs["settings"], hf.settings(400))
+        self.assertEqual(theirs["vocab_sha256"], ours["vocab_sha256"])
+
+    def test_counts_words_tokens_and_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rec = hf.train(english_lines(300), Path(tmp) / "en", 400)
+            sp = spm.SentencePieceProcessor(model_file=str(Path(tmp) / rec["model"]))
+            he = hf.fertility(sp, ["שלום לכם", "מה שלומך היום"])
+            en = hf.fertility(sp, ["my order did not arrive"])
+        self.assertEqual((he["utterances"], he["words"], he["characters"]), (2, 5, 21))
+        self.assertGreater(he["byte_fallback_share"], 0.8)  # an English-only tokenizer spells Hebrew in bytes
+        self.assertGreater(he["tokens_per_word"], 4)
+        self.assertEqual(en["byte_fallback_share"], 0.0)
+        self.assertEqual(en["tokens"], round(en["tokens_per_word"] * 5))
+
+    def test_candidates_mix_and_control_share_one_english_sample(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            data = massive(400)
+            m = hf.candidates(data, corpus(tmp / "c.jsonl", 600), tmp / "out", sizes=(450,), shares=(25,), full=())
+            mix, ctl = m["tokenizers"]["mix-he25-v450"], m["tokenizers"]["en-only-he25-v450"]
+            self.assertEqual(mix["english_characters"], ctl["english_characters"])
+            self.assertAlmostEqual(mix["hebrew_share"], 0.25, delta=0.01)
+            self.assertEqual(ctl["hebrew_share"], 0.0)
+            measured = hf.measure(data, {n: (tmp / "out" / r["model"], r) for n, r in m["tokenizers"].items()})
+        he_mix = measured["mix-he25-v450"]["by_locale"]["he-IL"]["test"]
+        he_ctl = measured["en-only-he25-v450"]["by_locale"]["he-IL"]["test"]
+        self.assertLess(he_mix["byte_fallback_share"], 0.05)
+        self.assertGreater(he_ctl["byte_fallback_share"], 0.8)
+        self.assertLess(he_mix["tokens_per_word"], he_ctl["tokens_per_word"])
+        self.assertEqual(measured["en-only-he25-v450"]["hebrew_letters_as_pieces"], 0)
+        self.assertGreater(measured["mix-he25-v450"]["hebrew_letters_as_pieces"], 10)
+        self.assertEqual(mix["hebrew_block_characters_in_english"], 0)
+        self.assertIn("test split", hf.table({"tokenizers": measured}))
+
+    def test_refuses_other_files_and_unparallel_locales(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "data").mkdir()
+            for name in hf.FILES:
+                (root / name).write_text("{}\n", encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                hf.load_massive(root)
+            (root / "data" / "he-IL.jsonl").write_text(json.dumps(dict(
+                id="1", partition="test", scenario="alarm", intent="alarm_set", utt="x")) + "\n", encoding="utf-8")
+            (root / "data" / "en-US.jsonl").write_text(json.dumps(dict(
+                id="1", partition="train", scenario="alarm", intent="alarm_set", utt="x")) + "\n", encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                hf.load_massive(root, check=False)
+
+
+if __name__ == "__main__":
+    unittest.main()

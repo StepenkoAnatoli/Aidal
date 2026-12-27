@@ -40,8 +40,10 @@ FILES = {"LICENSE": "c2e6ea015269147de02117ebdd91f30ef09831251f5345fa8365273b1db
          "data/he-IL.jsonl": "21190f24f5f067f11a33fc23d5cd524ae5df6443255252365fb19e74e4a00e13",
          "data/en-US.jsonl": "c70f75c6a543a26e249ec383df67733ad9b1066f6c0406c2e04a3f03356e407e"}
 ARCHIVE_SHA256 = "4cba5faa11c71437928e17cb1b9b3d8b8e727e7ea363a3a9a8045e19c0491577"
+LETTERS = "".join(map(chr, range(0x05D0, 0x05EB)))  # the 27 Hebrew letters, final forms included
 SIZES = (6000, 8000, 12000, 16000)
 SHARES = (10, 25, 50)  # Hebrew per cent of the training characters
+CTX = 256  # Aidal's context
 
 
 def settings(vocab):
@@ -99,6 +101,11 @@ def english_records(corpus):
     return [clean(r["text"]) for r in rows]
 
 
+def hebrew_block(lines):
+    """Characters of the Hebrew Unicode block (letters, points, punctuation) in the text."""
+    return sum(1 for line in lines for ch in line if "\u0590" <= ch <= "\u05ff")
+
+
 def english_sample(lines, chars):
     out, n = [], 0
     for line in lines:
@@ -137,7 +144,7 @@ def candidates(massive, corpus, out, sizes=SIZES, shares=SHARES, full=(6000,)):
                 "tokenizers": {}}
     for share in shares:
         sample = english_sample(english, he_chars * (100 - share) / share)
-        en_chars = sum(map(len, sample))
+        en_chars, he_in_en = sum(map(len, sample)), hebrew_block(sample)
         for vocab in sizes:
             for name, lines in ((f"mix-he{share}-v{vocab}", sample + hebrew), (f"en-only-he{share}-v{vocab}", sample)):
                 try:
@@ -145,6 +152,7 @@ def candidates(massive, corpus, out, sizes=SIZES, shares=SHARES, full=(6000,)):
                 except RuntimeError as e:  # sentencepiece refuses a vocabulary larger than the text supports
                     rec = {"failed": str(e).splitlines()[0][:300]}
                 rec.update(english_records=len(sample), english_characters=en_chars,
+                           hebrew_block_characters_in_english=he_in_en,
                            hebrew_characters=he_chars if name.startswith("mix") else 0,
                            hebrew_share=round(he_chars / (he_chars + en_chars), 4) if name.startswith("mix") else 0.0)
                 manifest["tokenizers"][name] = rec
@@ -152,7 +160,8 @@ def candidates(massive, corpus, out, sizes=SIZES, shares=SHARES, full=(6000,)):
         name = f"v9-plus-he-train-v{vocab}"
         en_chars = sum(map(len, english))
         rec = train(english + hebrew, out / name, vocab)
-        rec.update(english_records=len(english), english_characters=en_chars, hebrew_characters=he_chars,
+        rec.update(english_records=len(english), english_characters=en_chars,
+                   hebrew_block_characters_in_english=hebrew_block(english), hebrew_characters=he_chars,
                    hebrew_share=round(he_chars / (he_chars + en_chars), 4))
         manifest["tokenizers"][name] = rec
     (out / "candidates.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -176,7 +185,7 @@ def fertility(sp, texts):
             "byte_fallback_share": round(sum(map(sp.is_byte, flat)) / n, 4),
             "unknown_share": round(sum(map(sp.is_unknown, flat)) / n, 4),
             "mean_tokens": round(n / len(texts), 2), "p95_tokens": lengths[int(0.95 * (len(lengths) - 1))],
-            "max_tokens": lengths[-1]}
+            "max_tokens": lengths[-1], "over_256_tokens": sum(x > CTX for x in lengths)}
 
 
 def measure(data, tokenizers):
@@ -185,7 +194,10 @@ def measure(data, tokenizers):
     out = {}
     for name, (path, rec) in tokenizers.items():
         sp = spm.SentencePieceProcessor(model_file=str(path))
-        row = {"vocab_size": sp.get_piece_size(), "vocab_sha256": vocab_sha256(sp), **rec, "by_locale": {}}
+        missing = "".join(ch for ch in LETTERS if sp.piece_to_id(ch) == sp.unk_id())
+        row = {"vocab_size": sp.get_piece_size(), "vocab_sha256": vocab_sha256(sp), **rec,
+               "hebrew_letters_as_pieces": len(LETTERS) - len(missing), "hebrew_letters_missing": missing,
+               "by_locale": {}}
         for loc in LOCALES:
             row["by_locale"][loc] = {s: fertility(sp, utterances(data[loc], s)) for s in SPLITS}
         row["hebrew_over_english_tokens"] = {
@@ -197,19 +209,32 @@ def measure(data, tokenizers):
 def table(result):
     """Markdown tables for HEBREW_FERTILITY.md, from measure's output."""
     lines = []
-    head = ("| Tokenizer | Pieces | Hebrew share of training characters | HE tokens/word | HE chars/token | "
-            "HE byte fallback | EN tokens/word | EN chars/token | HE/EN tokens (same ids) |")
+    head = ("| Tokenizer | Pieces | Hebrew share of training characters | Hebrew letters as pieces | HE tokens/word | "
+            "HE chars/token | HE byte fallback | EN tokens/word | EN chars/token | HE/EN tokens (same ids) |")
     for split in ("test", "dev", "train"):
-        lines += [f"\n{split} split\n", head, "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+        lines += [f"\n{split} split\n", head, "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
         for name, r in result["tokenizers"].items():
             if "failed" in r:
-                lines.append(f"| {name} | {r.get('vocab_size', '')} | failed: {r['failed']} | | | | | | |")
+                lines.append(f"| {name} | {r.get('vocab_size', '')} | failed: {r['failed']} | | | | | | | |")
                 continue
             he, en = r["by_locale"]["he-IL"][split], r["by_locale"]["en-US"][split]
             share = r.get("hebrew_share")
             lines.append(f"| {name} | {r['vocab_size']:,} | {'' if share is None else f'{100 * share:.1f}%'} | "
+                         f"{r['hebrew_letters_as_pieces']}/{len(LETTERS)} | "
                          f"{he['tokens_per_word']} | {he['characters_per_token']} | {100 * he['byte_fallback_share']:.1f}% | "
                          f"{en['tokens_per_word']} | {en['characters_per_token']} | {r['hebrew_over_english_tokens'][split]} |")
+    toks = result["tokenizers"]
+    lines += ["\nWhat Hebrew costs English: en-US test tokens per word, each mix against an English-only tokenizer "
+              "trained on the same English text\n", "| Pieces | Hebrew share | English only | With Hebrew | Change |",
+              "| ---: | ---: | ---: | ---: | ---: |"]
+    for share in SHARES:
+        for vocab in SIZES:
+            mix, ctl = toks.get(f"mix-he{share}-v{vocab}"), toks.get(f"en-only-he{share}-v{vocab}")
+            if not mix or not ctl or "failed" in mix or "failed" in ctl:
+                continue
+            a, b = (t["by_locale"]["en-US"]["test"]["tokens"] for t in (ctl, mix))
+            lines.append(f"| {vocab:,} | {share}% | {ctl['by_locale']['en-US']['test']['tokens_per_word']} | "
+                         f"{mix['by_locale']['en-US']['test']['tokens_per_word']} | {100 * (b - a) / a:+.1f}% |")
     return "\n".join(lines)
 
 
