@@ -1,0 +1,196 @@
+{
+  "topic": "Open-weight teacher model whose written text may enter Aidal's training data: licences and terms, hardware, data size, published evidence on tiny models",
+  "notes": "Fill queries and urls BEFORE collecting - every scrape spends a credit. q is the search query, why records which unknown in research/DISCOVERY.md it closes, prefer lists the official domains that carry the fact. depth sets the scrapes per run (probe 2, quick 4, normal 10, deep 25); maxScrapes can only lower that. The Nature page (https://www.nature.com/articles/s41586-024-07566-y) refused three keyless fetches with HTTP 503 on 2026-12-27 and was removed from the plan; the attempts stay in the ledger.",
+  "depth": "deep",
+  "refreshDays": 30,
+  "limit": 8,
+  "perQuery": 3,
+  "maxScrapes": 25,
+  "prefer": [
+    "huggingface.co",
+    "arxiv.org",
+    "ai.google.dev",
+    "gemma.ai",
+    "docs.vllm.ai",
+    "modal.com",
+    "nature.com"
+  ],
+  "queries": [],
+  "urls": [
+    {
+      "url": "https://huggingface.co/Qwen/Qwen3-8B/raw/main/README.md",
+      "why": "U-1 U-2 U-4 Qwen3-8B card",
+      "type": "P"
+    },
+    {
+      "url": "https://huggingface.co/Qwen/Qwen3-8B/raw/main/LICENSE",
+      "why": "U-1 U-2 Qwen3-8B licence",
+      "type": "P"
+    },
+    {
+      "url": "https://arxiv.org/html/2505.09388v1",
+      "why": "U-1 U-3 Qwen3 technical report: licence and training data",
+      "type": "P"
+    },
+    {
+      "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash/raw/main/README.md",
+      "why": "U-1 U-2 U-4 U-9 DeepSeek-V4-Flash card",
+      "type": "P"
+    },
+    {
+      "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash/raw/main/LICENSE",
+      "why": "U-1 U-2 DeepSeek-V4-Flash licence",
+      "type": "P"
+    },
+    {
+      "url": "https://huggingface.co/allenai/Olmo-3-7B-Instruct/raw/main/README.md",
+      "why": "U-1 U-2 U-3 U-4 Olmo 3 7B Instruct card",
+      "type": "P"
+    },
+    {
+      "url": "https://huggingface.co/allenai/Olmo-3.1-32B-Instruct/raw/main/README.md",
+      "why": "U-1 U-2 U-3 U-4 Olmo 3.1 32B Instruct card (latest)",
+      "type": "P"
+    },
+    {
+      "url": "https://allenai.org/responsible-use",
+      "why": "U-1 U-2 Ai2 responsible use guidelines linked from the Olmo cards",
+      "type": "P"
+    },
+    {
+      "url": "https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512/raw/main/README.md",
+      "why": "U-1 U-2 U-4 U-9 Ministral 3 8B card",
+      "type": "P"
+    },
+    {
+      "url": "https://huggingface.co/microsoft/phi-4/raw/main/README.md",
+      "why": "U-1 U-2 U-3 U-4 Phi-4 card",
+      "type": "P"
+    },
+    {
+      "url": "https://huggingface.co/microsoft/phi-4/raw/main/LICENSE",
+      "why": "U-1 U-2 Phi-4 licence",
+      "type": "P"
+    },
+    {
+      "url": "https://huggingface.co/microsoft/Phi-4-mini-instruct/raw/main/README.md",
+      "why": "U-1 U-3 U-4 Phi-4-mini card",
+      "type": "P"
+    },
+    {
+      "url": "https://arxiv.org/html/2412.08905v1",
+      "why": "U-3 Phi-4 technical report: synthetic data and which models generated it",
+      "type": "P"
+    },
+    {
+      "url": "https://ai.google.dev/gemma/terms",
+      "why": "U-1 U-2 Gemma Terms of Use (Model Derivatives)",
+      "type": "P"
+    },
+    {
+      "url": "https://gemma.ai/resources/apache-2/",
+      "why": "U-1 U-2 Gemma 4 licence page",
+      "type": "P"
+    },
+    {
+      "url": "https://ai.google.dev/gemma/docs/core/model_card_4",
+      "why": "U-1 U-3 U-4 Gemma 4 model card",
+      "type": "P"
+    },
+    {
+      "url": "https://gemma.ai/resources/prohibited-use/",
+      "why": "U-1 Gemma Prohibited Use Policy",
+      "type": "P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/meta-llama/llama-models/main/models/llama3_1/LICENSE",
+      "why": "U-1 Llama 3.1 licence clause 1.b.i",
+      "type": "P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/main/docs/getting_started/installation/gpu.cuda.inc.md",
+      "why": "U-4 vLLM GPU requirements",
+      "type": "P"
+    },
+    {
+      "url": "https://docs.vllm.ai/en/v0.34.0/features/quantization/",
+      "why": "U-4 vLLM quantisation support by GPU generation",
+      "type": "P"
+    },
+    {
+      "url": "https://qwen.readthedocs.io/en/latest/getting_started/speed_benchmark.html",
+      "why": "U-4 U-8 Qwen memory and speed by quantisation",
+      "type": "P"
+    },
+    {
+      "url": "https://modal.com/pricing",
+      "why": "U-8 Modal L4 price and Starter credits",
+      "type": "P"
+    },
+    {
+      "url": "https://research.google.com/colaboratory/faq.html",
+      "why": "U-4 U-8 Colab free GPU limits",
+      "type": "P"
+    },
+    {
+      "url": "https://www.nvidia.com/en-us/data-center/tesla-t4/",
+      "why": "U-4 U-8 T4 memory and bandwidth",
+      "type": "P"
+    },
+    {
+      "url": "https://www.nvidia.com/en-us/data-center/l4/",
+      "why": "U-4 U-8 L4 memory and bandwidth",
+      "type": "P"
+    },
+    {
+      "url": "https://ar5iv.labs.arxiv.org/html/2305.07759",
+      "why": "U-5 U-6 TinyStories (Eldan and Li 2023)",
+      "type": "P"
+    },
+    {
+      "url": "https://ar5iv.labs.arxiv.org/html/2306.11644",
+      "why": "U-5 U-6 Textbooks Are All You Need (phi-1)",
+      "type": "P"
+    },
+    {
+      "url": "https://arxiv.org/html/2404.01413v2",
+      "why": "U-5 U-6 Gerstgrasser et al. 2024 accumulating real and synthetic data",
+      "type": "P"
+    },
+    {
+      "url": "https://arxiv.org/abs/2305.16264",
+      "why": "U-5 Muennighoff et al. 2023 data-constrained scaling (repeated epochs)",
+      "type": "P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/StepenkoAnatoli/Aidal/0e0336752e262ec8c4926c239328e32da6f34f8e/POLICY.md",
+      "why": "U-5 U-7 Aidal POLICY.md sections 2, 3, 7 and the v9-C soft floor, pinned to the commit the local checkout holds",
+      "type": "P"
+    },
+    {
+      "url": "https://cloud.google.com/compute/docs/gpus",
+      "why": "U-4 U-8 T4 and L4 memory and bandwidth (NVIDIA's T4 page capture was thin)",
+      "type": "P"
+    },
+    {
+      "url": "https://gemma.ai/resources/intended-use/",
+      "why": "U-1 U-2 Gemma intended use statement linked beside the Gemma 4 licence",
+      "type": "P"
+    },
+    {
+      "url": "https://arxiv.org/html/2607.02770v1",
+      "why": "U-3 U-9 Gemma 4 technical report: distillation and teacher models",
+      "type": "P"
+    },
+    {
+      "url": "https://huggingface.co/datasets/allenai/dolci-instruct-sft/raw/main/README.md",
+      "why": "U-3 Olmo 3 Instruct SFT data: which models wrote it, and under what terms",
+      "type": "P"
+    },
+    {
+      "url": "https://arxiv.org/html/2305.17493v3",
+      "why": "U-5 U-6 Shumailov et al. preprint of the Nature 2024 model-collapse paper (the Nature page refused the keyless fetch with HTTP 503)",
+      "type": "P"
+    }
+  ]
+}
