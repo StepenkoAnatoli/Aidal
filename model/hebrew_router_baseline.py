@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Zero-training baseline for the Hebrew intent router (HEBREW_ROUTER.md): keyword rules on MASSIVE he-IL.
+
+The rules (model/hebrew/keyword_rules.json) name Hebrew keywords per MASSIVE scenario. They were written
+and frozen before the one run on the dev split, and nothing is learned from data. The test split is held
+for the router's final evaluation, so this refuses to score it. Scenario level only (18 labels), not the
+60 intents.
+
+  python3 model/hebrew_router_baseline.py --massive DIR/1.1 > model/hebrew/keyword_baseline_dev.json
+
+Standard library only.
+"""
+import argparse
+import collections
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import hebrew_fertility as hf  # noqa: E402  (load_massive checks the recorded file hashes)
+
+RULES = HERE / "hebrew" / "keyword_rules.json"
+PREFIXES = set("ובהלמשכ")
+
+
+def stems(word):
+    """The word, and the word without one or two of the prefix letters ו ה ב ל מ ש כ."""
+    out = [word]
+    if len(word) > 1 and word[0] in PREFIXES:
+        out.append(word[1:])
+        if len(word) > 2 and word[1] in PREFIXES:
+            out.append(word[2:])
+    return out
+
+
+def matches(keyword, text):
+    if " " in keyword:
+        return keyword in text
+    words = text.split()
+    if keyword.startswith("="):
+        k = keyword[1:]
+        return any(k in (stems(w) if len(k) >= 3 else [w]) for w in words)
+    return any(s.startswith(keyword) for w in words for s in stems(w))
+
+
+def route(rules, text):
+    """The scenario with the most matching keywords, or None for a tie or no match (abstain)."""
+    scores = {s: sum(matches(k, text) for k in kws) for s, kws in rules.items()}
+    best = max(scores.values())
+    top = [s for s, v in scores.items() if v == best]
+    return top[0] if best > 0 and len(top) == 1 else None
+
+
+def evaluate(rules, rows, train_rows):
+    gold = [r["scenario"] for r in rows]
+    pred = [route(rules, r["utt"]) for r in rows]
+    n, covered = len(rows), sum(p is not None for p in pred)
+    correct = sum(p == g for p, g in zip(pred, gold))
+    per = {}
+    for s in sorted(rules):
+        tp = sum(p == g == s for p, g in zip(pred, gold))
+        fp = sum(p == s != g for p, g in zip(pred, gold))
+        fn = sum(g == s != p for p, g in zip(pred, gold))
+        prec = tp / (tp + fp) if tp + fp else 0.0
+        rec = tp / (tp + fn) if tp + fn else 0.0
+        per[s] = {"gold": tp + fn, "predicted": tp + fp, "abstained": sum(g == s and p is None for p, g in zip(pred, gold)),
+                  "precision": round(prec, 3), "recall": round(rec, 3),
+                  "f1": round(2 * prec * rec / (prec + rec), 3) if prec + rec else 0.0}
+    confusions = collections.Counter((g, p) for p, g in zip(pred, gold) if p is not None and p != g)
+    major_s = collections.Counter(r["scenario"] for r in train_rows).most_common(1)[0][0]
+    major_i = collections.Counter(r["intent"] for r in train_rows).most_common(1)[0][0]
+    return {"utterances": n, "answered": covered, "abstained": n - covered, "correct": correct,
+            "coverage": round(covered / n, 3), "precision_when_answering": round(correct / covered, 3) if covered else 0.0,
+            "accuracy_abstain_counted_wrong": round(correct / n, 3),
+            "scenario_macro_f1": round(sum(v["f1"] for v in per.values()) / len(per), 3),
+            "majority_floor": {"scenario": major_s, "scenario_accuracy": round(gold.count(major_s) / n, 3),
+                               "intent": major_i,
+                               "intent_accuracy": round(sum(r["intent"] == major_i for r in rows) / n, 3)},
+            "by_scenario": per,
+            "top_confusions": [{"gold": g, "predicted": p, "count": c} for (g, p), c in confusions.most_common(10)]}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--massive", required=True)
+    ap.add_argument("--split", default="dev", choices=["dev", "train", "test"])
+    args = ap.parse_args()
+    if args.split == "test":
+        raise SystemExit("Stop: the test split is held for the router's final evaluation (HEBREW_ROUTER.md)")
+    rules = json.loads(RULES.read_text(encoding="utf-8"))["scenarios"]
+    data = hf.load_massive(args.massive)["he-IL"]
+    rows = [r for r in data if r["partition"] == args.split]
+    result = {"rules": str(RULES.relative_to(HERE.parent)), "rules_sha256": hf.sha256(RULES), "split": args.split,
+              **evaluate(rules, rows, [r for r in data if r["partition"] == "train"])}
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

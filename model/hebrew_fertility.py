@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""Hebrew tokenizer fertility on MASSIVE 1.1 he-IL, with the parallel en-US utterances for comparison.
+
+Measurement only. It trains SentencePiece tokenizers to count with, never a language model, and nothing it
+makes is used for training (POLICY.md: English first, Hebrew is a later phase). MASSIVE is short
+voice-assistant utterances, not the prose a corpus holds, so its figures bound corpus fertility rather than
+predict it (HEBREW_FERTILITY.md).
+
+  python3 model/hebrew_fertility.py candidates --massive DIR/1.1 --corpus corpus.records.jsonl --out DIR
+      trains the candidate tokenizers with v9's counting recipe (build_v9_english.py tokens): English
+      records of the v9 corpus plus MASSIVE he-IL's train split, at each vocabulary size and Hebrew share
+      of the training characters, and an English-only control on the same English records
+  python3 model/hebrew_fertility.py measure --massive DIR/1.1 --tokenizer v9-count=PATH.model \
+      --candidates DIR > model/hebrew/fertility.json
+      tokens per word, characters per token and the byte-fallback and unknown shares, per locale and split
+  python3 model/hebrew_fertility.py table model/hebrew/fertility.json
+      the report's tables, from that file
+
+Words are counted as build_v9_english.py counts them: runs of non-whitespace (str.split). Hebrew writes the
+prefixes ו ה ב ל מ ש כ and some pronouns as part of the word, so a Hebrew word is a longer unit than an
+English one and the two tokens-per-word figures are not directly comparable; the parallel utterances give
+a direct one (Hebrew tokens over English tokens on the same ids). Standard library only, except sentencepiece.
+"""
+import argparse
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from build_v9_english import clean  # noqa: E402  (the text the v9 counting tokenizer is trained on)
+
+LOCALES = ("he-IL", "en-US")
+SPLITS = ("train", "dev", "test")
+# MASSIVE 1.1 as downloaded on 27 December 2026 from the URL in github.com/alexa/massive's README
+ARCHIVE_URL = "https://amazon-massive-nlu-dataset.s3.amazonaws.com/amazon-massive-dataset-1.1.tar.gz"
+FILES = {"LICENSE": "c2e6ea015269147de02117ebdd91f30ef09831251f5345fa8365273b1db1d435",
+         "NOTICE.md": "b90534ccd20c6f0e1e5239567af0d150496339542b75a15bfbc3e1e737593ddb",
+         "data/he-IL.jsonl": "21190f24f5f067f11a33fc23d5cd524ae5df6443255252365fb19e74e4a00e13",
+         "data/en-US.jsonl": "c70f75c6a543a26e249ec383df67733ad9b1066f6c0406c2e04a3f03356e407e"}
+ARCHIVE_SHA256 = "4cba5faa11c71437928e17cb1b9b3d8b8e727e7ea363a3a9a8045e19c0491577"
+SIZES = (6000, 8000, 12000, 16000)
+SHARES = (10, 25, 50)  # Hebrew per cent of the training characters
+
+
+def settings(vocab):
+    """build_v9_english.tokens()'s settings: every line, in file order (test_hebrew_fertility checks they match)."""
+    return dict(vocab_size=vocab, model_type="bpe", character_coverage=0.9995, byte_fallback=True,
+                user_defined_symbols=["<|end|>"], input_sentence_size=0, shuffle_input_sentence=False,
+                max_sentence_length=1 << 16)
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def vocab_sha256(sp):
+    """The hash build_v9_english.tokens() records: of the pieces and scores, not the model file."""
+    return hashlib.sha256(json.dumps([(sp.id_to_piece(i), sp.get_score(i))
+                                      for i in range(sp.get_piece_size())]).encode()).hexdigest()
+
+
+def load_massive(root, check=True):
+    """{locale: [row]} with id, partition, scenario, intent and utt; refuses files that are not the recorded ones."""
+    root = Path(root)
+    if check:
+        for name, want in FILES.items():
+            got = sha256(root / name)
+            if got != want:
+                raise SystemExit(f"Stop: {root / name} has sha256 {got}, not the recorded {want}")
+    out = {}
+    for loc in LOCALES:
+        with open(root / "data" / f"{loc}.jsonl", encoding="utf-8") as f:
+            out[loc] = [{k: r[k] for k in ("id", "partition", "scenario", "intent", "utt")}
+                        for r in map(json.loads, filter(str.strip, f))]
+    ids = {loc: [(r["id"], r["partition"], r["intent"]) for r in sorted(rows, key=lambda r: r["id"])]
+           for loc, rows in out.items()}
+    if ids["he-IL"] != ids["en-US"]:
+        raise SystemExit("Stop: he-IL and en-US are not parallel (id, partition and intent must match)")
+    return out
+
+
+def utterances(rows, split):
+    return [r["utt"] for r in sorted(rows, key=lambda r: int(r["id"]) if r["id"].isdigit() else r["id"])
+            if r["partition"] == split]
+
+
+def english_records(corpus):
+    """The v9 corpus's records as the counting tokenizer sees them (clean text), in sha256-of-id order, so
+    any prefix is a spread over every source and a smaller sample is part of a larger one."""
+    with open(corpus, encoding="utf-8") as f:
+        rows = [json.loads(line) for line in f if line.strip()]
+    rows.sort(key=lambda r: hashlib.sha256(r["id"].encode()).hexdigest())
+    return [clean(r["text"]) for r in rows]
+
+
+def english_sample(lines, chars):
+    out, n = [], 0
+    for line in lines:
+        if n >= chars:
+            break
+        out.append(line)
+        n += len(line)
+    return out
+
+
+def train(lines, prefix, vocab):
+    import sentencepiece as spm
+    text = Path(f"{prefix}.input.txt")
+    text.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    spm.SentencePieceTrainer.train(input=str(text), model_prefix=str(prefix), minloglevel=2, **settings(vocab))
+    digest = sha256(text)
+    text.unlink()
+    sp = spm.SentencePieceProcessor(model_file=f"{prefix}.model")
+    return {"model": f"{Path(prefix).name}.model", "vocab_size": sp.get_piece_size(), "vocab_sha256": vocab_sha256(sp),
+            "training_text_sha256": digest}
+
+
+def candidates(massive, corpus, out, sizes=SIZES, shares=SHARES, full=(6000,)):
+    """Mixes of v9 English and MASSIVE he-IL train, and English-only controls on the same English text."""
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    data = load_massive(massive) if not isinstance(massive, dict) else massive
+    hebrew = utterances(data["he-IL"], "train")
+    he_chars = sum(map(len, hebrew))
+    english = english_records(corpus)
+    manifest = {"recipe": "build_v9_english.tokens() settings, sentencepiece " + _spm_version(),
+                "settings_except_vocab": {k: v for k, v in settings(0).items() if k != "vocab_size"},
+                "corpus_sha256": sha256(corpus), "hebrew": "MASSIVE 1.1 he-IL train split, every utterance once",
+                "hebrew_utterances": len(hebrew), "hebrew_characters": he_chars,
+                "english": "v9 corpus records (clean text) in sha256-of-id order, the first that reach the share",
+                "tokenizers": {}}
+    for share in shares:
+        sample = english_sample(english, he_chars * (100 - share) / share)
+        en_chars = sum(map(len, sample))
+        for vocab in sizes:
+            for name, lines in ((f"mix-he{share}-v{vocab}", sample + hebrew), (f"en-only-he{share}-v{vocab}", sample)):
+                try:
+                    rec = train(lines, out / name, vocab)
+                except RuntimeError as e:  # sentencepiece refuses a vocabulary larger than the text supports
+                    rec = {"failed": str(e).splitlines()[0][:300]}
+                rec.update(english_records=len(sample), english_characters=en_chars,
+                           hebrew_characters=he_chars if name.startswith("mix") else 0,
+                           hebrew_share=round(he_chars / (he_chars + en_chars), 4) if name.startswith("mix") else 0.0)
+                manifest["tokenizers"][name] = rec
+    for vocab in full:  # the whole v9 corpus with he-IL train appended as it is (about 0.2% of the characters)
+        name = f"v9-plus-he-train-v{vocab}"
+        en_chars = sum(map(len, english))
+        rec = train(english + hebrew, out / name, vocab)
+        rec.update(english_records=len(english), english_characters=en_chars, hebrew_characters=he_chars,
+                   hebrew_share=round(he_chars / (he_chars + en_chars), 4))
+        manifest["tokenizers"][name] = rec
+    (out / "candidates.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return manifest
+
+
+def _spm_version():
+    import sentencepiece as spm
+    return spm.__version__
+
+
+def fertility(sp, texts):
+    ids = [sp.encode(t) for t in texts]
+    flat = [i for x in ids for i in x]
+    words = sum(len(t.split()) for t in texts)
+    chars = sum(map(len, texts))
+    n = len(flat)
+    lengths = sorted(map(len, ids))
+    return {"utterances": len(texts), "words": words, "characters": chars, "tokens": n,
+            "tokens_per_word": round(n / words, 3), "characters_per_token": round(chars / n, 3),
+            "byte_fallback_share": round(sum(map(sp.is_byte, flat)) / n, 4),
+            "unknown_share": round(sum(map(sp.is_unknown, flat)) / n, 4),
+            "mean_tokens": round(n / len(texts), 2), "p95_tokens": lengths[int(0.95 * (len(lengths) - 1))],
+            "max_tokens": lengths[-1]}
+
+
+def measure(data, tokenizers):
+    """tokenizers: {name: (model path, record)}."""
+    import sentencepiece as spm
+    out = {}
+    for name, (path, rec) in tokenizers.items():
+        sp = spm.SentencePieceProcessor(model_file=str(path))
+        row = {"vocab_size": sp.get_piece_size(), "vocab_sha256": vocab_sha256(sp), **rec, "by_locale": {}}
+        for loc in LOCALES:
+            row["by_locale"][loc] = {s: fertility(sp, utterances(data[loc], s)) for s in SPLITS}
+        row["hebrew_over_english_tokens"] = {
+            s: round(row["by_locale"]["he-IL"][s]["tokens"] / row["by_locale"]["en-US"][s]["tokens"], 3) for s in SPLITS}
+        out[name] = row
+    return out
+
+
+def table(result):
+    """Markdown tables for HEBREW_FERTILITY.md, from measure's output."""
+    lines = []
+    head = ("| Tokenizer | Pieces | Hebrew share of training characters | HE tokens/word | HE chars/token | "
+            "HE byte fallback | EN tokens/word | EN chars/token | HE/EN tokens (same ids) |")
+    for split in ("test", "dev", "train"):
+        lines += [f"\n{split} split\n", head, "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+        for name, r in result["tokenizers"].items():
+            if "failed" in r:
+                lines.append(f"| {name} | {r.get('vocab_size', '')} | failed: {r['failed']} | | | | | | |")
+                continue
+            he, en = r["by_locale"]["he-IL"][split], r["by_locale"]["en-US"][split]
+            share = r.get("hebrew_share")
+            lines.append(f"| {name} | {r['vocab_size']:,} | {'' if share is None else f'{100 * share:.1f}%'} | "
+                         f"{he['tokens_per_word']} | {he['characters_per_token']} | {100 * he['byte_fallback_share']:.1f}% | "
+                         f"{en['tokens_per_word']} | {en['characters_per_token']} | {r['hebrew_over_english_tokens'][split]} |")
+    return "\n".join(lines)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="command", required=True)
+    c = sub.add_parser("candidates")
+    c.add_argument("--massive", required=True, help="the extracted 1.1 folder (LICENSE, NOTICE.md, data/)")
+    c.add_argument("--corpus", required=True, help="v9's corpus.records.jsonl")
+    c.add_argument("--out", required=True)
+    m = sub.add_parser("measure")
+    m.add_argument("--massive", required=True)
+    m.add_argument("--tokenizer", action="append", default=[], help="NAME=PATH.model, measured first")
+    m.add_argument("--candidates", help="the folder candidates wrote")
+    t = sub.add_parser("table")
+    t.add_argument("result")
+    args = ap.parse_args()
+    if args.command == "candidates":
+        print(json.dumps(candidates(args.massive, args.corpus, args.out), indent=2, ensure_ascii=False))
+    elif args.command == "measure":
+        data = load_massive(args.massive)
+        toks = {}
+        for spec in args.tokenizer:
+            name, _, path = spec.partition("=")
+            toks[name] = (Path(path), {})
+        manifest = None
+        if args.candidates:
+            manifest = json.loads((Path(args.candidates) / "candidates.json").read_text(encoding="utf-8"))
+            for name, rec in manifest["tokenizers"].items():
+                rec = {k: v for k, v in rec.items() if k not in ("model",)}
+                toks[name] = (Path(args.candidates) / f"{name}.model", rec)
+        result = {
+            "source": {"dataset": "MASSIVE 1.1 (Amazon), CC BY 4.0", "archive": ARCHIVE_URL,
+                       "archive_sha256": ARCHIVE_SHA256, "files_sha256": FILES,
+                       "rows": {loc: {s: len(utterances(data[loc], s)) for s in SPLITS} for loc in LOCALES}},
+            "counting": "tokens: len(sp.encode(utt)), no BOS or EOS, SentencePiece's dummy prefix included; "
+                        "words: len(utt.split()); characters: len(utt), spaces included",
+            "candidates": None if manifest is None else {k: v for k, v in manifest.items() if k != "tokenizers"},
+            "tokenizers": {}}
+        failed = {n: (p, r) for n, (p, r) in toks.items() if "failed" in r}
+        result["tokenizers"] = measure(data, {n: v for n, v in toks.items() if n not in failed})
+        result["tokenizers"].update({n: r for n, (p, r) in failed.items()})
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+    else:
+        print(table(json.loads(Path(args.result).read_text(encoding="utf-8"))))
+
+
+if __name__ == "__main__":
+    main()
