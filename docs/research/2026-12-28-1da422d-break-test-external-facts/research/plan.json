@@ -1,0 +1,106 @@
+{
+  "topic": "Facts the break test of Aidal PR 37 at 1da422d could not observe: how GitHub Actions treats composite actions, tokens, expressions, case and YAML in workflows; whether IPython runs a cell magic's body; the torch advisory CVE-2025-32434; OpenSSH's default key file names",
+  "notes": "Fill queries and urls BEFORE collecting - every scrape spends a credit. q is the search query, why records which unknown in research/DISCOVERY.md it closes, prefer lists the official domains that carry the fact. depth sets the scrapes per run (probe 2, quick 4, normal 10, deep 25); maxScrapes can only lower that.",
+  "depth": "deep",
+  "refreshDays": 30,
+  "limit": 8,
+  "perQuery": 3,
+  "maxScrapes": 16,
+  "prefer": [
+    "docs.github.com",
+    "raw.githubusercontent.com/actions",
+    "raw.githubusercontent.com/ipython",
+    "github.com/advisories",
+    "nvd.nist.gov",
+    "man.openbsd.org",
+    "services.nvd.nist.gov",
+    "raw.githubusercontent.com/github/advisory-database"
+  ],
+  "queries": [],
+  "urls": [
+    {
+      "url": "https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions",
+      "why": "U-1, U-6: what the workflow syntax page says of the YAML workflows are read as; U-5: the uses: owner/repo@ref form"
+    },
+    {
+      "url": "https://docs.github.com/en/actions/writing-workflows/choosing-what-your-workflow-does/evaluate-expressions-in-workflows-and-actions",
+      "why": "U-2: format(), join(), fromJSON() and what an expression's arguments may be; U-4: case in expressions"
+    },
+    {
+      "url": "https://docs.github.com/en/actions/writing-workflows/choosing-what-your-workflow-does/accessing-contextual-information-about-workflow-runs",
+      "why": "U-4: github.token against the GITHUB_TOKEN secret, and the secrets context; U-2: the secrets context"
+    },
+    {
+      "url": "https://docs.github.com/en/actions/sharing-automations/creating-actions/metadata-syntax-for-github-actions",
+      "why": "U-3: runs for composite actions; U-5: inputs as INPUT_<NAME>"
+    },
+    {
+      "url": "https://docs.github.com/en/actions/security-for-github-actions/security-guides/automatic-token-authentication",
+      "why": "U-3, U-4: how an action gets the job's GITHUB_TOKEN through github.token"
+    },
+    {
+      "url": "https://docs.github.com/en/actions/sharing-automations/creating-actions/about-custom-actions",
+      "why": "U-3: what a composite action is and where its steps run"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/actions/runner/v2.321.0/docs/adrs/0549-composite-run-steps.md",
+      "why": "U-3: the runner's own record of how composite steps run"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/actions/checkout/v4/action.yml",
+      "why": "U-3: actions/checkout's token and persist-credentials inputs and their defaults, at the v4 tag the workflow uses"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/actions/checkout/v4/README.md",
+      "why": "U-3: what actions/checkout does with the token, at the v4 tag"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/ipython/ipython/9.0.0/IPython/core/magics/execution.py",
+      "why": "U-7: the %%capture and %%time magics' documentation (their docstrings) and how each runs its cell, at the 9.0.0 tag"
+    },
+    {
+      "url": "https://github.com/advisories/GHSA-53q9-r3pm-6pq6",
+      "why": "U-8: the GitHub advisory's affected and patched torch versions"
+    },
+    {
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-32434",
+      "why": "U-8: NVD's entry for CVE-2025-32434"
+    },
+    {
+      "url": "https://man.openbsd.org/ssh.1",
+      "why": "U-9: ssh(1)'s default identity files"
+    },
+    {
+      "url": "https://man.openbsd.org/ssh-keygen.1",
+      "why": "U-9: ssh-keygen(1)'s default key file names"
+    },
+    {
+      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations",
+      "why": "U-1: what GitHub says of YAML anchors and aliases in workflows"
+    },
+    {
+      "url": "https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets",
+      "why": "U-4: case in secret names; U-2: how a secret is referenced in an expression"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/ipython/ipython/9.0.0/IPython/core/interactiveshell.py",
+      "why": "U-7: what transform_cell and run_cell do with a cell, at the 9.0.0 tag"
+    },
+    {
+      "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2025-32434",
+      "why": "U-8: NVD's record of CVE-2025-32434, as JSON (the detail page renders client-side)"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/github/advisory-database/main/advisories/github-reviewed/2025/04/GHSA-53q9-r3pm-6pq6/GHSA-53q9-r3pm-6pq6.json",
+      "why": "U-8: the GitHub advisory's record (github.com/advisories refused this session)"
+    },
+    {
+      "url": "https://man.openbsd.org/OpenBSD-7.4/ssh.1",
+      "why": "U-9: ssh(1)'s default identity files in an older release, before DSA was removed"
+    },
+    {
+      "url": "https://docs.github.com/en/actions/reference/security/secrets",
+      "why": "U-4: the rules for secret names, case among them"
+    }
+  ]
+}
