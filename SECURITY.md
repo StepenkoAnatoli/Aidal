@@ -165,10 +165,14 @@ Wrong customer, an action nobody asked for, extra or missing fields.
 - **Now:** `model/test_security.py`, `CredentialTests`, fails if a tracked file holds a GitHub, Hugging
   Face or Modal token or a private key, if a tracked file has a credential file's name (`.modal.toml`,
   `.env`, `.netrc`, `.git-credentials`, SSH keys, `.pem`, Hugging Face's `token` files), or if a notebook keeps
-  outputs (`model/Modal.ipynb`'s sign-in cell prints a link and a code). On 27 December 2026 the same
-  patterns found nothing in the 321 commits reachable from the 36 branches and 33 pull request heads on
-  GitHub, none of the 68 committed versions of a notebook held outputs, and no credential file name was
-  ever committed. GitHub's secret scanning and push protection are on.
+  outputs (`model/Modal.ipynb`'s sign-in cell prints a link and a code). On 28 December 2026 the same
+  patterns found nothing in the 366 commits reachable from the 42 branches and 37 pull request heads on
+  GitHub, none of the 26 committed versions of a notebook held outputs, and no credential file name was
+  ever committed: `git clone --no-checkout https://github.com/StepenkoAnatoli/Aidal a && git -C a fetch
+  origin '+refs/pull/*/head:refs/pull/*/head' '+refs/heads/*:refs/remotes/origin/*'`, then `credentials`
+  over every blob, `notebook_outputs` over every notebook and `credential_file` over every path of every
+  commit `git -C a rev-list --all` lists (the break test of 1da422d, `ce_h27_counts.py . a`). GitHub's
+  secret scanning and push protection are on.
 - **Logs:** the sign-in cell prints only the modal.com link and the code line; the Modal launchers print
   the workspace name and, in `modal_v8.py` and `modal_v8b.py`, its billed and metered costs; `train.py`
   prints no environment value. That was read in the code, not tested.
