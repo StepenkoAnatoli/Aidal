@@ -22,13 +22,14 @@ Standard library only.
 import argparse
 import collections
 import hashlib
+import io
 import json
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import hebrew_fertility as hf  # noqa: E402  (check_files: MASSIVE's recorded file hashes; sha256: the product map's)
+import hebrew_fertility as hf  # noqa: E402  (check_files and FILES: MASSIVE's recorded file hashes)
 
 RULES = HERE / "hebrew" / "keyword_rules.json"
 HELD = "Stop: the test split is held for the router's final evaluation (HEBREW_ROUTER.md)"
@@ -44,10 +45,15 @@ def load_rows(root, splits, check=True):
     if "test" in splits:
         raise SystemExit(HELD)
     root = Path(root)
-    if check:  # the files the router reads; the whole file's bytes are hashed, its text is not kept
-        hf.check_files(root, ("LICENSE", "NOTICE.md", "data/he-IL.jsonl"))
+    name = "data/he-IL.jsonl"
+    raw = (root / name).read_bytes()  # read once, here: the bytes hashed are the bytes parsed
+    if check:  # the files the router reads; he-IL.jsonl's text is not kept past this function
+        hf.check_files(root, ("LICENSE", "NOTICE.md"))
+        got = hashlib.sha256(raw).hexdigest()
+        if got != hf.FILES[name]:
+            raise SystemExit(f"Stop: {root / name} has sha256 {got}, not the recorded {hf.FILES[name]}")
     rows = []
-    with open(root / "data" / "he-IL.jsonl", encoding="utf-8") as f:
+    with io.TextIOWrapper(io.BytesIO(raw), encoding="utf-8") as f:  # the lines open() would give
         for line in filter(str.strip, f):
             r = json.loads(line)
             row = {k: r[k] for k in ("id", "partition", "scenario", "intent")}
@@ -140,8 +146,9 @@ def main():
     args = ap.parse_args()
     if args.labels:
         data = load_rows(args.massive, ())
-        print(json.dumps({"product_map_sha256": hf.sha256(PRODUCTS),
-                          **labels(data, json.loads(PRODUCTS.read_text(encoding="utf-8")))}, indent=2))
+        raw = PRODUCTS.read_bytes()  # read once: the map hashed is the map used
+        print(json.dumps({"product_map_sha256": hashlib.sha256(raw).hexdigest(),
+                          **labels(data, json.loads(raw.decode("utf-8")))}, indent=2))
         return
     if args.split == "test":
         raise SystemExit(HELD)
