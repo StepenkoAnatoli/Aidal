@@ -13,6 +13,7 @@ Standard library only.
 """
 import ast
 import bisect
+import codecs
 import io
 import itertools
 import json
@@ -291,12 +292,12 @@ def loading_problems(files, root=ROOT):
 
 CREDENTIALS = {
     # The token prefixes GitHub lists in "About authentication to GitHub" (docs.github.com, read 27 December 2026).
-    "GitHub token": re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9_]{30,}|github_pat_[A-Za-z0-9_]{30,})"),
+    "GitHub token": re.compile(r"(?<![A-Za-z0-9])(?:gh[pousr]_[A-Za-z0-9_]{30,}|github_pat_[A-Za-z0-9_]{30,})"),
     # huggingface_hub 0.36.0 tells a token by token.startswith("hf_"); the length bound is ours, to pass
     # names such as hf_transfer.
-    "Hugging Face token": re.compile(r"\bhf_[A-Za-z0-9]{30,}"),
+    "Hugging Face token": re.compile(r"(?<![A-Za-z0-9])hf_[A-Za-z0-9]{30,}"),
     # modal 1.7.1 (modal/config.py): token_id = "ak-...", token_secret = "as-..." in .modal.toml.
-    "Modal token": re.compile(r"\ba[ks]-[A-Za-z0-9]{20,}"),
+    "Modal token": re.compile(r"(?<![A-Za-z0-9])a[ks]-[A-Za-z0-9]{20,}"),
     "private key": re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"),
 }
 CREDENTIAL_FILES = {".modal.toml",  # Modal's token file (modal 1.7.1, modal/config.py)
@@ -304,8 +305,19 @@ CREDENTIAL_FILES = {".modal.toml",  # Modal's token file (modal 1.7.1, modal/con
                     ".env", ".netrc", ".git-credentials", "id_rsa", "id_ecdsa", "id_ed25519"}
 
 
+def file_text(path):
+    """A file's text, decoded by its byte order mark (UTF-8, 16 or 32), else as UTF-8 with replacements."""
+    data = path.read_bytes()
+    for bom, encoding in ((codecs.BOM_UTF32_LE, "utf-32"), (codecs.BOM_UTF32_BE, "utf-32"), (codecs.BOM_UTF8, "utf-8-sig"),
+                          (codecs.BOM_UTF16_LE, "utf-16"), (codecs.BOM_UTF16_BE, "utf-16")):
+        if data.startswith(bom):
+            return data.decode(encoding, "replace")
+    return data.decode("utf-8", "replace")
+
+
 def credentials(name, text):
-    """Where text holds a credential-looking string; only its kind and line, never the string."""
+    """Where text holds a credential-looking string, after a character other than a letter or digit (so a token
+    right after _ counts); only its kind and line, never the string."""
     return [f"{name}:{text.count(chr(10), 0, m.start()) + 1}: {kind}"
             for kind, pattern in CREDENTIALS.items() for m in pattern.finditer(text)]
 
@@ -844,8 +856,7 @@ class CredentialTests(unittest.TestCase):
     def test_no_tracked_file_holds_a_credential(self):
         files = tracked_files()
         self.assertIn(HERE / "tools.py", files)
-        found = [p for f in files for p in credentials(f.relative_to(ROOT).as_posix(),
-                                                      f.read_bytes().decode("utf-8", "replace"))]
+        found = [p for f in files for p in credentials(f.relative_to(ROOT).as_posix(), file_text(f))]
         self.assertEqual(found, [])
         self.assertEqual([f.relative_to(ROOT).as_posix() for f in files if credential_file(f)], [])
 
@@ -870,6 +881,25 @@ class CredentialTests(unittest.TestCase):
         # Break test of 1da422d, H20: only ghp_, github_pat_ and an OPENSSH key were planted.
         text = "\n".join([planted("gh", c, "_", "F6" * 18) for c in "ousr"] + [planted("-----BEGIN ", "PRIVATE KEY-----")])
         self.assertEqual([p.split(": ", 1)[1] for p in credentials("planted", text)], ["GitHub token"] * 4 + ["private key"])
+
+    def test_a_token_in_utf_16_or_32_or_right_after_an_underscore_is_found(self):
+        # Break test of 1da422d, H23: a tracked file holding an HF token in UTF-16 passed the repository test, and \b
+        # did not match a token right after _.
+        line = planted("HF_TOKEN=h", "f_", "C3" * 17) + "\n"
+        encoded = {"utf-8": line.encode("utf-8"), "utf-8 with a BOM": line.encode("utf-8-sig"),
+                   "utf-16le": line.encode("utf-16"), "utf-16be": codecs.BOM_UTF16_BE + line.encode("utf-16-be"),
+                   "utf-32le": line.encode("utf-32"), "utf-32be": codecs.BOM_UTF32_BE + line.encode("utf-32-be")}
+        with tempfile.TemporaryDirectory() as tmp:
+            for encoding, data in encoded.items():
+                with self.subTest(encoding):
+                    (Path(tmp) / "notes.txt").write_bytes(data)
+                    self.assertEqual(credentials("notes.txt", file_text(Path(tmp) / "notes.txt")),
+                                     ["notes.txt:1: Hugging Face token"])
+        text = "\n".join([planted("_gh", "p_", "A1" * 18), planted("x_h", "f_", "C3" * 17),
+                          planted("id_a", "k-", "D4" * 11)])
+        with self.subTest("after _"):
+            self.assertEqual(credentials("planted", text),
+                             ["planted:1: GitHub token", "planted:2: Hugging Face token", "planted:3: Modal token"])
 
 
 class WorkflowTests(unittest.TestCase):
