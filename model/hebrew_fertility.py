@@ -196,13 +196,17 @@ def fertility(sp, texts):
 
 
 def measure(data, tokenizers):
-    """tokenizers: {name: (model path, record)}."""
+    """tokenizers: {name: (model path, record)}. The vocabulary size and hash are the model file's; a file whose
+    hash is not its record's is refused."""
     import sentencepiece as spm
     out = {}
     for name, (path, rec) in tokenizers.items():
         sp = spm.SentencePieceProcessor(model_file=str(path))
+        got = vocab_sha256(sp)
+        if rec.get("vocab_sha256", got) != got:
+            raise SystemExit(f"Stop: {path} has vocabulary sha256 {got}, not the recorded {rec['vocab_sha256']}")
         missing = "".join(ch for ch in LETTERS if sp.piece_to_id(ch) == sp.unk_id())
-        row = {"vocab_size": sp.get_piece_size(), "vocab_sha256": vocab_sha256(sp), **rec,
+        row = {**rec, "vocab_size": sp.get_piece_size(), "vocab_sha256": got,
                "hebrew_letters_as_pieces": len(LETTERS) - len(missing), "hebrew_letters_missing": missing,
                "by_locale": {}}
         for loc in LOCALES:
