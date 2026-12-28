@@ -3,6 +3,7 @@ import contextlib
 import hashlib
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -123,18 +124,31 @@ class KeywordBaselineTests(unittest.TestCase):
 
 class TestSplitStaysOutTests(unittest.TestCase):
     """Codex's review of #35 (comment 5068386139): refusing --split test is not enough, the router's runs loaded
-    every test utterance's text too. No row the router code loads may hold test text, and label statistics no text."""
+    every test utterance's text too. No row the router code loads may hold test text, and label statistics no text.
+    Break test of 58ca942, H9: nor may main() read MASSIVE's files on another path than load_rows, which drops test
+    text where it parses it."""
 
     def run_main(self, root, hashes, *argv):
-        loaded, seen = [], []
+        loaded, seen, inside, opened = [], [], [], []
         spies = {name: getattr(mod, name) for mod, name in ((hf, "load_massive"), (hr, "load_rows")) if hasattr(mod, name)}
+        data_dir, real_open = Path(os.path.realpath(Path(root) / "data")), io.open
 
-        def spy(fn):
+        def spy(fn, reader=False):
             def wrapped(*a, **k):
-                out = fn(*a, **k)
+                inside.append(reader)
+                try:
+                    out = fn(*a, **k)
+                finally:
+                    inside.pop()
                 loaded.append(out)
                 return out
             return wrapped
+
+        def guarded_open(file, *a, **k):  # every open of MASSIVE's files outside load_rows is recorded
+            if not any(inside) and isinstance(file, (str, bytes, os.PathLike)):
+                if Path(os.path.realpath(os.fsdecode(file))).is_relative_to(data_dir):
+                    opened.append(Path(os.fsdecode(file)).name)
+            return real_open(file, *a, **k)
 
         def record(fn):
             def wrapped(*a, **k):
@@ -147,11 +161,14 @@ class TestSplitStaysOutTests(unittest.TestCase):
             stack.enter_context(patch.object(sys, "argv", ["hebrew_router_baseline.py", "--massive", str(root), *argv]))
             stack.enter_context(patch.object(hf, "load_massive", spy(spies["load_massive"])))
             if "load_rows" in spies:
-                stack.enter_context(patch.object(hr, "load_rows", spy(spies["load_rows"])))
+                stack.enter_context(patch.object(hr, "load_rows", spy(spies["load_rows"], reader=True)))
+            stack.enter_context(patch("builtins.open", guarded_open))
+            stack.enter_context(patch("io.open", guarded_open))  # what pathlib's read_text and open call
             stack.enter_context(patch.object(hr, "evaluate", record(hr.evaluate)))
             stack.enter_context(patch.object(hr, "labels", record(lambda rows, m: {"rows": len(rows)})))
             stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
             hr.main()
+        self.assertEqual(opened, [], "MASSIVE's files were read outside load_rows, which drops test text")
         return loaded, seen
 
     def test_dev_run_loads_no_test_text(self):
