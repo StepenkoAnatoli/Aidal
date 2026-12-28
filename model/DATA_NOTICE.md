@@ -60,7 +60,7 @@ What else each source loses, and the speaker labels it gets, is listed under it.
 - **Arms.** Each arm is then sampled from the rest to the same target budget. The budget is the dialogue tokens outside the holdout divided by the largest dialogue share, 0.8 x dialogue / 0.4. Records are taken whole, so each arm passes the target by part of a record on each side, and the arms' actual totals differ slightly. At the committed build the target is 6,668,500 tokens; the 80/20 arm has 6,669,015 (+515) and the 60/40 arm 6,669,511 (+1,011), 496 tokens apart (`arms.json`: `over_budget`, `arm_total_spread`). Arms differ only in their books/dialogue mix: 80/20 and 60/40.
 - **How each arm is filled.** Dialogue is taken from each source in proportion to its tokens. Books are taken record by record in a seeded order of books.
 
-A model trained on an arm has learned from that arm's records only. The notice above still covers every source the arm draws from.
+A model trained on an arm has learned from that arm's records only, except its tokenizer: one passed from the other arm with `train.py --tokenizer-from` was fitted on that arm's training split, which holds records this arm does not (each arm holds book or dialogue records the other does not). The notice above still covers every source the arm draws from.
 
 ## MIT License text (ABCD and the MultiWOZ repository)
 
