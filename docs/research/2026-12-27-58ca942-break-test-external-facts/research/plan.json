@@ -1,0 +1,59 @@
+{
+  "topic": "Facts the break test of Aidal PR 35 at 58ca942 could not observe: the MASSIVE 1.1 archive, its README link, licence, notice and changelog, the MASSIVE paper's Table 8 and citations, CC BY 4.0 and scikit-learn's macro F1",
+  "notes": "Fill queries and urls BEFORE collecting - every scrape spends a credit. q is the search query, why records which unknown in research/DISCOVERY.md it closes, prefer lists the official domains that carry the fact. depth sets the scrapes per run (probe 2, quick 4, normal 10, deep 25); maxScrapes can only lower that.",
+  "depth": "normal",
+  "refreshDays": 30,
+  "limit": 8,
+  "perQuery": 3,
+  "maxScrapes": 10,
+  "prefer": [
+    "raw.githubusercontent.com/alexa/massive",
+    "amazon-massive-nlu-dataset.s3.amazonaws.com",
+    "arxiv.org",
+    "creativecommons.org",
+    "scikit-learn.org"
+  ],
+  "queries": [],
+  "urls": [
+    {
+      "url": "https://api.github.com/repos/alexa/massive/git/trees/f966f21846043aabef9b0f974fa7970027f43738",
+      "why": "U-2: the repository's files at f966f21 and their blob ids, README.md's among them (the README itself holds dataset records and is not fetched)"
+    },
+    {
+      "url": "https://amazon-massive-nlu-dataset.s3.amazonaws.com/?list-type=2&prefix=amazon-massive-dataset-1.1",
+      "why": "U-3: the bucket's own listing of the 1.1 archive: size, ETag and LastModified"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/alexa/massive/f966f21846043aabef9b0f974fa7970027f43738/NOTICE.md",
+      "why": "U-4: NOTICE.md at f966f21, compared with the archive member's pinned sha256"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/alexa/massive/f966f21846043aabef9b0f974fa7970027f43738/LICENSE.txt",
+      "why": "U-4: the repository's LICENSE.txt at f966f21, compared with the archive's LICENSE"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/alexa/massive/f966f21846043aabef9b0f974fa7970027f43738/CHANGELOG.md",
+      "why": "U-5: CHANGELOG.md at f966f21, compared with the archive member's recorded sha256"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/alexa/massive/f966f21846043aabef9b0f974fa7970027f43738/CITATION.md",
+      "why": "U-7: CITATION.md at f966f21: the papers' authors and titles"
+    },
+    {
+      "url": "https://arxiv.org/abs/2204.08582v2",
+      "why": "U-7: the MASSIVE paper's title and authors at v2; U-6: that v2 exists (its tables are only in the paper's body)"
+    },
+    {
+      "url": "https://arxiv.org/abs/2011.13205",
+      "why": "U-7: the SLURP paper's title, authors and venue"
+    },
+    {
+      "url": "https://creativecommons.org/licenses/by/4.0/",
+      "why": "U-8: what CC BY 4.0 lets a licensee do, commercial use among it, and its attribution term"
+    },
+    {
+      "url": "https://scikit-learn.org/1.7/modules/generated/sklearn.metrics.f1_score.html",
+      "why": "U-9: f1_score's average='macro' and labels= at the 1.7 release"
+    }
+  ]
+}
