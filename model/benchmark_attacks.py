@@ -1,6 +1,6 @@
 """Held-out leakage attacks for testing and calibrating the benchmark fingerprint gate
 (BENCHMARK_FINGERPRINTS.md): a paraphrase, a negation, a quotation inside other text and a split across two
-fields of one record. The adversarial regression tests apply them to invented texts; the calibration applies
+fields of one record. The regression tests apply them to invented texts; the calibration applies
 them to the benchmark's texts in a scratch copy of a corpus outside this repository.
 
 They are not the benchmark's paraphrase canaries (Aidal-Benchmark's aidalbench/paraphrase.py, which this side
