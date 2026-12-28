@@ -431,7 +431,7 @@ def workflow_problems(name, text):
     problems = []
     if re.search(r"\b(?:pull_request_target|workflow_run)\b", body):
         problems.append(f"{name}: a pull_request_target or workflow_run trigger runs with the base repository's secrets")
-    if re.search(r"\$\{\{[^}]*\bsecrets\b|\bsecrets:\s*inherit\b", body):
+    if re.search(r"\$\{\{(?:'[^']*'|[^'}]|\}(?!\}))*?\bsecrets\b|\bsecrets:\s*inherit\b", body):  # to the }} that ends it
         problems.append(f"{name}: uses a secret")
     if not re.search(r"^permissions:", structure, re.M):
         problems.append(f"{name}: no top-level permissions, so the token gets the repository's default")
@@ -641,6 +641,17 @@ class WorkflowTests(unittest.TestCase):
         text = ("on: pull_request\npermissions: {contents: read}\njobs:\n  a:\n    uses: ./.github/workflows/r.yml\n"
                 "    secrets: inherit\n")
         self.assertEqual(workflow_problems("planted", text), ["planted: uses a secret"])
+
+    def test_a_secret_anywhere_inside_an_expression_is_found(self):
+        # Break test of 1da422d, H3: a } between ${{ and secrets hid the secret.
+        checkout = "      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n"
+        for expression in ("format('{0}', secrets.HF_TOKEN)", "join(fromJSON('[\"{}\"]'), secrets.HF_TOKEN)",
+                           "format('}}', secrets.HF_TOKEN)", "format('{0}',\n            secrets.HF_TOKEN)"):
+            with self.subTest(expression):
+                steps = checkout + f"      - run: |\n          echo ${{{{ {expression} }}}}\n"
+                self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), ["planted: uses a secret"])
+        steps = checkout + "      - run: echo ${{ github.sha }} has no secrets\n"
+        self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), [])
 
     @staticmethod
     def workflow(permissions="permissions:\n  contents: read\n", steps=None, job=""):
