@@ -26,7 +26,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-IGNORED = {".git", "build", "build-v1", "build-v2", "node_modules", "__pycache__"}  # the .gitignore folders
+IGNORED = {".git", "build", "build-v1", "build-v2", "cache", "node_modules", "__pycache__"}  # the .gitignore folders
 
 
 def tracked_files(root=ROOT):
@@ -466,6 +466,13 @@ class CheckpointLoadingTests(unittest.TestCase):
         scanned = {name: src for name, src, _ in python_sources(files)}
         self.assertTrue(all("torch.load" in scanned.get(n, "") for n in ("model/generate.py", "model/train.py")),
                         "the scan read no loader")
+
+    def test_the_fallback_skips_every_folder_a_gitignore_names(self):
+        # Break test of 1da422d, H25: knowledge/.gitignore's cache/ was not in IGNORED.
+        folders = {line.strip().strip("/") for f in tracked_files() if f.name == ".gitignore"
+                   for line in f.read_text(encoding="utf-8").splitlines() if line.strip().endswith("/")}
+        self.assertTrue(folders)
+        self.assertLessEqual(folders, IGNORED)
 
     def test_the_check_finds_each_unsafe_form(self):
         bad = {"import torch\ntorch.load(p)": 1, "import torch as t\nt.load(p, weights_only=False)": 1,
