@@ -1624,6 +1624,22 @@ class SamplerTests(unittest.TestCase):
                      source_refs=["x"], text=common + " " + " ".join(f"d{i}w{j}" for j in range(60))) for i in range(5)]
         self.assertEqual(len(b._holdout_units(rows)), 5)
 
+    def test_numbered_copies_with_little_text_in_common_are_one_unit(self):
+        # break test of 4fe9b44, H8: every #k family above is also a near-copy, so the tests passed with the id
+        # rule removed; Taskmaster-1's edited copies of one id need not share half of their runs
+        rows = [dict(id=f"taskmaster1:woz:dlg-x#{k}", source="taskmaster1-v9", group=f"taskmaster1:woz:dlg-x#{k}", repeat=1,
+                     source_refs=["x"], text=" ".join(f"k{k}w{j}" for j in range(40))) for k in range(1, 7)]
+        self.assertEqual([len(u) for u in b._holdout_units(rows)], [6])
+
+    def test_a_dialogue_contained_in_a_longer_one_is_one_unit_with_it(self):
+        # break test of 4fe9b44, H8: the threshold is half of the SHORTER one's runs; family members of one length
+        # passed with it taken over the longer one
+        short = " ".join(f"s{j}w" for j in range(20))
+        rows = [dict(id=f"taskmaster1:self:d{i}", source="taskmaster1-v9", group=f"taskmaster1:self:d{i}", repeat=1,
+                     source_refs=["x"], text=text) for i, text in enumerate((short, short + " " + " ".join(
+                         f"l{j}w" for j in range(60))))]
+        self.assertEqual([len(u) for u in b._holdout_units(rows)], [2])
+
     def test_a_mix_the_data_cannot_fill_is_refused(self):
         with self.assertRaises(SystemExit):
             self.sample(mixes=((0.5, 0.5),), budget=4000)  # needs 2,000 dialogue tokens; 1,600 are left
