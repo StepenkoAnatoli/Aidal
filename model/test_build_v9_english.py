@@ -1441,6 +1441,27 @@ class PrivacyFilterTests(unittest.TestCase):
         self.assertEqual(dropped, [("nbsp", ["phone"]), ("double", ["address"])])
         self.assertEqual(b._line_view("a\u00a0 b\t\tc\nd  e"), "a b c\nd e")  # its line breaks kept (d7ba0a9)
 
+    def test_a_short_number_in_reply_to_a_turn_asking_for_a_phone_is_a_phone(self):
+        # break test of 4fe9b44, H3: a 7- or 8-digit number needed its cue in its own turn, so the answer to
+        # "What phone number should I put it under?" was kept; an order number or a date in reply stays
+        turn = lambda a, u: [{"speaker": "ASSISTANT", "text": a}, {"speaker": "USER", "text": u},
+                             {"speaker": "ASSISTANT", "text": "Done."}]
+        dropped = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "self-dialogs.json"
+            path.write_text(json.dumps([
+                {"conversation_id": "asked", "utterances": turn("What phone number should I put the booking under?",
+                                                                "It's 555-1234.")},
+                {"conversation_id": "bare", "utterances": turn("What's the best number to reach you?", "5551234")},
+                {"conversation_id": "count", "utterances": turn("How many people?", "It's 555-1234.")},
+                {"conversation_id": "order", "utterances": turn("What's your order number?", "It's 7741234.")},
+                {"conversation_id": "date", "utterances": turn("And your phone number?", "Oh, on 2023-11-05.")}]))
+            kept = list(b.taskmaster_dialogues(path, dropped=dropped))
+        self.assertEqual([k[0] for k in kept], ["count", "order", "date"])
+        self.assertEqual(dropped, [("asked", ["phone"]), ("bare", ["phone"])])
+        self.assertEqual(b.private_data("It's 555-1234."), [])
+        self.assertEqual(b.private_data("It's 555-1234.", phone_asked=True), ["phone"])
+
 
 class SourceSelectionTests(unittest.TestCase):
     def setUp(self):
