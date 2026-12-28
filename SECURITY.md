@@ -198,8 +198,12 @@ Wrong customer, an action nobody asked for, extra or missing fields.
   passes no secrets and gives a read-only token ("Events that trigger workflows", docs.github.com). The
   workflow sets `permissions: contents: read`, checks out with `persist-credentials: false` and uses no
   secret. `model/test_security.py`, `WorkflowTests`, fails if a workflow adds a `pull_request_target` or
-  `workflow_run` trigger, a secret, a permission other than `read`, `none` or `read-all` (quoted or not, in a
-  flow or block mapping, top-level or a job's), a `uses` value that is not a one-line action reference, or a
+  `workflow_run` trigger, a secret (`secrets` in any case: secret names "Are case insensitive when
+  referenced", E-20, and whether the context name is too is not established; or `github.token`, "functionally
+  equivalent to the `GITHUB_TOKEN` secret", E-03; E-nn are the evidence rows in
+  `docs/research/2026-12-28-1da422d-break-test-external-facts/`, read 28 December 2026), a permission other
+  than `read`, `none` or `read-all` (quoted or not, in a flow or block mapping, top-level or a job's),
+  a `uses` value that is not a one-line action reference, or a
   checkout step whose own `with` does not set `persist-credentials: false`. It reads the YAML line by line,
   with no parser (CI installs none): a `#` inside quotes or a block scalar does not start a comment, and a line
   inside a multi-line quoted string or a block scalar is not read as a key. Some shapes it cannot read fail the

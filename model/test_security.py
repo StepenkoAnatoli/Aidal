@@ -586,7 +586,10 @@ def workflow_problems(name, text, action=False):
     problems = []
     if re.search(r"\b(?:pull_request_target|workflow_run)\b", body):
         problems.append(f"{name}: a pull_request_target or workflow_run trigger runs with the base repository's secrets")
-    if re.search(r"\$\{\{(?:'[^']*'|[^'}]|\}(?!\}))*?\bsecrets\b|\bsecrets:\s*inherit\b", body):  # to the }} that ends it
+    # A secret, to the }} that ends its expression: secrets in any case (secret names are case-insensitive, E-20), or
+    # github.token, the GITHUB_TOKEN secret under another name (E-03).
+    if re.search(r"\$\{\{(?:'[^']*'|[^'}]|\}(?!\}))*?\b(?:secrets\b|github\s*(?:\.\s*token\b|\[\s*'token'\s*\]))"
+                 r"|\bsecrets:\s*inherit\b", body, re.I):
         problems.append(f"{name}: uses a secret")
     if not action and not re.search(r"^permissions:", structure, re.M):
         problems.append(f"{name}: no top-level permissions, so the token gets the repository's default")
@@ -997,6 +1000,18 @@ class WorkflowTests(unittest.TestCase):
                 steps = checkout + f"      - run: |\n          echo ${{{{ {expression} }}}}\n"
                 self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), ["planted: uses a secret"])
         steps = checkout + "      - run: echo ${{ github.sha }} has no secrets\n"
+        self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), [])
+
+    def test_the_workflow_token_and_a_secret_in_any_case_are_secrets(self):
+        # Break test of 1da422d, H8: github.token is "functionally equivalent to the GITHUB_TOKEN secret" (GitHub's
+        # contexts reference, E-03) and secret names "Are case insensitive when referenced" (its secrets reference,
+        # E-20). Whether the secrets context name is case-insensitive too is not established, so any case counts.
+        checkout = "      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n"
+        for expression in ("github.token", "github['token']", "GitHub.Token", "Secrets.HF_TOKEN", "SECRETS['HF_TOKEN']"):
+            with self.subTest(expression):
+                steps = checkout + f"      - run: gh pr view\n        env:\n          GH_TOKEN: ${{{{ {expression} }}}}\n"
+                self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), ["planted: uses a secret"])
+        steps = checkout + "      - run: echo ${{ github.repository }} needs no token\n"
         self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), [])
 
     @staticmethod
