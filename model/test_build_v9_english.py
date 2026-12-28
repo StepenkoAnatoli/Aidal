@@ -1496,6 +1496,16 @@ class PrivacyFilterTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(b.private_data(text), [])
 
+    def test_a_seven_digit_phone_written_with_one_dot_after_a_cue_or_an_ask_is_a_phone(self):
+        # break test of 9c9c127, H9: 555.1234 was skipped as a decimal before any cue was read
+        for text, asked in (("Call me at 555.0142, Zub.", False), ("My cell is 555.0142.", False),
+                            ("555.0142 is my cell, Zub.", False), ("Zub, 555.0142.", True)):
+            with self.subTest(text=text):
+                self.assertEqual(b.private_data(text, phone_asked=asked), ["phone"])
+        for text in ("The blorvat weighs 555.0142 zibs.", "Zub, pi is 3.1415926 or so.", "Call me at 55.50142, Zub."):
+            with self.subTest(text=text):  # a decimal with no cue; 8 digits; not the 3.4 form
+                self.assertEqual(b.private_data(text), [])
+
     def test_a_customer_address_given_in_other_common_ways_is_found(self):
         # break test of 4fe9b44, H1: the curly apostrophe, "we live", "staying at", a Circle or a Terrace, a house
         # number with a letter, the agent giving the address back, and a bare address in answer to "where are you?"

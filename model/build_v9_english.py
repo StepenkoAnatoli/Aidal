@@ -167,6 +167,8 @@ NAMED_PHONE = re.compile(r"\b(?:call|(?:tele|cell|smart)?phone|landline|tel|ring
 # a decimal, a year range, a date (2023-11-05, or 20231105 with no separator), a number grouped in thousands
 NOT_PHONE = re.compile(rf"\d+\.\d+|(?:1[5-9]|20)\d\d\s*[{DASHES}]\s*(?:1[5-9]|20)\d\d|\d{{4}}-\d{{2}}-\d{{2}}|"
                        r"(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])|\d{1,3}(?: \d{3})+")
+# three digits, a dot and four: a phone after a cue or in reply to an ask, else a decimal (break test of 9c9c127, H9)
+DOTTED = re.compile(r"\d{3}\.\d{4}")
 
 
 # the turn before asks for a phone number: "What phone number should I put it under?", "What's the best number to
@@ -181,9 +183,10 @@ def _short_phone(text, m, asked=False):
     """A 7- or 8-digit run counts as a phone number only after a word such as "call" or "mobile", or before one
     within 25 characters on its line ("555-1234 is my cell"), or with a leading + or (, or in reply to a turn that
     asks for a phone (`asked`); with no separator, only after a word that names a phone (NAMED_PHONE) or in such a
-    reply; and never when it is a year range, a date, a decimal or a number grouped in thousands."""
+    reply; and never when it is a year range, a date, a decimal (but 555.1234, DOTTED, with such a word or reply) or
+    a number grouped in thousands."""
     hit, before = m.group(), text[max(0, m.start() - 40):m.start()]
-    if NOT_PHONE.fullmatch(hit.strip("()")):
+    if NOT_PHONE.fullmatch(hit.strip("()")) and not DOTTED.fullmatch(hit):
         return False
     if asked:
         return True
@@ -204,7 +207,8 @@ def private_data(text, phone_asked=False):
             if kind == "ip" and ":" not in hit.replace("::", "") and not any(c.isdigit() for c in hit):
                 continue  # a::b is a name, not an address; with a single colon too it is one (Codex's review of ff27851)
             if kind == "phone":
-                if digits < 7 or re.fullmatch(r"\(?\d+\.\d+\)?", hit) or (digits < 9 and not _short_phone(rest, m, phone_asked)):
+                if (digits < 7 or (re.fullmatch(r"\(?\d+\.\d+\)?", hit) and not DOTTED.fullmatch(hit))
+                        or (digits < 9 and not _short_phone(rest, m, phone_asked))):
                     continue  # a date, a score, a decimal, or a short number with nothing to say it is a phone
                 found.add("id" if digits >= 13 else "phone")  # 13 digits and more: a card or account number
             else:
