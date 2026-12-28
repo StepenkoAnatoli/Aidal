@@ -119,6 +119,21 @@ class ReproduceTests(unittest.TestCase):
         self.assertEqual((got["seed"], want["seed"]), (10, 9))
         self.assertEqual({k for k in want if got[k] != want[k]}, {"seed"})
 
+    def test_the_pipeline_leaves_out_the_records_excluded_json_names(self):
+        # break test of 9c9c127, H14: the committed excluded.json names no synthetic record, so a reproduce() that
+        # built without it passed every test here; a test-local excluded.json names one, left out of both builds
+        from unittest.mock import patch
+        evidence, target = self.t.tmp / "evidence", "taskmaster1:self-dialogs:dlg-0"
+        evidence.mkdir()
+        (evidence / "excluded.json").write_text(json.dumps({"matches": [{"id": target}]}), encoding="utf-8")
+        with patch.object(v, "EVIDENCE", evidence):
+            made = v.reproduce(self.t.raw, self.t.tmp / "w1")
+        for name, folder in (("counts.json", "full"), ("counts-approved.json", "approved")):
+            counts = json.loads((made / name).read_text(encoding="utf-8"))
+            self.assertEqual(counts["excluded_benchmark_overlap"], [target], name)
+            corpus = (self.t.tmp / "w1" / folder / "corpus.records.jsonl").read_text(encoding="utf-8")
+            self.assertNotIn(f'"{target}"', corpus, folder)
+
     def test_a_changed_raw_file_is_a_difference(self):
         first = v.reproduce(self.t.raw, self.t.tmp / "w1")
         tm = self.t.raw / "taskmaster1/TM-1-2019/self-dialogs.json"
