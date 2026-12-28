@@ -189,7 +189,9 @@ def unsafe_loading(name, source, where=None):
 
 
 SHELL_LOAD = re.compile(r"\btorch\s*\.\s*(?:serialization\s*\.\s*)?load\s*\(")
-HEREDOC = re.compile(r"(?<!<)<<(-?)(?!<)[ \t]*(['\"]?)(\w+)\2[^\n]*\n(.*?)^[ \t]*\3[ \t]*$", re.M | re.S)
+# A heredoc's operator and word, as bash reads them: the word runs to a blank or a metacharacter, and parts of it
+# may be quoted. Its body is found by the code that uses this, as bash finds it.
+HEREDOC = re.compile(r"(?<!<)<<(-?)(?!<)[ \t]*((?:[^\s<>|&;()'\"\\]|\\.|'[^'\n]*'|\"[^\"\n]*\")+)[^\n]*\n")
 SHELL_PICKLE = re.compile(r"\b(?:from\s+|import\s+(?:[\w.]+(?:\s+as\s+\w+)?\s*,\s*)*)(%s)\b"
                           % "|".join(sorted(PICKLE_FAMILY)))
 
@@ -215,25 +217,45 @@ def call_passes_weights_only(text):
     return None
 
 
+def bash_body(body):
+    """An unquoted heredoc body as bash hands it on: a backslash before \\, $ or ` goes, and a backslash-newline
+    joins two lines. A joined line keeps the number of its first line: the newlines it lost come after it."""
+    marked = re.sub(r"\\([\\$`\n])", lambda c: "\0" if c.group(1) == "\n" else c.group(1), body)
+    return "\n".join(line.replace("\0", "") + "\n" * line.count("\0") for line in marked.split("\n"))
+
+
 def unsafe_loading_in_shell(name, text):
-    """Python inside shell text. A heredoc whose body parses as Python is checked as Python. All of the text is
-    also searched by name for calls of torch.load and torch.serialization.load, each call read by
-    call_passes_weights_only, and for imports of a pickle-family module. A problem both readings find on one
-    line counts once."""
-    parsed = []
-    for m in HEREDOC.finditer(text):
-        body = re.sub(r"(?m)^\t+", "", m.group(4)) if m.group(1) else m.group(4)
-        first = text.count("\n", 0, m.start(4))
+    """Python inside shell text. Each heredoc is read as bash reads it: its delimiter is its word without quotes,
+    its body ends at a line that is exactly the delimiter (after leading tabs, for <<-) or at the end, and an
+    unquoted body is read as bash_body says. Every << is tried, so one that is not a heredoc hides none. A body
+    that parses as Python is checked as Python, and one that does not, on a line that names python, is a problem.
+    All of the text, and each body bash changes, is also searched by name for calls of torch.load and
+    torch.serialization.load, each call read by call_passes_weights_only, and for imports of a pickle-family
+    module. A problem two readings find on one line counts once."""
+    parsed, texts = Counter(), [(0, text)]
+    for m in filter(None, (HEREDOC.match(text, at.start()) for at in re.finditer("<<", text))):
+        delimiter = "".join("".join(part) for part in re.findall(r"\\(.)|'([^']*)'|\"([^\"]*)\"|(.)", m.group(2)))
+        lines = [line.lstrip("\t") if m.group(1) else line for line in text[m.end():].split("\n")]
+        body = "\n".join(lines[:lines.index(delimiter) if delimiter in lines else len(lines)]) + "\n"
+        first = text.count("\n", 0, m.end())
+        if not re.search(r"['\"\\]", m.group(2)) and bash_body(body) != body:
+            body = bash_body(body)
+            texts.append((first, body))
         try:
-            parsed += unsafe_loading(name, body, lambda n, first=first: f"{name}:{n + first}")
+            parsed |= Counter(unsafe_loading(name, body, lambda n, first=first: f"{name}:{n + first}"))
         except SyntaxError:
-            pass
-    named = [f"{name}:{text.count(chr(10), 0, m.start()) + 1}: "
-             + ("torch.load without weights_only=True" if ok is False else "a torch.load call this check cannot read")
-             for m in SHELL_LOAD.finditer(text) for ok in [call_passes_weights_only(text[m.start():])] if not ok]
-    named += [f"{name}:{text.count(chr(10), 0, m.start()) + 1}: imports {m.group(1)}, "
-              "which can run code from the file it loads" for m in SHELL_PICKLE.finditer(text)]
-    return list((Counter(parsed) | Counter(named)).elements())
+            if re.search(r"\bpython", text[text.rfind("\n", 0, m.start()) + 1:m.end()]):
+                parsed[f"{name}:{first}: a Python heredoc this check cannot read"] = 1
+    named = Counter()
+    for first, part in texts:
+        named |= Counter([f"{name}:{first + part.count(chr(10), 0, m.start()) + 1}: "
+                          + ("torch.load without weights_only=True" if ok is False
+                             else "a torch.load call this check cannot read")
+                          for m in SHELL_LOAD.finditer(part) for ok in [call_passes_weights_only(part[m.start():])]
+                          if not ok]
+                         + [f"{name}:{first + part.count(chr(10), 0, m.start()) + 1}: imports {m.group(1)}, "
+                            "which can run code from the file it loads" for m in SHELL_PICKLE.finditer(part)])
+    return list((parsed | named).elements())
 
 
 def loading_problems(files, root=ROOT):
@@ -685,6 +707,25 @@ class CheckpointLoadingTests(unittest.TestCase):
             notebook = write_notebook(Path(tmp) / "n.ipynb", "x = 1", f"get_ipython().system(\"python -c '{code}'\")")
             self.assertEqual(loading_problems([notebook], Path(tmp)),
                              ["n.ipynb cell 1:1: torch.load without weights_only=True"])
+
+    def test_a_heredoc_is_read_as_bash_reads_it(self):
+        # Break test of 1da422d, H15: bash 5.2.21 hands python t.load(p) from each of these (seen with cat), and none
+        # gave a problem: another delimiter, a quoted part, a terminator line that is not exactly the delimiter, a
+        # \-newline that bash joins, and a << that is not a heredoc before the real one.
+        load = planted("import torch as t\nt.lo", "ad(p)\n")
+        cases = {"python - <<'PY-END'\n" + load + "PY-END\n": 3, "python - <<\\PY\n" + load + "PY\n": 3,
+                 "python - <<P'Y'\n" + load + "PY\n": 3, "python - << 'P Y'\n" + load + "P Y\n": 3,
+                 "python - <<'PY'\nimport torch as t\ns = '''\n  PY\n'''\n" + planted("t.lo", "ad(p)\n") + "PY\n": 6,
+                 "python - <<'PY'\nimport torch as t\nPY \n" + planted("t.lo", "ad(p)\n") + "PY\n": 4,
+                 "python - <<PY\nimport torch\n" + planted("torch.lo\\\n", "ad(p)\n") + "PY\n": 3,
+                 "bash <<SH\n" + planted("python3 -c 'import torch; torch.lo\\\n", "ad(p)'\n") + "SH\n": 2,
+                 "echo $((1<<PY))\npython - <<'PY'\n" + load + "PY\n": 4}
+        for text, row in cases.items():
+            with self.subTest(text):
+                self.assertEqual(unsafe_loading_in_shell("x.sh", text),
+                                 [f"x.sh:{row}: torch.load without weights_only=True"])
+        self.assertEqual(unsafe_loading_in_shell("x.sh", planted("python3 - <", "<PY\nimport torch\n$X(p)\nPY\n")),
+                         ["x.sh:1: a Python heredoc this check cannot read"])
 
     def test_a_comment_or_a_string_in_shell_text_is_not_an_argument(self):
         # Codex's review of b7a3577: a commented-out weights_only=True line passed for the call around it.
