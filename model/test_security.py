@@ -328,9 +328,9 @@ def unquote(value):
 
 def flow_values(text, key=None):
     """The values of the one-line flow mapping that text starts with ({a: b, c: d}), or of its key entries;
-    None if the mapping does not close on the line."""
+    None if the mapping does not close on the line, or holds a quote (which can hold a , or a })."""
     close = text.find("}")
-    if not text.startswith("{") or close < 0:
+    if not text.startswith("{") or close < 0 or any(q in text[:close] for q in "'\""):
         return None
     items = [item.partition(":") for item in text[1:close].split(",") if item.strip()]
     return [unquote(v.strip()) for k, _, v in items if key is None or unquote(k.strip()) == key]
@@ -363,8 +363,9 @@ def permission_values(body):
 def checkout_credentials(body, at):
     """Every persist-credentials value set in the with of the checkout step whose uses key starts at offset at,
     and "" for a with that sets none. None if the step's shape cannot be read.
-    A flow step is the {...} around the key on its line; a block step runs from its - line down to the next line
-    indented less than its keys, and only its own with key (at the step's key column) is read."""
+    A flow step is the {...} around the key on its line, and is not read if it holds a quote; a block step runs
+    from its - line down to the next line indented less than its keys, and only its own with key (at the step's key
+    column) is read."""
     lines = body.split("\n")
     row = body.count("\n", 0, at)
     column = at - body.rfind("\n", 0, at) - 1
@@ -382,7 +383,7 @@ def checkout_credentials(body, at):
             if depth == 0:
                 step = line[start:j + 1]
                 break
-        if step is None:
+        if step is None or any(q in step for q in "'\""):  # a quote can hold a with, a , or a }
             return None
         found = []
         for w in re.finditer(r"""(?<=[{,\s])(["']?)with\1\s*:\s*""", step):
@@ -731,6 +732,16 @@ class WorkflowTests(unittest.TestCase):
             with self.subTest(steps):
                 self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), [])
 
+
+    def test_a_quoted_comma_or_brace_in_a_flow_mapping_is_not_read_as_structure(self):
+        # Break test of 1da422d, H2: with: {path: 'src, persist-credentials: false, x'} passed for persist-credentials:
+        # false. PyYAML and Ruby's Psych read each step below as a checkout whose with does not set it.
+        for steps in ("      - uses: actions/checkout@v4\n        with: {path: 'src, persist-credentials: false, x'}\n",
+                      "      - {uses: actions/checkout@v4, with: {path: 'src, persist-credentials: false, x'}}\n",
+                      "      - {uses: actions/checkout@v4, name: 'x, with: {persist-credentials: false}'}\n"):
+            with self.subTest(steps):
+                self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)),
+                                 ["planted: a checkout step without persist-credentials: false keeps the token on disk"])
 
     def test_a_uses_value_the_check_cannot_read_is_a_problem(self):
         # Codex's review of b7a3577: uses: >- with actions/checkout@v4 on the next line was not seen as a checkout.
