@@ -226,12 +226,15 @@ YOUR_PLACE = re.compile(r"\b(?:pick (?:you|u) up (?:at|from)|your (?:home|house|
                         r"(?:deliver(?:ed|y)?|send|ship) (?:it )?to (?:you|your)|you['\u2019]?re at|you are at|you live)\b",
                         re.I)
 # the turn before asks where the customer is or wants something delivered: not "where are you going", "headed" or
-# the like, which asks for a destination, often a business
+# the like, which asks for a destination, often a business. Since the break test of 9c9c127 (H1) also "where ...
+# delivered/sent/shipping" and "what address ... send" within 30 characters, and "the delivery/home address"; not
+# "delivers" (a business that delivers), "the address" alone or "the pickup location", which can be the shop's
 PLACE_ASKED = re.compile(r"\b(?:pick (?:you|u) up|where (?:are|r) (?:you|u)(?=\s*(?:[?.!]|$|now\b|right now|currently|located|at\b|"
                          r"staying|living|calling from|being picked|leaving|departing|coming from|starting))|"
                          r"your (?:home |delivery |pickup |pick-up )?"
-                         r"(?:address|location)|where (?:do|should|would) (?:you like (?:it|them) )?(?:we |i |they )?"
-                         r"(?:deliver|send|ship)|where do you live)\b", re.I)
+                         r"(?:address|location)|the (?:home|delivery) (?:address|location)|"
+                         r"(?:where|what address)\b[^?.!\n]{0,30}?\b(?:deliver(?:ed|ing)?|send(?:ing)?|sent|ship(?:ped|ping)?)|"
+                         r"where do you live)\b", re.I)
 
 
 def customer_address(text, agent=False, asked=False):

@@ -1504,6 +1504,27 @@ class PrivacyFilterTests(unittest.TestCase):
         self.assertEqual([k[0] for k in kept], ["headed", "theatre"])  # a destination, a business
         self.assertEqual(dropped, [("pickup", ["address"]), ("where", ["address"]), ("echo", ["address"])])
 
+    def test_a_bare_address_answering_where_something_is_to_be_delivered_is_found(self):
+        # break test of 9c9c127, H1: the delivery ask needed "deliver" to end the word and "your" before "address",
+        # so "Where would you like it delivered?" or "What's the delivery address?" was not read as an ask
+        asks = ["Where would you like the blorvat delivered?", "Blorvat, what's the delivery address?",
+                "What address should we send the blorvat to?", "Where do you want the blorvat delivered?",
+                "Where should the blorvat be delivered?", "And the home address for the blorvat?",
+                "Where are we shipping the blorvat?"]
+        others = {"shop": "Where's the blorvat shop that delivers?",  # a business that delivers, not where to
+                  "store": "Which blorvat store is the pickup location?",  # a pickup order: the shop's place
+                  "of": "What's the address of the blorvat theatre?"}
+        turn = lambda a: [{"speaker": "ASSISTANT", "text": a}, {"speaker": "USER", "text": "77 Zibber Lane, please."},
+                          {"speaker": "ASSISTANT", "text": "Grand, the blorvat is on its way."}]
+        dropped = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "self-dialogs.json"
+            path.write_text(json.dumps([{"conversation_id": f"ask{i}", "utterances": turn(a)} for i, a in enumerate(asks)]
+                                       + [{"conversation_id": k, "utterances": turn(a)} for k, a in others.items()]))
+            kept = list(b.taskmaster_dialogues(path, dropped=dropped))
+        self.assertEqual([k[0] for k in kept], list(others))
+        self.assertEqual(dropped, [(f"ask{i}", ["address"]) for i in range(len(asks))])
+
 
 class SourceSelectionTests(unittest.TestCase):
     def setUp(self):
