@@ -165,7 +165,8 @@ def bench_checks(folder, corpus, fingerprints=None):
 # Transformers.js 4.3.2 (src/utils/hub.js, loadResourceFile), it looks in its file cache (env.cacheDir, by default
 # <package>/.cache, where a download such as general/bakeoff.cjs's is kept) before the local folder, unless
 # env.useFSCache is false; with STUB_CACHE=ignores-flag, whatever useFSCache says. Its vectors (2 dimensions) say
-# which config.json it read: [1, 0] the models folder's, [0, 1] the cache's; with STUB_FILL=x, every number is x.
+# which config.json it read: [1, 0] the models folder's, [0, 1] the cache's; with STUB_FILL=x, every number is x;
+# with STUB_BATCH=1, each vector is [1, the number of texts in its batch].
 STUB_TRANSFORMERS = r"""
 import fs from 'node:fs';
 import path from 'node:path';
@@ -180,6 +181,9 @@ export async function pipeline(task, model, options) {
   const from = look && env.cacheDir && fs.existsSync(cached) ? cached : path.join(env.localModelPath, model, 'config.json');
   const which = fs.readFileSync(from, 'utf8').trim() === 'cached' ? [0, 1] : [1, 0];
   const fill = process.env.STUB_FILL;
+  if (process.env.STUB_BATCH) {  // like int8's one quantization scale per batch: a vector that depends on its batch
+    return async (texts) => ({ dims: [texts.length, 2], data: Float32Array.from(texts.flatMap(() => [1, texts.length])) });
+  }
   return async (texts) => ({ dims: [texts.length, 2], data: Float32Array.from(texts.flatMap(
     (t) => fill !== undefined && t !== 'query: probe' ? [Number(fill), Number(fill)] : which)) });
 }
@@ -338,6 +342,22 @@ class ModelFiles(unittest.TestCase):
     def test_the_models_folder_is_read_when_the_cache_is_empty(self):
         cjs, models = stub_embedder(self.tmp, cached=False)  # the control
         self.assertEqual(stub_vectors(cjs, models, ["one text"]), [[1.0, 0.0]])
+
+
+class BatchContext(unittest.TestCase):
+    """benchmark_embed.cjs embeds each window alone, so its vector does not depend on the windows batched with it
+    (break test of a714e75, H5: the int8 model quantizes a batch's activations with one scale, padding included; on
+    made-up windows, the real model scored a window up to 0.0200 apart in different batches)."""
+
+    def test_a_window_gets_the_same_vector_alone_and_in_a_batch(self):
+        if not shutil.which("node"):
+            self.skipTest("no Node.js")
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        cjs, models = stub_embedder(tmp, cached=False)
+        alone = stub_vectors(cjs, models, ["one text"], STUB_BATCH="1")
+        batch = stub_vectors(cjs, models, ["one text", "another text", "a third text"], STUB_BATCH="1")
+        self.assertEqual(batch, alone * 3)
 
 
 class Windows(unittest.TestCase):

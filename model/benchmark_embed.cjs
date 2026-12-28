@@ -10,9 +10,10 @@
 // The model is read from DIR/ID only (no download, and not from Transformers.js's file cache, which it looks in
 // first): benchmark_semantic.py hashes those files, so the weights it records are the weights that ran. Protocol:
 // once the model is loaded, one JSON line out, {"runtime": {"transformers_js_version", "onnxruntime_node_version"}},
-// the versions it loaded; then one JSON line in per batch, {"texts": [...]}, one JSON line out: embed answers
-// {"vectors": [base64 of little-endian float32, ...]}, score answers {"scores": [...], "index": [...]}, each
-// window's best cosine against the embeddings file's vectors and that vector's index. No text is written anywhere.
+// the versions it loaded; then one JSON line in per batch, {"texts": [...]}, each text embedded alone, and one JSON
+// line out: embed answers {"vectors": [base64 of little-endian float32, ...]}, score answers {"scores": [...],
+// "index": [...]}, each window's best cosine against the embeddings file's vectors and that vector's index. No text
+// is written anywhere.
 'use strict';
 const crypto = require('crypto');
 const fs = require('fs');
@@ -74,10 +75,15 @@ async function extractor({ models, model, dtype, threads }) {
   for (const [k, v] of Object.entries(runtime)) {
     if (typeof v !== 'string' || !v) throw new Error(`the runtime does not say its ${k}`);
   }
+  // each text alone: the int8 model quantizes a batch's activations with one scale, padding included, so a window's
+  // vector, and its score, depended on the windows batched with it (break test of a714e75, H5)
   const embed = async (texts) => {
-    const t = await extract(texts.map((x) => PREFIX + x), { pooling: 'mean', normalize: true });
-    const [n, d] = t.dims;
-    return Array.from({ length: n }, (_, r) => Float32Array.from(t.data.subarray(r * d, (r + 1) * d)));
+    const out = [];
+    for (const x of texts) {
+      const t = await extract([PREFIX + x], { pooling: 'mean', normalize: true });
+      out.push(Float32Array.from(t.data.subarray(0, t.dims[1])));
+    }
+    return out;
   };
   return { embed, runtime };
 }
