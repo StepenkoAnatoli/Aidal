@@ -85,7 +85,10 @@ def calibrate(texts, fp, fp_path, corpus, clean_scores, scorer, emb, emb_sha256,
     if scorer is None:
         thresholds = ()
     scratch = Path(scratch)
-    bf.require_private(scratch / "copy.jsonl", "the scratch copy of the corpus", must_exist=False)
+    # --scratch outside every repository before anything is made in it: checked by the name of the run's own folder
+    # in it (a folder's link count is not one); each file is checked again where it is made (_create). It named
+    # scratch/copy.jsonl, which nothing writes (break test of a714e75, H8)
+    bf.require_private(scratch / "calibration-", "the scratch folder", must_exist=False)
     rng = random.Random(seed)
     clean_exact = bf.scan(corpus, fp)
     pool = hosts(corpus, clean_scores, clean_exact, min(thresholds) - MARGIN if thresholds else None)

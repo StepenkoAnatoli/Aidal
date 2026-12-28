@@ -637,7 +637,10 @@ class Calibration(unittest.TestCase):
 
     def test_no_output_is_written_through_a_link_in_the_scratch_folder(self):
         # Codex's review of 71ca7bf (P1): only copy.jsonl was checked; planted.jsonl and planted-scores.jsonl were
-        # opened as found, so a link left in the scratch folder wrote planted text where it led
+        # opened as found, so a link left in the scratch folder wrote planted text where it led. Break test of
+        # a714e75, H8: since f33bb9f the outputs go to a new folder of the run's own (mkdtemp), where no link was, so
+        # the test passed with _create opening as found; the links are now put in the folder the outputs go to, and
+        # the test checks that the run reached the write
         import benchmark_calibrate as cal
         tmp, args = self._inputs()
         checkout = tmp / "public"
@@ -646,14 +649,27 @@ class Calibration(unittest.TestCase):
         for p in (leak, other):
             p.write_text("", encoding="utf-8")
         scratch = tmp / "scratch"
-        scratch.mkdir()
-        os.symlink(leak, scratch / "planted.jsonl")
-        os.link(other, scratch / "planted-scores.jsonl")
-        try:
-            cal.calibrate(**args, scratch=scratch)
-        except (SystemExit, OSError):
-            pass  # refusing is as good as writing elsewhere
-        self.assertEqual((leak.stat().st_size, other.stat().st_size), (0, 0))  # bytes written through the links
+        real = cal._create
+        for name, link in (("copy.jsonl", os.symlink), ("planted.jsonl", os.symlink),
+                           ("planted-scores.jsonl", os.symlink), ("planted-scores.jsonl", os.link)):
+            with self.subTest(name=name, link=link.__name__):
+                work = scratch / "calibration-prepared"
+                work.mkdir(parents=True)
+                link(leak if link is os.symlink else other, work / name)
+                reached = []
+
+                def create(path, what):
+                    reached.append(Path(path).name)
+                    return real(path, what)
+
+                with patch.object(cal.tempfile, "mkdtemp", lambda **k: str(work)), patch.object(cal, "_create", create):
+                    try:
+                        cal.calibrate(**args, scratch=scratch)
+                    except (SystemExit, OSError):
+                        pass  # refusing is as good as writing elsewhere
+                self.assertIn(name, reached)  # the run came to that file
+                self.assertEqual((leak.stat().st_size, other.stat().st_size), (0, 0))  # bytes written through links
+                shutil.rmtree(work, ignore_errors=True)
 
     def test_the_command_gives_the_model_the_hash_of_the_embeddings_it_checked(self):
         # break test of a714e75, H3: the calibration's model read the embeddings file without the hash checked here
