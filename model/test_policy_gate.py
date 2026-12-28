@@ -787,6 +787,52 @@ class BenchmarkReviewQueueTests(unittest.TestCase):
                                      **{**checks, "review_out": out})
             self.assertFalse(out.exists())
 
+    def test_the_queue_is_made_private_and_not_written_through_a_link_made_during_the_scan(self):
+        # break test of a714e75, H6: the queue's path was checked before the scans and written with write_bytes
+        # (following links, mode 0666 & ~umask) after them, hours later on the real corpus
+        import stat
+        import benchmark_semantic as sem
+        checks = bench_checks(self.tmp, self.corpus, self.fp)
+        queue = checks["review_out"]
+        old = os.umask(0o022)
+        self.addCleanup(os.umask, old)
+        plan = policy_gate.run_plan("test", self.corpus, config=toy_config(), token_cap=10 ** 9, **checks)
+        self.assertEqual(stat.S_IMODE(queue.stat().st_mode) & 0o077, 0)  # the control run: private
+        self.assertEqual(policy_gate.sha256_file(queue), plan["benchmark_review"]["queue_sha256"])
+        queue.unlink()
+        checkout = self.tmp / "checkout"
+        (checkout / ".git").mkdir(parents=True)
+        leak = checkout / "leak.json"
+        leak.write_text("", encoding="utf-8")
+        real = sem.check_corpus
+
+        def link_during_scan(*a, **k):
+            got = real(*a, **k)
+            os.symlink(leak, queue)
+            return got
+
+        with patch.object(sem, "check_corpus", link_during_scan):
+            try:
+                policy_gate.run_plan("test", self.corpus, config=toy_config(), token_cap=10 ** 9, **checks)
+            except SystemExit:
+                pass  # refusing is as good as writing elsewhere
+        self.assertEqual(leak.stat().st_size, 0)  # nothing written through the link
+        self.assertEqual([p.name for p in self.tmp.iterdir() if p.name.startswith(".review-")], [])  # no file left
+
+    def test_a_queue_path_that_cannot_be_written_stops_before_the_scans(self):
+        # break test of a714e75, H11: a --review-out in a folder that does not exist was found after both scans,
+        # as a traceback (FileNotFoundError)
+        checks = bench_checks(self.tmp, self.corpus, self.fp)
+        (self.tmp / "a-folder").mkdir()
+        for name, out in (("a folder that does not exist", self.tmp / "missing" / "q.json"),
+                          ("a folder", self.tmp / "a-folder")):
+            made = StandInModel.made
+            with self.subTest(name), self.assertRaises(SystemExit) as e:
+                policy_gate.run_plan("test", self.corpus, config=toy_config(), token_cap=10 ** 9,
+                                     **{**checks, "review_out": out})
+            self.assertEqual(StandInModel.made, made)  # no scan ran
+            self.assertTrue(str(e.exception).startswith("Stop: "))
+
     def test_the_command_runs_the_semantic_scan_and_writes_the_queue(self):
         out = subprocess.run([*under_test_pin(HERE / "policy_gate.py"), "run-file", "--help"],
                              capture_output=True, text=True)

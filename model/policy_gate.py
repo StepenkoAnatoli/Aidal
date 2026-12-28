@@ -55,6 +55,7 @@ import hashlib
 import re
 import json
 import os
+import tempfile
 from pathlib import Path
 
 import benchmark_fingerprints as fingerprint_check
@@ -222,17 +223,38 @@ def review(corpus, benchmark_fingerprints, semantic_embeddings, semantic_models,
     hash and counts. Entries name records by line, ID hash, digest prefixes, scores and benchmark IDs: no text."""
     import benchmark_semantic as semantic  # here, not at the top: train.py's check needs only the pin
     # the queue names the records that hold benchmark text and digest prefixes of it: private, like the export
-    review_out = fingerprint_check.require_private(review_out, "the benchmark review queue", must_exist=False)
-    record, short = fingerprint_check.check(corpus, benchmark_fingerprints)
-    # the scan runs here, at the pin's threshold (Codex's review of 71ca7bf: a report read from disk could be
-    # written by hand, or relabelled with the pinned threshold)
-    sem_record, flagged = semantic.check_corpus(corpus, semantic_embeddings, semantic_models, record["corpus_sha256"],
-                                                record["bank_sha256"], threads=semantic_threads,
-                                                benchmark_commit=record["benchmark_commit"])
-    entries = sorted(short + flagged, key=lambda m: (m["line"], m["layer"]))
-    queue = {"format": REVIEW_FORMAT, "corpus_sha256": record["corpus_sha256"], "entries": entries}
-    data = (json.dumps(queue, indent=1, sort_keys=True) + "\n").encode("utf-8")
-    Path(review_out).write_bytes(data)
+    what = "the benchmark review queue"
+    review_out = fingerprint_check.require_private(review_out, what, must_exist=False)
+    # break test of a714e75, H6 and H11: its file is made now, before the scans (hours on the real corpus), new and
+    # private (mkstemp, mode 0600) beside its path, so a path that cannot be written stops here; after the scans it
+    # is checked again and moved into place (os.replace replaces a link made meanwhile, it writes through none)
+    if review_out.is_dir():
+        raise SystemExit(f"Stop: {what} would be written to {review_out}, which is a folder.")
+    try:
+        fd, pending = tempfile.mkstemp(prefix=".review-", dir=review_out.parent)
+    except OSError as e:
+        raise SystemExit(f"Stop: {what} cannot be written in {review_out.parent} ({e.strerror}).")
+    try:
+        record, short = fingerprint_check.check(corpus, benchmark_fingerprints)
+        # the scan runs here, at the pin's threshold (Codex's review of 71ca7bf: a report read from disk could be
+        # written by hand, or relabelled with the pinned threshold)
+        sem_record, flagged = semantic.check_corpus(corpus, semantic_embeddings, semantic_models,
+                                                    record["corpus_sha256"], record["bank_sha256"],
+                                                    threads=semantic_threads, benchmark_commit=record["benchmark_commit"])
+        entries = sorted(short + flagged, key=lambda m: (m["line"], m["layer"]))
+        queue = {"format": REVIEW_FORMAT, "corpus_sha256": record["corpus_sha256"], "entries": entries}
+        data = (json.dumps(queue, indent=1, sort_keys=True) + "\n").encode("utf-8")
+        with os.fdopen(fd, "wb") as f:
+            fd = None
+            f.write(data)
+        fingerprint_check.require_private(review_out, what, must_exist=False)
+        os.replace(pending, review_out)
+    except BaseException:
+        if fd is not None:
+            os.close(fd)
+        if os.path.exists(pending):
+            os.unlink(pending)
+        raise
     return record, {"format": REVIEW_FORMAT, "queue_sha256": hashlib.sha256(data).hexdigest(), "entries": len(entries),
                     "records": len({m["line"] for m in entries}), "short": len(short), "semantic": sem_record,
                     "corpus_sha256": record["corpus_sha256"]}
