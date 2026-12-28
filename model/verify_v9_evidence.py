@@ -2,8 +2,10 @@
 """Rebuild the committed v9 evidence from the pinned raw files and compare it with model/v9-english/.
 
 GPT's review of 7400692 found the committed evidence tied to the lock only by the hashes it records: no check
-showed it came from a build. This script makes every evidence file again, from the raw files `pin` fetched,
-and compares each with the committed one, field by field:
+showed it came from a build. This script makes the five build outputs below again, from the raw files `pin`
+fetched, and compares each with the committed one, field by field. It does not make the privacy checks
+(oasst2-privacy-review.json, taskmaster1-privacy-check.json), which a hand-run scan and review made, not a build
+(tests tie their IDs to counts.json), or excluded.json, which `build` reads. What it makes:
 
 - counts.json and overlap.json: `build` of every source (with excluded.json), check_v9_overlap.py and `tokens`;
 - counts-approved.json and overlap-approved.json: the same, for the sources the lock approves;

@@ -1064,6 +1064,18 @@ class EvidenceTests(unittest.TestCase):
             self.assertEqual(set(d), {"id", "filter", "verdict"})
         self.assertEqual(review["corpus"]["kept"], counts["records"]["oasst2-v9"])
 
+    def test_every_address_the_taskmaster_check_names_is_dropped_by_the_committed_builds(self):
+        # break test of 4fe9b44, H9: verify_v9_evidence.py makes the five build outputs again, not the privacy
+        # checks, and no test read taskmaster1-privacy-check.json; its "It drops the 111" is now tied to the counts
+        here = Path(b.__file__).resolve().parent / "v9-english"
+        check = json.loads((here / "taskmaster1-privacy-check.json").read_text(encoding="utf-8"))
+        ids = [a["id"] for a in check["customer_location_addresses"]]
+        self.assertTrue(ids)
+        for name in ("counts.json", "counts-approved.json"):
+            counts = json.loads((here / name).read_text(encoding="utf-8"))
+            dropped = {d["id"]: d["categories"] for d in counts["privacy_dropped"]}
+            self.assertEqual([i for i in ids if "address" not in dropped.get(i, ())], [], name)
+
     def test_each_committed_overlap_report_checked_the_corpus_its_counts_describe(self):
         # GPT's review of 7400692: tie the overlap evidence to a build
         here = Path(b.__file__).resolve().parent / "v9-english"
