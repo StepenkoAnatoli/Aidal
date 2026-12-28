@@ -59,6 +59,7 @@ class StandIn:
     embeddings file's vectors and its index."""
 
     def __init__(self, path):
+        self.path = path
         data = json.loads(Path(path).read_text(encoding="utf-8"))
         flat = array.array("f")
         flat.frombytes(base64.b64decode(data["vectors"]))
@@ -384,6 +385,28 @@ class Calibration(unittest.TestCase):
             pass  # refusing is as good as writing elsewhere
         self.assertEqual((leak.stat().st_size, other.stat().st_size), (0, 0))  # bytes written through the links
 
+    def test_only_the_folder_the_run_made_is_removed(self):
+        # Codex's review of 71ca7bf (P1): an existing --scratch folder was accepted and then removed whole, on an
+        # exception too
+        import benchmark_calibrate as cal
+        tmp, args = self._inputs()
+        scratch = tmp / "scratch"
+        scratch.mkdir()
+        (scratch / "keep.txt").write_text("not the run's", encoding="utf-8")
+
+        class Broken(StandIn):
+            def best(self, texts):
+                raise RuntimeError("the model stopped")
+
+        for name, scorer in (("a run", args["scorer"]), ("a run that fails", Broken(args["scorer"].path))):
+            with self.subTest(name):
+                try:
+                    cal.calibrate(**{**args, "scorer": scorer}, scratch=scratch)
+                except RuntimeError:
+                    pass
+                self.assertTrue(scratch.is_dir())
+                self.assertEqual([p.name for p in scratch.iterdir()], ["keep.txt"])  # the run's own folder is gone
+
     def test_the_counts_of_each_attack_and_layer_on_planted_controls(self):
         import benchmark_calibrate as cal
         from test_benchmark_fingerprints import SHORT_TEXT, fingerprint_file
@@ -411,7 +434,7 @@ class Calibration(unittest.TestCase):
                           desc["weights_sha256"], HERE / "calibration-scratch", thresholds=(0.5, 0.6, 0.7))
         got = cal.calibrate(texts, bf.load(fp_path), fp_path, corpus, clean_scores, StandIn(emb_path), desc,
                             emb_sha256, desc["weights_sha256"], tmp / "scratch", thresholds=(0.5, 0.6, 0.7))
-        self.assertFalse((tmp / "scratch").exists())  # the scratch copy is deleted
+        self.assertEqual(list((tmp / "scratch").iterdir()), [])  # the run's folder, with the scratch copy, is deleted
         self.assertFalse((HERE / "calibration-scratch").exists())
         self.assertEqual(got["groups"], {"item": 1, "long": 3, "short 4-7": 1, "short 3": 1})
         rows = got["controls"]

@@ -6,8 +6,8 @@ negated, quoted inside other text, split across two fields), each planted in a c
 of a corpus; negatives are the clean records. For each attack, group of texts (8 words or more: the ones the
 semantic layer embeds; 4 to 7 words; 3 words) and layer (the exact layers that refuse, the short-text review
 layer, the semantic layer at each threshold), it counts the positives found and the clean records flagged.
-It prints and writes counts only: no text, no benchmark ID. The scratch copy is written outside every
-repository and deleted at the end.
+It prints and writes counts only: no text, no benchmark ID. The scratch copy is written to a new folder of
+the run's own inside --scratch, outside every repository, and that folder alone is deleted at the end.
 
 The clean records' semantic scores come from a scan of the clean corpus made beforehand
 (benchmark_semantic.py scan --threshold LOW --scores-out SCORES); only the planted records are embedded here,
@@ -24,6 +24,7 @@ import hashlib
 import json
 import random
 import shutil
+import tempfile
 from pathlib import Path
 
 import benchmark_attacks as attacks
@@ -85,7 +86,6 @@ def calibrate(texts, fp, fp_path, corpus, clean_scores, scorer, emb, emb_sha256,
         thresholds = ()
     scratch = Path(scratch)
     bf.require_private(scratch / "copy.jsonl", "the scratch copy of the corpus", must_exist=False)
-    scratch.mkdir(parents=True, exist_ok=True)
     rng = random.Random(seed)
     clean_exact = bf.scan(corpus, fp)
     pool = hosts(corpus, clean_scores, clean_exact, min(thresholds) - MARGIN if thresholds else None)
@@ -95,7 +95,11 @@ def calibrate(texts, fp, fp_path, corpus, clean_scores, scorer, emb, emb_sha256,
         raise SystemExit(f"Stop: {len(controls)} controls and only {len(pool)} clean records to plant them in.")
     chosen = rng.sample(pool, len(controls))
     planted = dict(zip(chosen, controls))  # line -> (group, attack, text)
-    copy, subset = scratch / "copy.jsonl", scratch / "planted.jsonl"
+    # a folder of this run's own inside --scratch, removed at the end, and nothing else (Codex's review of 71ca7bf:
+    # an existing --scratch folder was removed whole)
+    scratch.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix="calibration-", dir=scratch))
+    copy, subset = work / "copy.jsonl", work / "planted.jsonl"
     subset_lines = []
     try:
         with open(corpus, encoding="utf-8") as f, _create(copy, "the scratch copy of the corpus") as c, \
@@ -110,13 +114,13 @@ def calibrate(texts, fp, fp_path, corpus, clean_scores, scorer, emb, emb_sha256,
         exact = bf.scan(copy, fp)
         planted_scores = {}
         if scorer is not None:
-            scores_path = scratch / "planted-scores.jsonl"
+            scores_path = work / "planted-scores.jsonl"
             _create(scores_path, "the planted records' scores").close()
             sem.scan(subset, emb, emb_sha256, scorer, min(thresholds), weights, scores_out=scores_path)
             planted_scores = {subset_lines[r["line"] - 1]: r["score"]
                               for r in map(json.loads, scores_path.read_text(encoding="utf-8").splitlines())}
     finally:
-        shutil.rmtree(scratch, ignore_errors=True)
+        shutil.rmtree(work, ignore_errors=True)
     refused = {m["line"] for m in exact["matches"]}
     queued = {m["line"] for m in exact["review"]}
     clean_lines = [n for n in (clean_scores or {}) if n not in planted]  # records with a window (8 words+)
