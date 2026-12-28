@@ -241,7 +241,16 @@ def scan(corpus, emb, emb_sha256, scorer, threshold, weights, scores_out=None):
     def flush():
         nonlocal windows
         texts = [t for _, _, ws in pending for _, t in ws]
-        got = iter(scorer.best(texts) if texts else [])
+        answers = scorer.best(texts) if texts else []
+        for score, index in answers:
+            # a cosine of unit vectors (to the 1e-3 load_embeddings allows) is from -1 to 1, to rounding, and names a
+            # benchmark vector: a failure of the model must stop the scan, not read as no match (break test of
+            # a714e75, H14)
+            if not (type(score) in (int, float) and math.isfinite(score) and abs(score) <= 1 + 2e-3
+                    and type(index) is int and 0 <= index < len(emb["ids"])):
+                raise SystemExit(f"Stop: the model scored a window {score!r} against benchmark vector {index!r}, which "
+                                 "a cosine of the embeddings file's vectors cannot be; the scan is not complete.")
+        got = iter(answers)
         windows += len(texts)
         for line, rid, ws in pending:
             scored = [(next(got), where) for where, _ in ws]

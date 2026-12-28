@@ -92,8 +92,11 @@ function best(v, { flat, dim, count }) {
     let s = 0;
     const o = j * dim;
     for (let k = 0; k < dim; k++) s += v[k] * flat[o + k];
+    // a vector of NaN scored -2 at -1, which the scan read as no match (break test of a714e75, H14)
+    if (!Number.isFinite(s)) throw new Error(`a window scored ${s}, not a number: the model's vector is not finite`);
     if (s > top) { top = s; at = j; }
   }
+  if (at < 0) throw new Error('a window was scored against no vector');
   return [top, at];
 }
 

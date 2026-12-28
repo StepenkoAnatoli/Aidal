@@ -157,7 +157,7 @@ def bench_checks(folder, corpus, fingerprints=None):
 # Transformers.js 4.3.2 (src/utils/hub.js, loadResourceFile), it looks in its file cache (env.cacheDir, by default
 # <package>/.cache, where a download such as general/bakeoff.cjs's is kept) before the local folder, unless
 # env.useFSCache is false; with STUB_CACHE=ignores-flag, whatever useFSCache says. Its vectors (2 dimensions) say
-# which config.json it read: [1, 0] the models folder's, [0, 1] the cache's.
+# which config.json it read: [1, 0] the models folder's, [0, 1] the cache's; with STUB_FILL=x, every number is x.
 STUB_TRANSFORMERS = r"""
 import fs from 'node:fs';
 import path from 'node:path';
@@ -170,7 +170,9 @@ export async function pipeline(task, model, options) {
   const look = process.env.STUB_CACHE === 'ignores-flag' || env.useFSCache;
   const from = look && env.cacheDir && fs.existsSync(cached) ? cached : path.join(env.localModelPath, model, 'config.json');
   const which = fs.readFileSync(from, 'utf8').trim() === 'cached' ? [0, 1] : [1, 0];
-  return async (texts) => ({ dims: [texts.length, 2], data: Float32Array.from(texts.flatMap(() => which)) });
+  const fill = process.env.STUB_FILL;
+  return async (texts) => ({ dims: [texts.length, 2], data: Float32Array.from(texts.flatMap(
+    (t) => fill !== undefined && t !== 'query: probe' ? [Number(fill), Number(fill)] : which)) });
 }
 """
 
@@ -204,6 +206,51 @@ def stub_vectors(cjs, models, texts, **env):
         a.frombytes(base64.b64decode(v))
         out.append(list(a))
     return out
+
+
+class ScorerFailures(unittest.TestCase):
+    """A failure of the model stops the scan; it is not reported as no match (break test of a714e75, H14)."""
+
+    def test_benchmark_embed_stops_on_a_score_that_is_not_a_number(self):
+        if not shutil.which("node"):
+            self.skipTest("no Node.js")
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        cjs, models = stub_embedder(tmp, cached=False)
+        emb = tmp / "e.json"
+        emb.write_text(json.dumps({"dim": 2, "count": 1, "vectors": base64.b64encode(pack([1.0, 0.0])).decode()}),
+                       encoding="utf-8")
+        for fill, ok in (("NaN", False), ("Infinity", False), ("0.6", True)):  # 0.6: the control
+            with self.subTest(fill):
+                got = subprocess.run([shutil.which("node"), str(cjs), "score", "--models", str(models), "--embeddings",
+                                      str(emb)], capture_output=True, text=True, timeout=60,
+                                     input=json.dumps({"texts": ["one text"]}) + "\n", env={**os.environ, "STUB_FILL": fill})
+                if ok:
+                    self.assertEqual((got.returncode, json.loads(got.stdout)["index"]), (0, [0]), got.stderr)
+                else:
+                    self.assertEqual(got.returncode, 2, f"answered {got.stdout.strip()}")
+                    self.assertIn("not a number", got.stderr)
+
+    def test_the_scan_stops_on_a_score_no_cosine_can_be(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        emb = embeddings(tmp)
+        desc, _, sha = sem.load_embeddings(emb)
+        corpus = records(tmp, [{"text": CLEAN[0]}])
+
+        class Fixed:
+            def __init__(self, answer):
+                self.answer = answer
+
+            def best(self, texts):
+                return [self.answer] * len(texts)
+
+        for answer in ((float("nan"), 0), (-2, -1), (1.5, 0), (-1.5, 0), (0.5, -1), (0.5, len(desc["ids"]))):
+            with self.subTest(answer), self.assertRaises(SystemExit) as e:
+                sem.scan(corpus, desc, sha, Fixed(answer), 0.0, desc["weights_sha256"])
+            self.assertIn("cannot be", str(e.exception))
+        got = sem.scan(corpus, desc, sha, Fixed((0.3, 0)), 0.0, desc["weights_sha256"])  # the control
+        self.assertEqual(len(got["flagged"]), 1)
 
 
 class ModelFiles(unittest.TestCase):
