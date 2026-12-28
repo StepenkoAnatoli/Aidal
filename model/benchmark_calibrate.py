@@ -175,7 +175,7 @@ def main():
     if weights != emb["weights_sha256"]:
         raise SystemExit("Stop: the model in --models is not the one the embeddings were made with (weights hash).")
     clean_scores = {r["line"]: r["score"] for r in map(json.loads, Path(a.clean_scores).read_text().splitlines())}
-    model = sem.NodeModel(a.models, embeddings=a.embeddings, threads=a.threads)
+    model = sem.NodeModel(a.models, embeddings=a.embeddings, threads=a.threads, expect_sha256=emb_sha256)
     try:
         result = calibrate(texts, fp, a.fingerprints, a.corpus, clean_scores, model, emb, emb_sha256, weights,
                            a.scratch, a.seed)

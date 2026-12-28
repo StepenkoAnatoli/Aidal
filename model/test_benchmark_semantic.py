@@ -81,10 +81,13 @@ class StandIn:
 
 class StandInModel(StandIn):
     """benchmark_semantic.NodeModel's stand-in in the tests' scans: the stand-in embedder, which, as
-    benchmark_embed.cjs does, reads the embeddings file only if its bytes are the ones the caller hashed."""
+    benchmark_embed.cjs does, reads the embeddings file only if its bytes are the ones the caller hashed. A scan
+    that gives it no hash fails the test (break test of a714e75, H3: the cjs then checks nothing)."""
     made = 0
 
     def __init__(self, models, embeddings=None, threads=None, expect_sha256=None, **_):
+        if embeddings is not None and expect_sha256 is None:
+            raise AssertionError("the scan did not give the model the embeddings file's hash it checked")
         if expect_sha256 is not None and bf.sha256_file(embeddings) != expect_sha256:
             raise SystemExit("Stop: benchmark_embed.cjs stopped: the embeddings file is not the one checked.")
         super().__init__(embeddings)
@@ -323,6 +326,7 @@ class ReportAndPin(unittest.TestCase):
         self.emb = embeddings(self.tmp)
         self.models = self.tmp / "models"
         self.sha = bf.sha256_file(self.corpus)
+        self.real_node_model = sem.NodeModel
         self.enterContext(stand_in_model())
 
     def check(self, emb=None, models=None, corpus_sha256=None, bank="0" * 64):
@@ -380,6 +384,54 @@ class ReportAndPin(unittest.TestCase):
         self.assertIn("not the one benchmark_semantic.py checked", got.stderr)
         got = subprocess.run(cmd + [bf.sha256_file(self.emb)], capture_output=True, text=True, stdin=subprocess.DEVNULL)
         self.assertNotIn("not the one benchmark_semantic.py checked", got.stderr)  # it got past the check
+
+    def test_an_embeddings_file_swapped_after_its_check_is_not_scored_against(self):
+        # break test of a714e75, H3: nothing tested that the hash check_corpus checked reaches the model
+        (self.tmp / "other").mkdir()
+        swapped = embeddings(self.tmp / "other", texts=(BENCH_TEXT,), pinned=None).read_bytes()
+
+        class Swapping(StandInModel):  # the file is replaced after load_embeddings, before the model reads it
+            def __init__(self, models, embeddings=None, **k):
+                Path(embeddings).write_bytes(swapped)
+                super().__init__(models, embeddings=embeddings, **k)
+
+        with patch.object(sem, "NodeModel", Swapping), self.assertRaises(SystemExit) as e:
+            self.check()
+        self.assertIn("not the one checked", str(e.exception))
+
+    def test_the_scan_gives_benchmark_embed_the_hash_it_checked(self):
+        # break test of a714e75, H3: the real NodeModel, its child process replaced, through check_corpus
+        argv = []
+
+        class Child:
+            def __init__(self, cmd, **_):
+                argv.append(cmd)
+                self.asked, self.stdin, self.stdout = [], self, self
+
+            def write(self, line):
+                self.asked.append(len(json.loads(line)["texts"]))
+
+            def readline(self):
+                n = self.asked.pop()
+                return json.dumps({"scores": [0.0] * n, "index": [0] * n}) + "\n"
+
+            def flush(self):
+                pass
+
+            def close(self):
+                pass
+
+            def wait(self):
+                return 0
+
+        with patch.object(sem, "NodeModel", self.real_node_model), patch.object(sem.subprocess, "Popen", Child), \
+                patch.object(sem.shutil, "which", lambda name: name):
+            self.check()
+        self.assertEqual(len(argv), 1)
+        cmd = argv[0]
+        self.assertIn("--embeddings-sha256", cmd)
+        self.assertEqual(cmd[cmd.index("--embeddings-sha256") + 1], bf.sha256_file(self.emb))
+        self.assertEqual(cmd[cmd.index("--embeddings") + 1], str(self.emb))
 
     def _folder(self, name):
         (self.tmp / name).mkdir()
@@ -503,6 +555,23 @@ class Calibration(unittest.TestCase):
         except (SystemExit, OSError):
             pass  # refusing is as good as writing elsewhere
         self.assertEqual((leak.stat().st_size, other.stat().st_size), (0, 0))  # bytes written through the links
+
+    def test_the_command_gives_the_model_the_hash_of_the_embeddings_it_checked(self):
+        # break test of a714e75, H3: the calibration's model read the embeddings file without the hash checked here
+        import benchmark_calibrate as cal
+        tmp, args = self._inputs()
+        texts = tmp / "texts.json"
+        texts.write_text(json.dumps({"format": sem.TEXTS_FORMAT, "bank_sha256": "0" * 64, "splits": ["dev"],
+                                     **args["texts"]}), encoding="utf-8")
+        scores = tmp / "clean-scores.jsonl"
+        out = tmp / "result.json"
+        argv = ["benchmark_calibrate.py", "--texts", str(texts), "--fingerprints", str(args["fp_path"]),
+                "--embeddings", str(tmp / "embeddings.json"), "--models", str(tmp / "models"), "--corpus",
+                str(args["corpus"]), "--clean-scores", str(scores), "--scratch", str(tmp / "scratch"), "--out", str(out)]
+        with stand_in_model(), patch.object(sys, "argv", argv), patch("builtins.print"):
+            cal.main()
+        self.assertEqual(json.loads(out.read_text(encoding="utf-8"))["embeddings_sha256"],
+                         bf.sha256_file(tmp / "embeddings.json"))
 
     def test_only_the_folder_the_run_made_is_removed(self):
         # Codex's review of 71ca7bf (P1): an existing --scratch folder was accepted and then removed whole, on an
