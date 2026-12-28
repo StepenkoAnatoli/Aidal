@@ -1,0 +1,38 @@
+H1	1, REPRODUCED: the 'recorded' hash has no record in this tree
+H2	1, REPRODUCED: published 6160afd9 = training record, file measured 83a9b21a
+H2-control	0
+H3	0, NO REPRODUCTION: 0 gershayim, 0 maqaf, 0 digits; category P in 177/36/53 utterances
+H3-pieces	U+05F3 is the only train character that is not a piece (11)
+H4	1, REPRODUCED: iot#18 and music#6; iot#18/train (2, 2); dev 0 misses, 0 routes change
+H5	1, REPRODUCED (a), (b), (c)
+H6	1: 2 dev rows checked, 7 scored; rules_sha256 not of the rules scored
+H6-control	0
+H6-data	not run at the head (written at the fix)
+H6-data-control	not run
+H6-fert	not run (written at the fix)
+H6-fert-control	not run
+H7-cp1252	1: UnicodeEncodeError, 0 bytes written
+H7-utf-8	0
+H7-C	0
+H8	1, REPRODUCED: RAN 1 FAILED 0
+H8-control	0
+H9	1, REPRODUCED: 2 test rows read, both tests pass
+H9-control	0
+H10	1, REPRODUCED: input files left, a made-up RuntimeError recorded as `failed`
+H10-control	0
+H10-variant	not run at the head
+H10-variant-control	not run
+H11	1, REPRODUCED: train 215 of 65,528 (1 no letter), dev 26 of 11,485, test 42 of 16,726
+H12	0: all 15 files hash to the committed vocab_sha256
+H13	1, REPRODUCED: correct 18 vs 0
+H13-control	0
+H13-variant	not run at the head
+H13-variant-control	not run
+H14	1, REPRODUCED: 12 distinct whole test utterances (7 of 1 word, 4 of 2, 1 of 4); 2+-word hits at keyword_rules.json:6, :8 and test_hebrew_router_baseline.py:49, :83; 10 keywords equal a test utterance
+H16	0, NO REPRODUCTION: longest line 7,856 bytes, 0 over the limit
+H17	1, REPRODUCED: 0.53; 0.448 of 69,397; reads as Hebrew spelled in bytes
+H18	0: 7 letters, 2 points; 42,231 characters in 310 + 5 records; 25/25; outputs identical; 26/26
+H19	1, REPRODUCED: the comment names load_massive
+H20	0, NO REPRODUCTION: every sample holds all 5 sources
+H16a	0, NO REPRODUCTION: 56,993 records + 11,514 he-IL train lines; longest 7,856 UTF-8 bytes / 5,999 characters; limit 65,536; 0 over
+H20a	0, NO REPRODUCTION: every sample holds all 5 sources (he50: 18/46/23/8/20 records); Gutenberg 73.7 to 77.3% of sample characters
