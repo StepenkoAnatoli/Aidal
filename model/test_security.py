@@ -166,8 +166,8 @@ SHELL_PICKLE = re.compile(r"\b(?:from\s+|import\s+(?:[\w.]+(?:\s+as\s+\w+)?\s*,\
 
 def call_passes_weights_only(text):
     """Whether the call that text starts with passes weights_only=True. Python's tokenizer finds where the call
-    ends, so a bracket, comment or string is not taken for an argument, and the call is then parsed; a call that
-    either step cannot read does not pass."""
+    ends, so a bracket, comment or string is not taken for an argument, and the call is then parsed; None for a
+    call that either step cannot read."""
     depth = 0
     try:
         for token in tokenize.generate_tokens(io.StringIO(text).readline):
@@ -181,8 +181,8 @@ def call_passes_weights_only(text):
                     call = ast.parse("\n".join(lines), mode="eval").body
                     return isinstance(call, ast.Call) and passes_weights_only(call)
     except (tokenize.TokenError, SyntaxError):
-        return False
-    return False
+        return None
+    return None
 
 
 def unsafe_loading_in_shell(name, text):
@@ -198,8 +198,9 @@ def unsafe_loading_in_shell(name, text):
             parsed += unsafe_loading(name, body, lambda n, first=first: f"{name}:{n + first}")
         except SyntaxError:
             pass
-    named = [f"{name}:{text.count(chr(10), 0, m.start()) + 1}: torch.load without weights_only=True"
-             for m in SHELL_LOAD.finditer(text) if not call_passes_weights_only(text[m.start():])]
+    named = [f"{name}:{text.count(chr(10), 0, m.start()) + 1}: "
+             + ("torch.load without weights_only=True" if ok is False else "a torch.load call this check cannot read")
+             for m in SHELL_LOAD.finditer(text) for ok in [call_passes_weights_only(text[m.start():])] if not ok]
     named += [f"{name}:{text.count(chr(10), 0, m.start()) + 1}: imports {m.group(1)}, "
               "which can run code from the file it loads" for m in SHELL_PICKLE.finditer(text)]
     return list((Counter(parsed) | Counter(named)).elements())
@@ -542,6 +543,13 @@ class CheckpointLoadingTests(unittest.TestCase):
         for text, n in cases.items():
             with self.subTest(text):
                 self.assertEqual(len(unsafe_loading_in_shell("x.sh", text)), n)
+
+    def test_a_shell_call_the_check_cannot_read_is_reported_as_unreadable(self):
+        # Break test of 1da422d, H22: a call the tokenizer could not read was reported as one without weights_only=True.
+        unreadable = 'python3 -c "import torch; torch.load(\\"c.pt\\", weights_only=True)"'
+        self.assertEqual(unsafe_loading_in_shell("x.sh", unreadable), ["x.sh:1: a torch.load call this check cannot read"])
+        self.assertEqual(unsafe_loading_in_shell("x.sh", "python3 -c 'import torch; torch.load(p)'"),
+                         ["x.sh:1: torch.load without weights_only=True"])
 
     def test_each_torch_load_in_shell_text_is_read_by_its_own_arguments(self):
         cases = {"python - <<'PY'\ntorch.load(a, weights_only=True); torch.load(b)\nPY": 1,
