@@ -273,8 +273,16 @@ def require_approved_data(approval, corpus, tokenizer_from=None, finetune_from=N
             if not isinstance(arm, dict):
                 problems.append("the run file's arm is not a record")
                 arm = {}
-            elif hashlib.sha256(ARMS_PATH.read_bytes()).hexdigest() != arm.get("arms_sha256"):
-                problems.append(f"{ARMS_PATH.name} is not the manifest the run was approved with")
+            else:
+                arms_bytes = ARMS_PATH.read_bytes()  # one read: hashed and parsed
+                if hashlib.sha256(arms_bytes).hexdigest() != arm.get("arms_sha256"):
+                    problems.append(f"{ARMS_PATH.name} is not the manifest the run was approved with")
+                else:  # the arm as the manifest gives it, not the run file's copy (break test of 4fe9b44, H2)
+                    want = _arm(arm.get("name"), arms_bytes)
+                    if {k: arm.get(k) for k in want} != want:
+                        problems.append(f"the run file's arm is not {ARMS_PATH.name}'s arm {arm.get('name')} (its "
+                                        "file, holdout or mix differs: the run file was edited, or made by other code)")
+                    arm = want
         problems += _arm_problems(arm, run.get("corpus_sha256"), (run.get("training_config") or {}).get("mix"),
                                   any(_v9(s) for s in sources))
         for source, n in sorted(sources.items(), key=str):

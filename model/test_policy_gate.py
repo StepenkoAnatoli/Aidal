@@ -576,6 +576,23 @@ class ArmBindingTests(unittest.TestCase):
                 policy_gate.require_approved_data(approval, corpus, run="test")
             self.assertIn("arm", str(e.exception))
 
+    def test_train_py_checks_the_run_files_arm_against_arms_json(self):
+        # break test of 4fe9b44, H2: train.py compared only the manifest's hash with the run file's arm, and took the
+        # arm's file hash, holdout hash and mix from the run file itself; a run file edited by hand (or made by older
+        # code) that named arm 80-20 with the holdout's or the unsampled corpus's hash trained on it
+        for name, corpus in (("holdout", self.files["holdout.records.jsonl"]), ("unsampled", self.unsampled)):
+            with self.subTest(name), self.run_for(self.files["arm-80-20.records.jsonl"], "80-20", "80/20") as run:
+                data = json.loads(run.run_path.read_text(encoding="utf-8"))
+                sha = policy_gate.sha256_file(corpus)
+                data["arm"].update(file_sha256=sha, holdout_sha256=None)
+                data["corpus_sha256"] = sha
+                data["plan_sha256"] = policy_gate.plan_sha256(data)
+                approval = data["approval"] = f"{run.approval} plan_sha256 {data['plan_sha256']}"
+                run.run_path.write_text(json.dumps(data), encoding="utf-8")
+                with patch.dict(os.environ, {"AIDAL_TRAINING_APPROVED": approval}), self.assertRaises(SystemExit) as e:
+                    policy_gate.require_approved_data(approval, corpus, run="test")
+                self.assertIn("arms.json's arm 80-20", str(e.exception))
+
     def test_dialogue_labelled_as_books_gets_no_run_file_without_an_arm(self):
         # GPT's review of b11aa03 (B1): the gate took a record's own `source` as its provenance and let the books
         # source train with no arm, so dialogue relabelled gutenberg-v9 (and empty source_refs) was approved
