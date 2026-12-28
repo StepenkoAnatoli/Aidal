@@ -1541,6 +1541,30 @@ class PrivacyFilterTests(unittest.TestCase):
         self.assertEqual([k[0] for k in kept], ["moved-on"])
         self.assertEqual(dropped, [(k, [k.split("-")[0]]) for k in cases if k != "moved-on"])
 
+    def test_a_copy_of_a_dialogue_dropped_for_personal_data_is_dropped_with_it(self):
+        # break test of 9c9c127, H6: each record was judged alone, so a numbered copy or a near-copy of a dropped
+        # dialogue was kept with the same number in a form no rule reads (spelled out), though the holdout's unit rule
+        # (_holdout_units) makes them one conversation
+        story = lambda w: (f"I would like two {w}s with extra zib and a side of zab for the long ride home tonight, and "
+                           f"the {w}s should be warm when they get to the zibber depot")  # noqa: E731
+        agent = lambda w: f"Will do, the {w}s are ready at four and the driver knows the way to the depot."  # noqa: E731
+        spelled = "five five five, oh one four two"
+        rows = [("dlg-x", "blorvat", "Call me at 555-0142."), ("dlg-x", "blorvat", f"Ring {spelled}."),
+                ("dlg-y", "frindle", "My cell is 555-0142."), ("dlg-z", "frindle", f"Ring {spelled}, Zub."),
+                ("dlg-v1", "quopple", "Thanks."), ("dlg-v2", "quopple", "Thanks, Zub."),  # near-copies, nothing to drop
+                ("dlg-w", "snarf", "Thanks.")]
+        dropped = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "self-dialogs.json"
+            path.write_text(json.dumps([{"conversation_id": cid, "utterances": [
+                {"speaker": "USER", "text": f"{story(w)}. {tail}"}, {"speaker": "ASSISTANT", "text": agent(w)}]}
+                for cid, w, tail in rows]))
+            kept = list(b.taskmaster_dialogues(path, dropped=dropped))
+        self.assertEqual([k[0] for k in kept], ["dlg-v1", "dlg-v2", "dlg-w"])
+        self.assertEqual(dropped, [("dlg-x#1", ["phone"]), ("dlg-x#2", ["copy"]), ("dlg-y", ["phone"]), ("dlg-z", ["copy"])])
+        units = b._holdout_units([dict(id=i, group=i, text=t) for i, t in kept])  # the near-copies kept are one unit
+        self.assertEqual(sorted(len(u) for u in units), [1, 2])
+
     def test_a_number_asked_for_without_a_phone_word_or_named_after_it_is_a_phone(self):
         # break test of 9c9c127, H3: PHONE_ASKED needed a phone word, so "What name and number ...?" left the answer
         # kept, and a cue after the number in its own turn ("... is my cell") was never read

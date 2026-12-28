@@ -350,9 +350,11 @@ def taskmaster_dialogues(path, dropped=None):
     (private_data) in any turn it keeps, or a customer turn giving the customer's own street address
     (customer_address, kind "address"), is left out and, when `dropped` is a list, added to it as (id, kinds):
     the owner's decision of 24 December 2026, after the Fable security review found Taskmaster-1 approved
-    with no privacy filter, and GPT's review of b11aa03 for the addresses."""
+    with no privacy filter, and GPT's review of b11aa03 for the addresses. A numbered copy or near-copy of such a
+    dialogue in the same file (one unit with it by _holdout_units, the holdout's rule) is left out with it, kind
+    "copy": its copy of the data may be in a form no rule reads (break test of 9c9c127, H6)."""
     rows = json.loads(Path(path).read_text(encoding="utf-8"))
-    uses, seen = collections.Counter(d["conversation_id"] for d in rows), collections.Counter()
+    uses, seen, found = collections.Counter(d["conversation_id"] for d in rows), collections.Counter(), []
     for d in rows:
         cid = d["conversation_id"]
         seen[cid] += 1
@@ -382,10 +384,14 @@ def taskmaster_dialogues(path, dropped=None):
                     runs[customer], last = [], customer
                 runs[customer].append(t)
             prev = t
-        kinds = sorted(kinds)
-        if kinds:
+        found.append((did, text, sorted(kinds)))
+    hit = {did for did, _, kinds in found if kinds}
+    copies = {r["id"] for u in _holdout_units([dict(id=did, group=did, text=text) for did, text, _ in found])
+              if any(r["id"] in hit for r in u) for r in u} - hit
+    for did, text, kinds in found:
+        if kinds or did in copies:
             if dropped is not None:
-                dropped.append((did, kinds))
+                dropped.append((did, kinds or ["copy"]))
             continue
         yield did, text
 
