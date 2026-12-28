@@ -306,6 +306,25 @@ class AdversarialLeakage(unittest.TestCase):
         for word in ("quayside", "clinic", "surgery", "repayment", "refund"):
             self.assertNotIn(word, dumped)
 
+    def test_a_record_is_flagged_on_the_score_the_calibration_counts(self):
+        # break test of a714e75, H9: the calibration counts the scores file's rounded score, and the scan flagged on
+        # the raw one, so a raw 0.89496 counted at 0.895 in the calibration and was not flagged
+        raw = (0.89496, 0.89494, 0.8951, 0.89495, 0.894949, 0.89)
+        rows = [{"text": f"Record {i} tells of a heron at the mill race beside the old wall, marker m{i}."}
+                for i in range(len(raw))]
+
+        class Fixed:
+            def best(self, texts):
+                return [(raw[int(re.search(r"marker m(\d+)", t).group(1))], 0) for t in texts]
+
+        out = self.tmp / "scores.jsonl"
+        got = sem.scan(records(self.tmp, rows), self.desc, self.emb_sha256, Fixed(), 0.895, self.desc["weights_sha256"],
+                       scores_out=out)
+        written = {r["line"]: r["score"] for r in map(json.loads, out.read_text(encoding="utf-8").splitlines())}
+        self.assertEqual(sorted(m["line"] for m in got["flagged"]), sorted(n for n, x in written.items() if x >= 0.895))
+        self.assertIn(1, [m["line"] for m in got["flagged"]])  # 0.89496, written as 0.895
+        self.assertNotIn(2, [m["line"] for m in got["flagged"]])  # 0.89494, written as 0.8949
+
     def test_the_scores_file_names_each_record_by_line(self):
         out = self.tmp / "scores.jsonl"
         c = records(self.tmp, [{"text": t} for t in CLEAN])

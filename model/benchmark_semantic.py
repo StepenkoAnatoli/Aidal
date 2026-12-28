@@ -49,6 +49,9 @@ WINDOW = 32  # words (whitespace-separated) a window holds; longer texts are win
 STRIDE = 16  # words between the starts of two windows, so any 17 consecutive words are whole in one window
 MIN_WORDS = 8  # a benchmark text, or a corpus string on its own, of fewer words is not embedded
 BATCH = 64
+# a record's score, as the report and the scores file give it and as it is compared with the threshold: the
+# calibration counts the scores file's, so the scan flags on the same rounded value (break test of a714e75, H9)
+DECIMALS = 4
 
 
 def spans(n, size=WINDOW, stride=STRIDE):
@@ -244,11 +247,12 @@ def scan(corpus, emb, emb_sha256, scorer, threshold, weights, scores_out=None):
             scored = [(next(got), where) for where, _ in ws]
             top = max(scored, key=lambda x: x[0][0], default=None)
             if out and top:
-                out.write(json.dumps({"line": line, "score": round(top[0][0], 4)}) + "\n")
-            if top and top[0][0] >= threshold:
+                out.write(json.dumps({"line": line, "score": round(top[0][0], DECIMALS)}) + "\n")
+            if top and round(top[0][0], DECIMALS) >= threshold:
                 (score, index), where = top
-                flagged.append({"line": line, "id_sha256": rid, "score": round(score, 4), "bench": emb["ids"][index],
-                                "where": where, "windows": sum(1 for (s, _), _ in scored if s >= threshold)})
+                flagged.append({"line": line, "id_sha256": rid, "score": round(score, DECIMALS),
+                                "bench": emb["ids"][index], "where": where,
+                                "windows": sum(1 for (s, _), _ in scored if round(s, DECIMALS) >= threshold)})
         pending.clear()
 
     with open(corpus, "rb") as f:
