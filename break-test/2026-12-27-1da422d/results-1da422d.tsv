@@ -1,0 +1,29 @@
+H1	1, REPRODUCED 2/2
+H2	1, REPRODUCED 2/2; flow_values gives ['false']
+H3	1, REPRODUCED 2/2
+H4	1, REPRODUCED 5/5 (0 problems per case)
+H5	1, REPRODUCED 5/5
+H6	1, REPRODUCED (0 problems)
+H7	1, REPRODUCED
+H8	1, REPRODUCED (local half), UNVERIFIED
+H9	1, REPRODUCED (local half), UNVERIFIED
+H10	1, REPRODUCED (local half): U+2028 and U+0085 (0 problems)
+H11	1, REPRODUCED 4/4
+H12	1, REPRODUCED 10/10
+H13	1, REPRODUCED 8/8 (3 ran the payload)
+H14	1, REPRODUCED
+H15	1, REPRODUCED 5/5
+H16	1, REPRODUCED 3/3
+H17	1, REPRODUCED (local half), UNVERIFIED
+H18	1, REPRODUCED 2/2
+H19	1, REPRODUCED
+H20	1, REPRODUCED: 6/6 live mutants pass all 17 tests
+H21	1, REPRODUCED
+H22	1, REPRODUCED
+H23	1, REPRODUCED
+H24	0, NOT REPRODUCED: 3/3 gaps pass test_tools.py, but tools.py is pinned
+H25	1, REPRODUCED: IGNORED leaves out ['cache']
+H26	1, REPRODUCED
+H27b	1, REPRODUCED 1/2 (['5d1439f'])
+H27	0: 39 branches, 0 pull request refs, 323 commits, 26 notebook blobs; 0 credentials, 0 notebooks with outputs, 0 credential file names; not 321/36/33/68
+H28	0, NOT REPRODUCED (torch 2.8.0+cpu facts)

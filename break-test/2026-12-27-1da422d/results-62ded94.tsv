@@ -1,0 +1,30 @@
+H1	0	NOT REPRODUCED: 0/2 planted workflows that Psych, PyYAML 6.0.1 read as widened return no such problem from workflow_problems; the same text without the :' is flagged	0
+H2	0	NOT REPRODUCED: 0/2 checkouts whose with sets only path (as YAML reads it) pass; flow_values gives None	0
+H3	0	NOT REPRODUCED: 0/2 run steps whose ${{ }} expression names secrets.HF_TOKEN after a } give no 'uses a secret'; ${{ secrets.HF_TOKEN }} alone is flagged	0
+H4	1	REPRODUCED: 5/5 escaped spellings that the YAML parsers decode to a secret, a pull_request_target trigger, a job write permission or a bare checkout give no problem; the plain spellings are flagged	0
+H5	0	NOT REPRODUCED: 0/5 workflows with &anchor or !!str before a quoted or block scalar lose a secret or a pull_request_target to a 'comment'; without the anchor or tag each is flagged	0
+H6	1	REPRODUCED: a bare checkout written with an explicit key passes workflow_problems (no uses value read for it); the same checkout as uses: is flagged	0
+H7	0	NOT REPRODUCED: WorkflowTests passes a workflow whose local composite action checks out without persist-credentials: false; the action's text, if read, has that problem, and the same step in the workflow fails the test	0
+H8	0	NOT REPRODUCED: (local half) github.token and Secrets.X give no 'uses a secret' while secrets.GITHUB_TOKEN does; that they are the same token or context to GitHub is external and not probed	0
+H9	0	NOT REPRODUCED: (local half) Actions/Checkout@v4 without a with, and an upper-case second input name, pass; whether GitHub resolves either without regard to case is external and not probed	0
+H10	1	REPRODUCED: (local half) {'U+2028': True, 'U+0085': True}: the YAML 1.1 parsers here read pull_request_target into on and the check does not; whether GitHub's parser breaks lines there (YAML 1.1) or not (YAML 1.2) is external	0
+H11	0	NOT REPRODUCED: 0/4 files that run torch.load(p) from a string through subprocess, os.system, exec or get_ipython().system give no problem; the same code written as Python gives 1	0
+H12	0	NOT REPRODUCED: 0/10 loads through a module bound by assignment, a parameter, a container, getattr, importlib, __import__ or sys.modules give no problem; import aliases are found	0
+H13	0	NOT REPRODUCED: 0/8 other loaders pass the check, and 3 of them ran our file's payload here (torch.hub.load_state_dict_from_url (default weights_only), numpy.load(allow_pickle=True), pandas.read_pickle); torch.load(weights_only=True) refused the same file	0
+H14	0	NOT REPRODUCED: the check passes both allowlist widenings, and torch 2.8.0+cpu with weights_only=True calls the allowlisted global from the file (refused without the allowlist)	0
+H15	0	NOT REPRODUCED: 0/5 heredocs hand python an unsafe torch.load (as bash itself delivers them) and give no problem from unsafe_loading_in_shell; the plain heredoc gives 1	0
+H16	0	NOT REPRODUCED: 0/3 python3 -c calls whose argument, as bash builds it, is 'import torch; torch.load(p)' give no problem; the unsplit call gives 1	0
+H17	0	NOT REPRODUCED: (local half) a %%capture cell with a ! line gives no problem for t.load(p), and the same cell without it gives 1; whether IPython runs such a body, ! line included, is external and not probed	0
+H18	0	NOT REPRODUCED: 0/2 workflow run steps that decode to python -c 'import torch; torch.load(p)' give no problem from loading_problems; the plain spelling gives 1	0
+H19	0	NOT REPRODUCED: a torch.load appended to RESCORE.md's git add -f line, which test_bench_v2_review.py runs with bash -c in both CI jobs, gives no problem; the same line in a .sh file gives 1	0
+H20	1		0
+H21	0	NOT REPRODUCED: the loading test passes when the repository scan returns test_security.py alone, which loads nothing; an empty scan, or tools.py alone, fails it	0
+H22	0	NOT REPRODUCED: a call whose text passes weights_only=True but that the tokenizer cannot read is reported as 'torch.load without weights_only=True'	0
+H23	0	NOT REPRODUCED: CredentialTests passes a tracked file holding an HF token in UTF-16 (fails on the same file in UTF-8), and a GitHub or HF token right after _ is not matched; id_dsa, id_ecdsa_sk and id_ed25519_sk are not credential files	0
+H24	0	NOT REPRODUCED: 3/3 changed gaps pass all of test_tools.py (keeps the first of two values; a list tool name runs; 1e30 gives 1E+30), but tools.py's bytes are pinned by test_benchmark_v1_frozen.py, so a changed gap cannot reach CI green without a new tools version	0
+H25	0	NOT REPRODUCED: IGNORED leaves out [], so the no-git fallback reads knowledge/cache/ while it skips knowledge/build/ (false failures, not a false pass)	0
+H26	0	NOT REPRODUCED: the parent is hashed by path and opened again by path later in train.main; a file replaced in between is loaded with no second check (only weights_only=True limits it)	0
+H27B	1	REPRODUCED: 1/2 commit-message counts reproduced by either reading (['5d1439f'])	0
+H27	0	NOT REPRODUCED: over 39 branches and 0 pull request refs here (323 commits, 26 notebook blobs) the patterns find 0 credentials, 0 notebooks with outputs, 0 credential file names; SECURITY.md's 321/36/33/68 are not these counts	0
+H28	0	NOT REPRODUCED: torch 2.8.0+cpu: with the variable set, an explicit weights_only=True still refused the file (payload ran: False); the variable is in force for an unset weights_only (payload ran: True); load is in both __all__: True	0
+H20a	0	NOT REPRODUCED: 0/6 live mutants pass all 43 tests of test_security.py (); a mutant that drops pull_request_target fails 2	0
