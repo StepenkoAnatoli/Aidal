@@ -15,6 +15,7 @@ Standard library only.
 """
 import argparse
 import collections
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -138,11 +139,12 @@ def main():
         return
     if args.split == "test":
         raise SystemExit(HELD)
-    rules = json.loads(RULES.read_text(encoding="utf-8"))["scenarios"]
+    raw = RULES.read_bytes()  # read once: the rules scored are the bytes hashed
+    rules = json.loads(raw.decode("utf-8"))["scenarios"]
     data = load_rows(args.massive, (args.split,))
     rows = [r for r in data if r["partition"] == args.split]
-    result = {"rules": str(RULES.relative_to(HERE.parent)), "rules_sha256": hf.sha256(RULES), "split": args.split,
-              **evaluate(rules, rows, [r for r in data if r["partition"] == "train"])}
+    result = {"rules": str(RULES.relative_to(HERE.parent)), "rules_sha256": hashlib.sha256(raw).hexdigest(),
+              "split": args.split, **evaluate(rules, rows, [r for r in data if r["partition"] == "train"])}
     print(json.dumps(result, indent=2, ensure_ascii=False))
 
 

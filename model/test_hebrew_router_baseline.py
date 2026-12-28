@@ -1,5 +1,6 @@
 """Keyword baseline for the Hebrew router (hebrew_router_baseline.py), on made-up sentences. Standard library only."""
 import contextlib
+import hashlib
 import io
 import json
 import subprocess
@@ -85,6 +86,39 @@ class KeywordBaselineTests(unittest.TestCase):
         self.assertEqual((r["answered"], r["correct"], r["abstained"]), (2, 2, 1))
         self.assertEqual(r["accuracy_abstain_counted_wrong"], round(2 / 3, 3))
         self.assertEqual(r["by_scenario"]["alarm"]["recall"], 0.5)
+
+    def test_reports_the_hash_of_the_rules_it_scored(self):
+        # break test of 58ca942, H6: the rules are hashed from the bytes that were parsed and scored, so a rules file
+        # rewritten during the run (an editor save, a copy) cannot be reported under the other file's hash
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "m").mkdir()
+            hashes = fake_massive(tmp / "m")
+            here = tmp / "tree" / "model"
+            (here / "hebrew").mkdir(parents=True)
+            rules_file = here / "hebrew" / "keyword_rules.json"
+            first = hr.RULES.read_bytes()
+            rules_file.write_bytes(first)
+            other = json.dumps({"about": "x", "scenarios": {"alarm": ["=זגרבו"], "weather": ["=קמבז"]}}).encode()
+            real_check, real_evaluate, scored, buf = hf.check_files, hr.evaluate, [], io.StringIO()
+
+            def check_then_rewrite(*a, **k):
+                real_check(*a, **k)
+                rules_file.write_bytes(other)
+
+            def record(rules, rows, train_rows):
+                scored.append(rules)
+                return real_evaluate(rules, rows, train_rows)
+
+            with patch.dict(hf.FILES, hashes), patch.object(hf, "check_files", check_then_rewrite), \
+                    patch.object(hr, "HERE", here), patch.object(hr, "RULES", rules_file), \
+                    patch.object(hr, "evaluate", record), contextlib.redirect_stdout(buf), patch.object(
+                        sys, "argv", ["hebrew_router_baseline.py", "--massive", str(tmp / "m"), "--split", "dev"]):
+                hr.main()
+        out = json.loads(buf.getvalue())
+        self.assertEqual(len(scored), 1)
+        scored_bytes = first if scored[0] == json.loads(first)["scenarios"] else other
+        self.assertEqual(out["rules_sha256"], hashlib.sha256(scored_bytes).hexdigest())
 
 
 class TestSplitStaysOutTests(unittest.TestCase):
