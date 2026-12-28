@@ -82,14 +82,20 @@ def python_sources(files, root=ROOT):
 
 
 SHELL_SUFFIXES = {".sh", ".bash", ".yml", ".yaml"}
+# The lines of another file that a test runs through a shell, by how they start: test_bench_v2_review.py runs
+# RESCORE.md's git add -f line with bash -c.
+SHELL_LINES = {"model/RESCORE.md": "git add -f"}
 
 
 def shell_sources(files, root=ROOT):
-    """(name, text) for what runs through a shell: shell scripts, YAML files (the CI workflow's run steps) and
-    each notebook cell's !, % and %% text."""
+    """(name, text) for what runs through a shell: shell scripts, YAML files (the CI workflow's run steps), the
+    lines SHELL_LINES names (each other line left blank) and each notebook cell's !, % and %% text."""
     for p in files:
         if p.suffix in SHELL_SUFFIXES:
             yield p.relative_to(root).as_posix(), p.read_text(encoding="utf-8")
+        elif (name := p.relative_to(root).as_posix()) in SHELL_LINES:
+            yield name, "\n".join(line if line.strip().startswith(SHELL_LINES[name]) else ""
+                                  for line in p.read_text(encoding="utf-8").split("\n"))
         elif p.suffix == ".ipynb":
             for name, _, shell in notebook_cells(p, root):
                 yield name, shell
@@ -753,6 +759,17 @@ class CheckpointLoadingTests(unittest.TestCase):
                                  [f"x.sh:1: {what} split by shell quoting or expansion, which this check cannot read"])
         safe = "python3 -c \"import torch; torch.load('c', weights_only=True)\""
         self.assertEqual(unsafe_loading_in_shell("x.sh", safe), [])
+
+    def test_a_markdown_line_a_test_runs_through_bash_is_read(self):
+        # Break test of 1da422d, H19: test_bench_v2_review.py runs RESCORE.md's git add -f line with bash -c, and a load
+        # added to that line gave no problem, though the same line in a .sh file gave 1.
+        with tempfile.TemporaryDirectory() as tmp:
+            doc = Path(tmp) / "model" / "RESCORE.md"
+            doc.parent.mkdir()
+            doc.write_text("# Notes\n\n" + planted("    git add -f out; python3 -c 'import torch; torch.lo", "ad(p)'\n"),
+                           encoding="utf-8")
+            self.assertEqual(loading_problems([doc], Path(tmp)),
+                             ["model/RESCORE.md:3: torch.load without weights_only=True"])
 
     def test_a_comment_or_a_string_in_shell_text_is_not_an_argument(self):
         # Codex's review of b7a3577: a commented-out weights_only=True line passed for the call around it.
