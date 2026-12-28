@@ -9,7 +9,7 @@ eval) that scales to adapters/distillation/bigger runs in research/OWN-MODEL.md 
   node model/build-corpus.cjs
   python3 model/train.py [--steps 1500] [--out model/build]
 """
-import argparse, json, math, os, random, re, time
+import argparse, hashlib, io, json, math, os, random, re, time
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -276,7 +276,11 @@ def main():
     else:
         ckpt = None
     if args.finetune_from and not args.resume:
-        ft = torch.load(args.finetune_from, map_location="cpu", weights_only=True)
+        with open(args.finetune_from, "rb") as f:  # read once, so the bytes loaded are the bytes checked
+            parent = f.read()
+        if hashlib.sha256(parent).hexdigest() != run.get("parent_sha256"):
+            raise SystemExit("Stop: the parent checkpoint changed after it was checked against the run file")
+        ft = torch.load(io.BytesIO(parent), map_location="cpu", weights_only=True)
         if ft.get("tokenizer_sha256") != token_meta["model_sha256"]:
             raise ValueError("finetune checkpoint/tokenizer mismatch")
         if (ft["ctx"], ft.get("dim"), ft.get("layers")) != (ctx, args.dim, args.layers):

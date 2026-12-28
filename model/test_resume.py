@@ -163,6 +163,35 @@ class CudaRngTests(unittest.TestCase):
             # --steps on a resume adds steps: 2 + 3
             self.assertEqual(torch.load(Path(tmp) / "aidal.pt", map_location="cpu", weights_only=True)["step"], 5)
 
+    def test_the_parent_loaded_is_the_parent_checked(self):
+        # Break test of 1da422d, H26: require_approved_data hashed the --finetune-from file, and torch.load opened it
+        # again after the corpus and tokenizer work, so a file replaced in between was loaded unchecked.
+        with tempfile.TemporaryDirectory() as tmp:
+            corpus = write_records(Path(tmp) / "text.jsonl")
+            argv = lambda name, *extra: ["train.py", "--out", tmp, "--run", "test", "--name", name, "--corpus",
+                                         str(corpus), "--ctx", "8", "--layers", "1", "--dim", "16", "--vocab-size",
+                                         "320", "--steps", "2", *extra]
+            with approved_toy_run(tmp, corpus), patch.object(sys, "argv", argv("parent")), \
+                    patch("train.os.cpu_count", return_value=1):
+                train.main()
+            parent = Path(tmp) / "parent.pt"
+            child = argv("child", "--finetune-from", str(parent))
+            with approved_toy_run(tmp, corpus, finetune_from=parent), patch.object(sys, "argv", child), \
+                    patch("train.os.cpu_count", return_value=1):
+                train.main()  # the parent the run file names is loaded
+            other = dict(torch.load(parent, map_location="cpu", weights_only=True), val_loss=0.0)
+            prepare = train.prepare
+
+            def prepare_then_swap(*args):
+                result = prepare(*args)
+                torch.save(other, parent)  # after the gate hashed the parent, before train.py loads it
+                return result
+            with approved_toy_run(tmp, corpus, finetune_from=parent), patch.object(sys, "argv", child), \
+                    patch("train.os.cpu_count", return_value=1), patch("train.prepare", prepare_then_swap), \
+                    self.assertRaises(SystemExit) as e:
+                train.main()
+            self.assertIn("parent checkpoint", str(e.exception))
+
     def test_train_py_refuses_barred_data_even_with_the_approval_set(self):
         # Fable's review of #29 (M2): with the approval set, the core dialogues trained; against the
         # repository's own lock, their run file approved, train.py now stops before reading them
