@@ -401,6 +401,44 @@ class Windows(unittest.TestCase):
         self.assertEqual([i for i, _ in sem.benchmark_windows(listed)], ["b/0", "b/1"])
 
 
+class Prompts(unittest.TestCase):
+    """A rendered prompt in the texts file (kind "prompt") is embedded, and planted in the calibration, as a string
+    is (break test of a714e75, H2: the texts file could hold strings and item joins only, so a paraphrase of text
+    only a rendered prompt holds passed every layer)."""
+    PROMPT = ("Tell the quayside customer that the refund for order 4471 will be sent before Friday and confirm the "
+              "vellum delivery address today")  # made up
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def listed(self):
+        return {"format": sem.TEXTS_FORMAT, "bank_sha256": "0" * 64, "splits": ["dev"],
+                "texts": [{"id": "s", "kind": "string", "words": len(bf.words(OTHER_BENCH)), "text": OTHER_BENCH},
+                          {"id": "p", "kind": "prompt", "words": len(bf.words(self.PROMPT)), "text": self.PROMPT}]}
+
+    def test_a_paraphrase_of_text_only_a_rendered_prompt_holds_is_flagged(self):
+        texts = self.tmp / "texts.json"
+        texts.write_text(json.dumps(self.listed()), encoding="utf-8")
+        data, _ = sem.load_texts(texts)
+        self.assertIn("p/0", [i for i, _ in sem.benchmark_windows(data)])
+        out = self.tmp / "embeddings.json"
+        argv = ["benchmark_semantic.py", "embed", "--texts", str(texts), "--models", str(models_folder(self.tmp)),
+                "--out", str(out)]
+        with stand_in_model(), patch.object(sys, "argv", argv), contextlib.redirect_stdout(io.StringIO()):
+            sem.main()
+        desc, _, sha = sem.load_embeddings(out)
+        corpus = records(self.tmp, [{"text": t} for t in CLEAN] + [{"text": attacks.paraphrase(self.PROMPT)}])
+        report = sem.scan(corpus, desc, sha, StandIn(out), 0.5, desc["weights_sha256"])
+        self.assertEqual([(m["line"], m["bench"]) for m in report["flagged"]], [(len(CLEAN) + 1, "p/0")])
+
+    def test_the_calibration_plants_prompts_as_a_group_of_their_own(self):
+        import benchmark_calibrate as cal
+        from test_benchmark_fingerprints import fingerprint_file
+        got = cal.groups(self.listed(), bf.load(fingerprint_file(self.tmp)))
+        self.assertEqual((got.get("prompt"), got["long"]), ([self.PROMPT], [OTHER_BENCH]))
+
+
 class AdversarialLeakage(unittest.TestCase):
     """Each attack, applied to an invented benchmark text and planted in a clean record, is flagged by the
     semantic layer; the clean records are not."""
@@ -862,7 +900,7 @@ class Calibration(unittest.TestCase):
                             emb_sha256, desc["weights_sha256"], tmp / "scratch", thresholds=(0.5, 0.6, 0.7))
         self.assertEqual(list((tmp / "scratch").iterdir()), [])  # the run's folder, with the scratch copy, is deleted
         self.assertFalse((HERE / "calibration-scratch").exists())
-        self.assertEqual(got["groups"], {"item": 1, "long": 3, "short 4-7": 1, "short 3": 1})
+        self.assertEqual(got["groups"], {"item": 1, "prompt": 0, "long": 3, "short 4-7": 1, "short 3": 1})
         rows = got["controls"]
         self.assertEqual(sum(r["planted"] for r in rows.values()), 24)
         for group, n in (("item", 1), ("long", 3)):

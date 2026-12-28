@@ -192,6 +192,11 @@ def _read_private(path, what):
         raise SystemExit(f"Stop: {what} cannot be read ({e}).")
 
 
+# a texts file's kinds: a bank string, an item's strings joined, a rendered prompt (break test of a714e75, H2: text
+# only a prompt holds was in no layer but the exact one)
+KINDS = ("string", "item", "prompt")
+
+
 def load_texts(path):
     """The benchmark's texts file (aidal-benchmark-texts/1), private: its data and the SHA-256 of its bytes."""
     path, raw = _read_private(path, "the benchmark texts file")
@@ -202,7 +207,7 @@ def load_texts(path):
     ok = (isinstance(data, dict) and data.get("format") == TEXTS_FORMAT and isinstance(data.get("texts"), list)
           and isinstance(data.get("bank_sha256"), str) and bf.HEX.fullmatch(data["bank_sha256"])
           and all(isinstance(t, dict) and isinstance(t.get("id"), str) and isinstance(t.get("text"), str)
-                  and type(t.get("words")) is int and t.get("kind") in ("string", "item") for t in data["texts"]))
+                  and type(t.get("words")) is int and t.get("kind") in KINDS for t in data["texts"]))
     if not ok:
         raise SystemExit(f"Stop: {path} is not a benchmark texts file ({TEXTS_FORMAT}).")
     return data, hashlib.sha256(raw).hexdigest()

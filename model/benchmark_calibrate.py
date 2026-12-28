@@ -39,11 +39,12 @@ MARGIN = 0.01  # a host's own best score is at least this far below the lowest t
 
 
 def groups(texts, fp):
-    """The benchmark's distinct texts by group: "item" (an item's strings of two words or more, joined), "long"
-    (a string of MIN_WORDS words or more), "short 4-7" and "short 3" (strings of those lengths). The canary line,
-    which every bank file holds and the exact layer finds by its own digest, is left out."""
+    """The benchmark's distinct texts by group: "item" (an item's strings of two words or more, joined), "prompt"
+    (a rendered prompt), "long" (a string of MIN_WORDS words or more), "short 4-7" and "short 3" (strings of those
+    lengths). The canary line, which every bank file holds and the exact layer finds by its own digest, is left
+    out."""
     k, canary = fp["canary"]
-    out = {"item": [], "long": [], "short 4-7": [], "short 3": []}
+    out = {"item": [], "prompt": [], "long": [], "short 4-7": [], "short 3": []}
     seen = set()
     for t in texts["texts"]:
         ws = bf.words(t["text"])
@@ -51,8 +52,8 @@ def groups(texts, fp):
             continue
         seen.add(tuple(ws))
         n = len(ws)
-        key = ("item" if t["kind"] == "item" else "long" if n >= sem.MIN_WORDS else "short 4-7" if 4 <= n < bf.N
-               else "short 3" if n == 3 else None)
+        key = (t["kind"] if t["kind"] in ("item", "prompt") else "long" if n >= sem.MIN_WORDS
+               else "short 4-7" if 4 <= n < bf.N else "short 3" if n == 3 else None)
         if key:
             out[key].append(t["text"])
     return out
