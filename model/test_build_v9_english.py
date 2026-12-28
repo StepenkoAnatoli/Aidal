@@ -1462,6 +1462,37 @@ class PrivacyFilterTests(unittest.TestCase):
         self.assertEqual(b.private_data("It's 555-1234."), [])
         self.assertEqual(b.private_data("It's 555-1234.", phone_asked=True), ["phone"])
 
+    def test_a_customer_address_given_in_other_common_ways_is_found(self):
+        # break test of 4fe9b44, H1: the curly apostrophe, "we live", "staying at", a Circle or a Terrace, a house
+        # number with a letter, the agent giving the address back, and a bare address in answer to "where are you?"
+        for text in ("I\u2019m at 412 Oak Ridge Road.", "We live at 412 Oak Ridge Road, so start there.",
+                     "I'm staying at 412 Oak Ridge Road.", "I live at 23 Maple Circle.", "Deliver to 12B Oak Road.",
+                     "Our home is 5 Elm Terrace.", "Please ship it to 40 Cedar Trail."):
+            with self.subTest(text=text):
+                self.assertTrue(b.customer_address(text))
+        self.assertTrue(b.customer_address("I'll have the car pick you up at 412 Oak Ridge Road.", agent=True))
+        self.assertTrue(b.customer_address("We'll deliver it to your home at 77 Birch Lane.", agent=True))
+        for text in ("Yes, it is at 412 Oak Ridge Road.", "I'm at 9 Elm Street, the garage."):  # the business's own
+            with self.subTest(text=text):
+                self.assertFalse(b.customer_address(text, agent=True))
+        turn = lambda a, u: [{"speaker": "ASSISTANT", "text": a}, {"speaker": "USER", "text": u},
+                             {"speaker": "ASSISTANT", "text": "Booked."}]
+        dropped = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "self-dialogs.json"
+            path.write_text(json.dumps([
+                {"conversation_id": "pickup", "utterances": turn("Where should the driver pick you up?",
+                                                                 "412 Oak Ridge Road, please.")},
+                {"conversation_id": "where", "utterances": turn("Where are you now?", "Outside 9 Elm Street.")},
+                {"conversation_id": "echo", "utterances": [
+                    {"speaker": "USER", "text": "Book me a ride."},
+                    {"speaker": "ASSISTANT", "text": "The car will pick you up at 412 Oak Ridge Road."}]},
+                {"conversation_id": "headed", "utterances": turn("Where are you headed?", "To 412 Oak Ridge Road.")},
+                {"conversation_id": "theatre", "utterances": turn("Which theatre?", "The one at 12 Main Street.")}]))
+            kept = list(b.taskmaster_dialogues(path, dropped=dropped))
+        self.assertEqual([k[0] for k in kept], ["headed", "theatre"])  # a destination, a business
+        self.assertEqual(dropped, [("pickup", ["address"]), ("where", ["address"]), ("echo", ["address"])])
+
 
 class SourceSelectionTests(unittest.TestCase):
     def setUp(self):

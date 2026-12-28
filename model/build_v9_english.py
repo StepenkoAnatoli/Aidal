@@ -212,21 +212,39 @@ def private_data(text, phone_asked=False):
 
 # a street's name: words (O'Farrell, Wilkes-Barre, St. James), or a number or an ordinal (5th Avenue, 42nd Street;
 # Codex's review of ff27851)
-STREET = re.compile(r"\b\d{1,5}\s+(?:[NSEW]\.?\s+)?(?:(?:St\.|(?:[A-Z]['\u2019])?[A-Z][a-z]+(?:-[A-Z][a-z]+)*|"
+STREET = re.compile(r"\b\d{1,5}[A-Za-z]?\s+(?:[NSEW]\.?\s+)?(?:(?:St\.|(?:[A-Z]['\u2019])?[A-Z][a-z]+(?:-[A-Z][a-z]+)*|"
                     r"\d{1,4}(?:st|nd|rd|th)?)\s+){1,3}(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Dr|Drive|Ln|Lane|"
-                    r"Way|Ct|Court|Pl|Place|Pkwy|Parkway)\b", re.I)
-OWN_PLACE = re.compile(r"\b(?:i'?m at|i am at|we are at|we're at|my (?:home|house|address|apartment|place)|i live|"
-                       r"deliver(?:ed|y)? (?:it )?to|pick (?:me|us) up (?:at|from)|from my|address is)\b", re.I)
+                    r"Way|Ct|Court|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace|Hwy|Highway|Trl|Trail|Sq|Square|Loop|Crescent|Pike)\b",
+                    re.I)
+# the curly apostrophe as well as the straight one; "we live", "staying at", "our home", "ship it to" (break test of
+# 4fe9b44, H1)
+OWN_PLACE = re.compile(r"\b(?:i['\u2019]?m at|i am at|we are at|we['\u2019]re at|(?:my|our) (?:home|house|address|apartment|"
+                       r"place)|i live|we live|(?:i['\u2019]?m|i am|we['\u2019]re|we are) staying at|"
+                       r"(?:deliver(?:ed|y)?|send|ship) (?:it )?to|pick (?:me|us) up (?:at|from)|from my|address is)\b", re.I)
+# the agent's turn gives the customer's address back: "the car will pick you up at ...", "deliver it to your home at ..."
+YOUR_PLACE = re.compile(r"\b(?:pick (?:you|u) up (?:at|from)|your (?:home|house|address|apartment|place|location)|"
+                        r"(?:deliver(?:ed|y)?|send|ship) (?:it )?to (?:you|your)|you['\u2019]?re at|you are at|you live)\b",
+                        re.I)
+# the turn before asks where the customer is or wants something delivered: not "where are you going", "headed" or
+# the like, which asks for a destination, often a business
+PLACE_ASKED = re.compile(r"\b(?:pick (?:you|u) up|where (?:are|r) (?:you|u)(?=\s*(?:[?.!]|$|now\b|right now|currently|located|at\b|"
+                         r"staying|living|calling from|being picked|leaving|departing|coming from|starting))|"
+                         r"your (?:home |delivery |pickup |pick-up )?"
+                         r"(?:address|location)|where (?:do|should|would) (?:you like (?:it|them) )?(?:we |i |they )?"
+                         r"(?:deliver|send|ship)|where do you live)\b", re.I)
 
 
-def customer_address(text):
+def customer_address(text, agent=False, asked=False):
     """Whether a customer's turn gives a street address as where they are, live or want something delivered: a
     street address (a number, one to three words, numbers or ordinals and a street type) with "I'm at", "my home",
     "I live", "deliver to", "pick me up at" or the like in the 50 characters before it. The pattern scan of the
     kept Taskmaster-1 dialogues (taskmaster1-privacy-check.md) found 111 such dialogues; GPT's review of b11aa03
     asked for them to be dropped or kept by decision, and they are dropped. A business's address, with no such
-    words before it, stays."""
-    return any(OWN_PLACE.search(text[max(0, m.start() - 50):m.start() + 5]) for m in STREET.finditer(text))
+    words before it, stays. `agent`: the turn is the agent's, which gives the customer's address back with "pick
+    you up at", "your home" and the like (YOUR_PLACE); `asked`: the turn answers one that asks where the customer is
+    or wants something delivered (PLACE_ASKED), so any street address in it is theirs (break test of 4fe9b44, H1)."""
+    cue = YOUR_PLACE if agent else OWN_PLACE
+    return any(asked or cue.search(text[max(0, m.start() - 50):m.start() + 5]) for m in STREET.finditer(text))
 
 
 OTHER_AI = re.compile(r"\b(as an ai|i am an ai|i'm an ai|language model|chatgpt|gpt-?\d|openai|anthropic|claude)\b", re.I)
@@ -315,12 +333,14 @@ def taskmaster_dialogues(path, dropped=None):
             continue
         # each turn as written, its line breaks kept, as for OASST2 (break test of d7ba0a9: clean() changes what the
         # filter sees), with each run of spaces, tabs and other blanks within a line read as one space, as clean()
-        # gives it (break test of 4fe9b44, H4); a turn is read with the one before it, which may ask for a phone (H3)
+        # gives it (break test of 4fe9b44, H4); a turn is read with the one before it, which may ask for a phone
+        # or an address (H3, H1)
         turns = [(who, _line_view(t)) for who, t in pairs if who in ("USER", "ASSISTANT", "SYSTEM")]
         kinds, before = set(), ""
         for who, t in turns:
             kinds |= set(private_data(t, phone_asked=bool(PHONE_ASKED.search(before))))
-            if who == "USER" and customer_address(t):
+            if who in ("USER", "ASSISTANT") and customer_address(t, agent=who == "ASSISTANT",
+                                                                 asked=who == "USER" and bool(PLACE_ASKED.search(before))):
                 kinds.add("address")
             before = t
         kinds = sorted(kinds)
