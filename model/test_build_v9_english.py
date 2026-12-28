@@ -1699,6 +1699,28 @@ class PrivacyFilterTests(unittest.TestCase):
             kept = list(b.taskmaster_dialogues(path, dropped=dropped))
         self.assertEqual((kept, dropped), ([], [("echo", ["address"])]))
 
+    def test_a_customer_asking_to_deliver_my_or_our_thing_to_a_street_gives_their_address(self):
+        # Codex's review of 4c24dda (5079939900): the customer's delivery cue took "it", "them" and "the <word>" as
+        # its object, not "my <word>" or "our <word>"
+        for text in ("Please deliver my order to 77 Zibber Lane.", "Please send my blorvat to 77 Zibber Lane.",
+                     "Ship our blorvats to 77 Zibber Lane, Zub.", "Can you deliver our order to 77 Zibber Lane?"):
+            with self.subTest(text=text):
+                self.assertTrue(b.customer_address(text))
+        for text in ("Can I pick up my order at 12 Zibber Street?",  # a pickup at the business
+                     "Is my blorvat still at the shop at 12 Zibber Street?"):
+            with self.subTest(text=text):
+                self.assertFalse(b.customer_address(text))
+        # in the agent's turn "our" is the business's: its own place stays
+        self.assertFalse(b.customer_address("We deliver our blorvats to 12 Zibber Street, our depot.", agent=True))
+        dropped = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "self-dialogs.json"
+            path.write_text(json.dumps([{"conversation_id": "mine", "utterances": [
+                {"speaker": "USER", "text": "Please deliver my order to 77 Zibber Lane."},
+                {"speaker": "ASSISTANT", "text": "Okay, Zub."}]}]))
+            kept = list(b.taskmaster_dialogues(path, dropped=dropped))
+        self.assertEqual((kept, dropped), ([], [("mine", ["address"])]))
+
 
 class SourceSelectionTests(unittest.TestCase):
     def setUp(self):

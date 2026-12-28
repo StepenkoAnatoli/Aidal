@@ -237,11 +237,11 @@ STREET = re.compile(r"\b\d{1,5}[A-Za-z]?\s+(?:[NSEW]\.?\s+)?(?:(?:St\.|Jr\.|(?:[
                     r"(?-i:Walk|Row|Plaza|Alley|Park|Point))\b", re.I)
 # the curly apostrophe as well as the straight one; "we live", "staying at", "our home", "ship it to" (break test of
 # 4fe9b44, H1); "currently/located at", "my pickup location", "sent to", "deliver the pizza to", "picked up at" (break
-# test of 9c9c127, H2)
+# test of 9c9c127, H2); "deliver my/our order to" (Codex's review of 4c24dda)
 OWN_PLACE = re.compile(r"\b(?:(?:i['\u2019]?m|i am|we are|we['\u2019]re) (?:currently |now |right now )?(?:located )?at|"
                        r"(?:my|our) (?:pickup |pick-up |delivery )?(?:home|house|address|apartment|place|location)|i live|"
                        r"we live|(?:i['\u2019]?m|i am|we['\u2019]re|we are) staying at|"
-                       r"(?:deliver(?:ed|y)?|send|sent|ship) (?:it |them |the \w+ )?to|pick (?:me|us) up (?:at|from)|"
+                       r"(?:deliver(?:ed|y)?|send|sent|ship) (?:it |them |(?:the|my|our) \w+ )?to|pick (?:me|us) up (?:at|from)|"
                        r"picked up (?:at|from)|from my|address is)\b", re.I)
 # a ride from the street itself: where the customer is (not "a ride from X to <street>", a destination, often a
 # business); and the customer's own words in the 30 characters after the street ("..., that's where I live")
