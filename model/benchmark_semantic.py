@@ -52,6 +52,12 @@ RUNTIME = ("transformers_js_version", "onnxruntime_node_version")
 WINDOW = 32  # words (whitespace-separated) a window holds; longer texts are windowed
 STRIDE = 16  # words between the starts of two windows, so any 17 consecutive words are whole in one window
 MIN_WORDS = 8  # a benchmark text, or a corpus string on its own, of fewer words is not embedded
+# a corpus string's whitespace token longer than LONG characters (text written without spaces: Chinese, Japanese,
+# Thai) is windowed by characters too, CHAR_WINDOW every CHAR_STRIDE, after the word windows, which stay as they
+# were (break test of a714e75, H12: such text had no window and was never scored)
+LONG = 24
+CHAR_WINDOW = 64
+CHAR_STRIDE = 32
 BATCH = 64
 # a record's score, as the report and the scores file give it and as it is compared with the threshold: the
 # calibration counts the scores file's, so the scan flags on the same rounded value (break test of a714e75, H9)
@@ -74,7 +80,7 @@ def record_windows(r):
     """The windows of a corpus record, as [(where, text)], distinct: each string of MIN_WORDS words or more on its
     own ("string i", its place among the record's strings), and the record's strings of two words or more joined in
     order, the windows of which span two of them ("joined"), so a text split across two fields (two turns) is
-    whole in one window."""
+    whole in one window; then the windows of characters of each token longer than LONG ("string i, characters")."""
     toks = [s.split() for s in bf._strings(r)]
     out = {}
     for i, t in enumerate(toks):
@@ -89,6 +95,11 @@ def record_windows(r):
     for a, b in spans(len(seq)):
         if owner[a] != owner[b - 1]:
             out.setdefault(" ".join(seq[a:b]), "joined")
+    for i, t in enumerate(toks):
+        for w in t:
+            if len(w) > LONG:
+                for a, b in spans(len(w), CHAR_WINDOW, CHAR_STRIDE):
+                    out.setdefault(w[a:b], f"string {i}, characters")
     return [(where, text) for text, where in out.items()]
 
 

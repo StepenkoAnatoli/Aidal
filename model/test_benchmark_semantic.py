@@ -364,6 +364,37 @@ class Windows(unittest.TestCase):
         self.assertFalse(any(t.startswith("user") or " user " in t for t in joined))  # one-word roles left out
         self.assertEqual(len(set(t for _, t in got)), len(got))
 
+    def test_text_written_without_spaces_is_windowed_by_characters_and_scored(self):
+        # break test of a714e75, H12: a string in a script written without spaces (Chinese, Japanese, Thai) is one
+        # whitespace token, so it had no window and was never scored, even at the lowest threshold
+        han = "".join(chr(0x4E00 + (i * 37) % 2000) for i in range(300))  # made up, no meaning intended
+        thai = "".join(chr(0x0E01 + (i * 7) % 46) for i in range(200))
+        for name, text in (("han", han), ("thai", thai)):
+            with self.subTest(name):
+                got = [t for _, t in sem.record_windows({"text": text})]
+                self.assertTrue(got)
+                self.assertTrue(all(t in text and len(t) <= sem.CHAR_WINDOW for t in got))
+                for i in range(len(text) - sem.CHAR_STRIDE):  # any CHAR_STRIDE + 1 characters whole in one window
+                    self.assertTrue(any(text[i:i + sem.CHAR_STRIDE + 1] in t for t in got), i)
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        corpus = records(tmp, [{"text": han}, {"text": thai}])
+        emb = embeddings(tmp)
+        desc, _, sha = sem.load_embeddings(emb)
+        report = sem.scan(corpus, desc, sha, StandIn(emb), -1.0, desc["weights_sha256"])  # every scored record
+        self.assertEqual(sorted(m["line"] for m in report["flagged"]), [1, 2])
+
+    def test_the_word_windows_of_space_separated_text_are_as_they_were(self):
+        # the same finding: a token longer than LONG characters adds windows of its characters after the record's
+        # word windows, which stay as they were (the embeddings and the calibration were made with them)
+        words = [f"w{i}" for i in range(40)]
+        as_were = [" ".join(words[a:b]) for a, b in sem.spans(len(words))]
+        self.assertEqual([t for _, t in sem.record_windows({"text": " ".join(words)})], as_were)
+        token = "x" * (sem.LONG + 1)
+        got = [t for _, t in sem.record_windows({"text": " ".join(words) + " " + token})]
+        words.append(token)
+        self.assertEqual(got, [" ".join(words[a:b]) for a, b in sem.spans(len(words))] + [token])
+
     def test_benchmark_texts_under_min_words_are_not_embedded_and_long_ones_are_windowed(self):
         listed = {"texts": [{"id": "a", "words": 7, "text": "one two three four five six seven"},
                             {"id": "b", "words": 40, "text": " ".join(f"w{i}" for i in range(40))}]}
