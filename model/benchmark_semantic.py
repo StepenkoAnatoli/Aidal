@@ -314,6 +314,8 @@ def check_corpus(corpus, embeddings, models, corpus_sha256, bank_sha256, threads
     record = {"embeddings_sha256": emb_sha256,
               **{k: report[k] for k in ("model", "dtype", "weights_sha256", "window", "min_words", "bank_sha256",
                                         "threshold", "corpus_sha256", "records", "windows")},
+              # break test of a714e75, H10: every field the pin was compared on here, so train.py compares them too
+              **{k: emb[k] for k in DESCRIBED},
               "benchmark_commit": entry["benchmark_commit"], "splits": emb["splits"], "flagged": len(report["flagged"])}
     return record, [{"layer": "semantic", **m} for m in report["flagged"]]
 

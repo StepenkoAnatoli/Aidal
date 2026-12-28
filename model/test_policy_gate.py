@@ -702,6 +702,24 @@ class BenchmarkReviewQueueTests(unittest.TestCase):
                 self.assertIn("embeddings", str(e.exception))
         pin_embeddings(self.tmp / "embeddings.json")
 
+    def test_train_py_compares_every_field_of_the_pin_run_file_compares(self):
+        # break test of a714e75, H10: run-file compares the pin's DESCRIBED fields, train.py compared fewer, so a pin
+        # edited after the run file (texts_sha256, count, dim, prefix, pooling), still approved, passed at train time
+        import benchmark_fingerprints as bf
+        import benchmark_semantic as sem
+        from test_benchmark_semantic import pin_embeddings
+        emb = self.tmp / "embeddings.json"
+        changes = {"texts_sha256": "2" * 64, "count": 99, "dim": 7, "prefix": "passage: ", "pooling": "cls"}
+        for key, value in changes.items():
+            with self.subTest(key), approved_toy_run(self.tmp, self.corpus, benchmark_fingerprints=self.fp) as run:
+                policy_gate.require_approved_data(run.approval, self.corpus, run="test")  # the control
+                pin_embeddings(emb, **{key: value})
+                with self.assertRaises(SystemExit) as e:
+                    policy_gate.require_approved_data(run.approval, self.corpus, run="test")
+                self.assertIn(key, str(e.exception))
+            pin_embeddings(emb)
+        self.assertLessEqual({*sem.DESCRIBED, "threshold", "benchmark_commit"}, set(bf.EMBEDDINGS_PINNED))
+
     def test_train_py_refuses_embeddings_of_another_bank_than_the_runs(self):
         # Codex's review of 71ca7bf (P2): the embeddings pin's bank_sha256 was not compared at train time, and the
         # run file's record of the scan kept no bank hash, so a run approved before the pin's bank changed trained

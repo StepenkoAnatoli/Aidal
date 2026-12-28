@@ -368,9 +368,11 @@ def require_clean(corpus, path):
 
 # what a pin entry says of its export, and train.py compares with the run file's record of the check
 PINNED = ("bank_sha256", "runs", "benchmark_commit", "sources", "unicode_version", "format", "short", "paraphrases")
-# what an embeddings pin entry says, and train.py compares with the run file's record of the semantic scan
-EMBEDDINGS_PINNED = ("model", "dtype", "weights_sha256", "window", "min_words", "bank_sha256", "threshold",
-                     "benchmark_commit")
+# what an embeddings pin entry says, and train.py compares with the run file's record of the semantic scan: every
+# field run-file compares (benchmark_semantic.DESCRIBED, the threshold and the benchmark commit; break test of
+# a714e75, H10)
+EMBEDDINGS_PINNED = ("model", "dtype", "prefix", "pooling", "weights_sha256", "dim", "count", "window", "min_words",
+                     "bank_sha256", "texts_sha256", "threshold", "benchmark_commit")
 
 
 def main():
