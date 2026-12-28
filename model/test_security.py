@@ -248,18 +248,21 @@ PERMISSIONS = re.compile(r"""(?:^|(?<=[\s{,]))(["']?)permissions\1[ \t]*:""", re
 READ_ONLY = {"read", "none", "read-all"}
 USES = re.compile(r"""(?<![\w-])(["']?)uses\1[ \t]*:""")
 ACTION = re.compile(r"[\w.-]+/[\w.-]+(?:/[^\s@]+)?@[\w./-]+|\./\S*|docker://\S+")
-QUOTE_STARTS = re.compile(r"(?:^|[\[{,:]|(?:^|\s)[-?])\s*$")
 BLOCK_SCALAR = re.compile(r"(?:(?:^|\s)-|:)\s+[|>][1-9+-]{0,2}$|^\s*[|>][1-9+-]{0,2}$")
+SPACE = ("", " ", "\t")
 
 
 def yaml_without_comments(text):
-    """(text, structure) for a workflow. text has its comments removed: a # starts one only outside quotes and
-    outside a block scalar. structure is text with the part of a line inside a multi-line quoted scalar, and each
-    line of a block scalar, blanked, so that only keys are read there. A quote starts a scalar after a key's
-    colon, a - or a flow bracket, and is followed across lines; a block scalar (| or > ending a line) runs while
-    lines are blank or indented deeper than its key."""
-    kept_lines, structure, quote, block = [], [], None, None
-    for line in text.split("\n"):
+    """(text, structure, unreadable) for a workflow. text has its comments removed: a # starts one only outside
+    quotes and outside a block scalar. structure is text with the part of a line inside a multi-line quoted scalar,
+    and each line of a block scalar, blanked, so that only keys are read there. A quote starts a scalar only where
+    a node starts (a line's start; after a ": ", "- " or "? "; in a flow collection after its bracket or a comma);
+    elsewhere it is a plain scalar's text, as YAML reads it. A quoted scalar is followed across lines; a block
+    scalar (| or > ending a line) runs while lines are blank or indented deeper than its key. unreadable is
+    (line, what) for each form this reader does not follow."""
+    kept_lines, structure, unreadable = [], [], []
+    quote, block, flow, node, plain, deeper = None, None, 0, True, False, None
+    for row, line in enumerate(text.split("\n"), 1):
         indent = len(line) - len(line.lstrip())
         if block is not None:
             if not line.strip() or indent > block:
@@ -267,23 +270,46 @@ def yaml_without_comments(text):
                 structure.append("")
                 continue
             block = None
+        if quote is None and not flow:  # a block-context line starts a node, unless it goes on with a plain scalar
+            first = line.lstrip()[:2]
+            if deeper is not None and indent > deeper and first and (
+                    first[0] in "\"'[{&!" or first[0] in "-?:" and first[1:] in SPACE):
+                unreadable.append((row, "a quote, bracket or indicator inside a plain scalar"))
+            node, plain = True, False
         inside, closed, kept, i = quote is not None, None, "", 0
         while i < len(line):
-            ch = line[i]
+            ch, after = line[i], line[i + 1:i + 2]
             if quote:
                 if quote == '"' and ch == "\\":
                     kept, i = kept + line[i:i + 2], i + 2
                     continue
-                if ch == quote and quote == "'" and line[i + 1:i + 2] == "'":
+                if ch == quote and quote == "'" and after == "'":
                     kept, i = kept + "''", i + 2
                     continue
                 if ch == quote:
-                    quote = None
+                    quote, node = None, False
                     closed = len(kept) + 1 if closed is None else closed
             elif ch == "#" and (i == 0 or line[i - 1] in " \t"):
                 break
-            elif ch in "\"'" and QUOTE_STARTS.search(kept):
-                quote = ch
+            elif ch == ":" and after in ("'", '"'):
+                unreadable.append((row, "a quote right after a colon"))
+            elif ch in " \t":
+                pass
+            elif node:
+                if ch in "\"'":
+                    quote = ch
+                elif ch in "[{":
+                    flow += 1
+                elif ch in "]}" and flow:
+                    flow, node = flow - 1, False
+                elif ch in "|>" and not flow:
+                    node = False
+                elif not (ch in "-?:" and after in SPACE or ch == "," and flow):
+                    node, plain = False, True
+            elif ch == ":" and (after in SPACE or not plain or flow and after in ",[]{}") or ch == "," and flow:
+                node, plain = True, False
+            elif ch in "]}" and flow:
+                flow, plain = flow - 1, False
             kept, i = kept + ch, i + 1
         kept = kept.rstrip()
         kept_lines.append(kept)
@@ -291,7 +317,9 @@ def yaml_without_comments(text):
         if quote is None and BLOCK_SCALAR.search(kept):
             lead = re.match(r"(\s*)((?:-\s+)*)", kept)
             block = len(lead.group(1)) if re.fullmatch(r"\s*(?:-\s+)*[|>][1-9+-]{0,2}", kept) else len(lead.group(0))
-    return "\n".join(kept_lines), "\n".join(structure)
+        if kept.strip():
+            deeper = indent if plain and quote is None and not flow else None
+    return "\n".join(kept_lines), "\n".join(structure), unreadable
 
 
 def unquote(value):
@@ -427,7 +455,7 @@ def workflow_problems(name, text):
     parser (CI installs none), on yaml_without_comments: every permissions value must be read, none or read-all;
     every uses value must be a one-line action reference; and every checkout step must set
     persist-credentials: false in its own with. Some shapes these rules cannot read count as a problem."""
-    body, structure = yaml_without_comments(text)
+    body, structure, unreadable = yaml_without_comments(text)
     problems = []
     if re.search(r"\b(?:pull_request_target|workflow_run)\b", body):
         problems.append(f"{name}: a pull_request_target or workflow_run trigger runs with the base repository's secrets")
@@ -445,7 +473,7 @@ def workflow_problems(name, text):
         if not found or any(v != "false" for v in found):
             problems.append(f"{name}: a checkout step without persist-credentials: false keeps the token on disk")
             break
-    return problems
+    return problems + [f"{name}:{row}: YAML this check cannot read ({what})" for row, what in dict.fromkeys(unreadable)]
 
 
 def write_notebook(path, *sources):
@@ -736,6 +764,27 @@ class WorkflowTests(unittest.TestCase):
         with self.subTest("a key inside a block scalar"):
             steps = checkout + "      - run: |\n          echo permissions: granted\n"
             self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), [])
+
+    def test_a_quote_inside_a_plain_scalar_does_not_hide_the_keys_after_it(self):
+        # Break test of 1da422d, H1: in name: Check v7:'s scores the reader opened a quote that YAML does not have,
+        # and the keys after it went unread. PyYAML and Ruby's Psych read each name below as a plain scalar.
+        bare = ["planted: a checkout step without persist-credentials: false keeps the token on disk"]
+        for name in ("Fetch v7, 's weights", "Fetch v7 - 's weights", "Fetch v7,'s weights", "Fetch v7['s weights",
+                     "Fetch v7 -'s weights"):
+            with self.subTest(name):
+                steps = (f"      - name: {name}\n        run: echo hi\n      - uses: actions/checkout@v4\n"
+                         "      - run: echo 'done'\n")
+                self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), bare)
+        with self.subTest("a quote right after a colon"):
+            job = "    name: Check v7:'s scores\n    permissions:\n      contents: \"write\"\n"
+            self.assertEqual(workflow_problems("planted", self.workflow(job=job)),
+                             ["planted: asks for a write permission, or for one this check cannot read",
+                              "planted:7: YAML this check cannot read (a quote right after a colon)"])
+        with self.subTest("a quote that starts a plain scalar's next line"):
+            steps = ("      - name: Fetch v7\n          's weights\n        run: echo hi\n      - uses: actions/checkout@v4\n"
+                     "      - run: echo 'done'\n")
+            self.assertIn("planted:10: YAML this check cannot read (a quote, bracket or indicator inside a plain scalar)",
+                          workflow_problems("planted", self.workflow(steps=steps)))
 
 
 if __name__ == "__main__":
