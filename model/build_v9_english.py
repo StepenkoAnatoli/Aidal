@@ -220,11 +220,13 @@ def private_data(text, phone_asked=False):
 
 
 # a street's name: words (O'Farrell, Wilkes-Barre, St. James), or a number or an ordinal (5th Avenue, 42nd Street;
-# Codex's review of ff27851)
-STREET = re.compile(r"\b\d{1,5}[A-Za-z]?\s+(?:[NSEW]\.?\s+)?(?:(?:St\.|(?:[A-Z]['\u2019])?[A-Z][a-z]+(?:-[A-Z][a-z]+)*|"
-                    r"\d{1,4}(?:st|nd|rd|th)?)\s+){1,3}(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Dr|Drive|Ln|Lane|"
-                    r"Way|Ct|Court|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace|Hwy|Highway|Trl|Trail|Sq|Square|Loop|Crescent|Pike)\b",
-                    re.I)
+# Codex's review of ff27851); up to four words, Jr. among them, and Walk, Row, Plaza, Alley, Park and Point, these
+# capitalised only, since in lower case they are everyday words ("a 10 minute walk", "the park") (break test of
+# 9c9c127, H10)
+STREET = re.compile(r"\b\d{1,5}[A-Za-z]?\s+(?:[NSEW]\.?\s+)?(?:(?:St\.|Jr\.|(?:[A-Z]['\u2019])?[A-Z][a-z]+(?:-[A-Z][a-z]+)*|"
+                    r"\d{1,4}(?:st|nd|rd|th)?)\s+){1,4}(?:St|Street|Ave|Avenue|Rd|Road|Blvd|Boulevard|Dr|Drive|Ln|Lane|"
+                    r"Way|Ct|Court|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace|Hwy|Highway|Trl|Trail|Sq|Square|Loop|Crescent|Pike|"
+                    r"(?-i:Walk|Row|Plaza|Alley|Park|Point))\b", re.I)
 # the curly apostrophe as well as the straight one; "we live", "staying at", "our home", "ship it to" (break test of
 # 4fe9b44, H1)
 OWN_PLACE = re.compile(r"\b(?:i['\u2019]?m at|i am at|we are at|we['\u2019]re at|(?:my|our) (?:home|house|address|apartment|"
@@ -251,7 +253,7 @@ PLACE_ASKED = re.compile(r"\b(?:pick (?:you|u) up|where (?:are|r) (?:you|u)(?=\s
 
 def customer_address(text, agent=False, asked=False):
     """Whether a customer's turn gives a street address as where they are, live or want something delivered: a
-    street address (a number, one to three words, numbers or ordinals and a street type) with "I'm at", "my home",
+    street address (a number, one to four words, numbers or ordinals and a street type) with "I'm at", "my home",
     "I live", "deliver to", "pick me up at" or the like in the 50 characters before it. The pattern scan of the
     kept Taskmaster-1 dialogues (taskmaster1-privacy-check.md) found 111 such dialogues; GPT's review of b11aa03
     asked for them to be dropped or kept by decision, and they are dropped. A business's address, with no such

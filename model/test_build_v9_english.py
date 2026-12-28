@@ -1406,6 +1406,19 @@ class PrivacyFilterTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertFalse(b.customer_address(text))
 
+    def test_a_customer_address_on_a_walk_row_plaza_alley_park_or_point_or_of_four_words_is_found(self):
+        # break test of 9c9c127, H10: these street types were not in STREET, and a name of four words (one of them
+        # Jr.) did not fit its one to three
+        for text in ("My address is 12 Zibber Walk.", "I live at 8 Zibber Row.", "I'm at 3 Zibber Plaza.",
+                     "I live at 5 Zibber Alley.", "My address is 9 Zibber Park.", "I'm at 2 Zibber Point.",
+                     "I live at 400 Zib Zab Zob Jr Blvd.", "I live at 400 Zib Zab Zob Jr. Blvd."):
+            with self.subTest(text=text):
+                self.assertTrue(b.customer_address(text))
+        for text in ("Is that the blorvat shop at 12 Zibber Plaza?",  # a business: no cue
+                     "I live a 10 minute walk from the blorvat park."):  # lower case: an everyday word, not a type
+            with self.subTest(text=text):
+                self.assertFalse(b.customer_address(text))
+
     def test_the_build_lists_dropped_taskmaster_dialogues_by_id_and_category_only(self):
         t = BuildTests("test_the_corpus_has_only_the_pinned_sources_and_no_duplicates")
         t.setUp()
