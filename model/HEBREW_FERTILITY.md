@@ -41,7 +41,9 @@ the same split and intent in both locales, and unless each file has its recorded
 **Counting** (as in `fertility.json`, field `counting`):
 
 - tokens: `len(sp.encode(utt))`, no BOS or EOS, SentencePiece's dummy prefix included;
-- words: `len(utt.split())`, runs of non-whitespace, as `build_v9_english.py` counts words;
+- words: `len(utt.split())`, runs of non-whitespace, as `build_v9_english.py` counts words. A run with no Hebrew
+  letter counts as a word too: in he-IL, 215 of train's 65,528 runs, 26 of dev's 11,485 and 42 of test's 16,726
+  (counted for the break test of 58ca942);
 - characters: `len(utt)`, spaces included;
 - byte fallback and unknown shares: pieces for which `sp.is_byte` or `sp.is_unknown` is true, over all pieces, as
   `tokenizer_report.py` counts them. Unknown is 0.0% everywhere, since every tokenizer here has byte fallback;
