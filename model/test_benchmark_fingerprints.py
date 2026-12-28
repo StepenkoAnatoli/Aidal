@@ -80,6 +80,15 @@ def pin(path, status="approved", **changes):
     p.write_text(json.dumps(pinned), encoding="utf-8")
 
 
+def unpin(path, kind="exports"):
+    """Take the file at `path` out of the tests' pin. The pin is one per process and keyed by the file's hash, so
+    without this a file made unpinned has the entry of any earlier test's file of the same bytes."""
+    p = use_test_pin()
+    pinned = json.loads(p.read_text(encoding="utf-8"))
+    pinned.get(kind, {}).pop(bf.sha256_file(path), None)
+    p.write_text(json.dumps(pinned), encoding="utf-8")
+
+
 def under_test_pin(script, stand_in=False):
     """The command line that runs `script` (benchmark_fingerprints.py or policy_gate.py) with the tests' pin in
     place of the committed one: the subprocess tests' files are pinned there only. `stand_in`: the semantic
@@ -123,6 +132,8 @@ def fingerprint_file(folder, texts=(BENCH_TEXT,), canary_text=CANARY, pinned="ap
     path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     if pinned:
         pin(path, pinned)
+    else:
+        unpin(path)
     return path
 
 
@@ -395,6 +406,17 @@ class GptReviewOf7c8041e(unittest.TestCase):
             with self.subTest(status=status), self.assertRaises(SystemExit) as e:
                 bf.load(fingerprint_file(self.tmp, pinned=status))
             self.assertIn("benchmark-fingerprints.lock.json", str(e.exception))
+
+    def test_a_file_made_unpinned_is_not_pinned_by_an_earlier_entry(self):
+        # break test of a714e75, random order: the tests' pin is one per process and keyed by the file's hash, so a
+        # file made with pinned=None loaded when an earlier test had pinned the same bytes as approved
+        approved = fingerprint_file(self.tmp)
+        (self.tmp / "unpinned").mkdir()
+        path = fingerprint_file(self.tmp / "unpinned", pinned=None)
+        self.assertEqual(path.read_bytes(), approved.read_bytes())
+        with self.assertRaises(SystemExit) as e:
+            bf.load(path)
+        self.assertIn("not pinned", str(e.exception))
 
     def test_runs_changed_under_the_same_bank_hash_are_refused(self):
         path = fingerprint_file(self.tmp)

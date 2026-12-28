@@ -24,7 +24,7 @@ from unittest.mock import patch
 import benchmark_attacks as attacks
 import benchmark_fingerprints as bf
 import benchmark_semantic as sem
-from test_benchmark_fingerprints import BENCH_TEXT, CLEAN, LONG_TEXT, records, use_test_pin
+from test_benchmark_fingerprints import BENCH_TEXT, CLEAN, LONG_TEXT, records, unpin, use_test_pin
 
 HERE = Path(__file__).resolve().parent
 OTHER_BENCH = "A deposit for a wedding cake is returned in full when the order is cancelled a week ahead"
@@ -149,6 +149,8 @@ def embeddings(folder, texts=(BENCH_TEXT, OTHER_BENCH, LONG_TEXT), pinned="appro
     path.write_text(json.dumps(data), encoding="utf-8")
     if pinned:
         pin_embeddings(path, pinned)
+    else:
+        unpin(path, "embeddings")
     return path
 
 
@@ -586,6 +588,17 @@ class ReportAndPin(unittest.TestCase):
                 with self.assertRaises(SystemExit) as e:
                     self.check(emb, models=folder / "models")
                 self.assertIn(says, str(e.exception))
+
+    def test_an_embeddings_file_made_unpinned_is_not_pinned_by_an_earlier_entry(self):
+        # break test of a714e75, random order: the tests' pin is one per process and keyed by the file's hash, so an
+        # embeddings file made with pinned=None passed when an earlier one of the same bytes was pinned (setUp's here)
+        folder = self.tmp / "unpinned"
+        folder.mkdir()
+        emb = embeddings(folder, pinned=None)
+        self.assertEqual(emb.read_bytes(), self.emb.read_bytes())
+        with self.assertRaises(SystemExit) as e:
+            self.check(emb, models=folder / "models")
+        self.assertIn("not pinned", str(e.exception))
 
     def test_embeddings_or_a_pin_that_do_not_name_the_code_are_refused(self):
         # the same finding: a file made, or a pin entry written, before they were recorded (the committed entry is one)
