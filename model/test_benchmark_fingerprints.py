@@ -330,6 +330,28 @@ class FableReviewOfDbc6821(unittest.TestCase):
         self.assertIn("git", str(e.exception))
         bf.load(fp)  # the control
 
+    def test_a_path_into_this_repository_by_a_bind_mount_is_refused(self):
+        # break test of a714e75, H15: require_private judged "inside this repository" by path, so this repository's
+        # model folder bind-mounted elsewhere (as in a container) took a private file inside the repository
+        if not shutil.which("unshare") or not shutil.which("mount"):
+            self.skipTest("no unshare or mount here: a bind mount needs a user and mount namespace (Linux)")
+        mnt = Path(self.tmp) / "elsewhere" / "mnt"
+        mnt.mkdir(parents=True)
+        child = ("import sys; sys.path.insert(0, sys.argv[1]); from pathlib import Path; import benchmark_fingerprints "
+                 "as bf\nfor p in sys.argv[2:]:\n    try:\n        bf.require_private(p, 'a test file', must_exist=False)"
+                 "\n        print('accepted')\n    except SystemExit:\n        print('refused')")
+        try:  # the mount is this namespace's only, and ends with it; nothing is written
+            got = subprocess.run(["unshare", "-rm", "sh", "-c", 'mount --bind "$1" "$2" && shift 2 && exec "$@"', "sh",
+                                  str(HERE), str(mnt), sys.executable, "-B", "-c", child, str(HERE),
+                                  str(mnt / "queue.json"), str(HERE / "queue.json"), str(Path(self.tmp) / "queue.json")],
+                                 capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.SubprocessError) as e:
+            self.skipTest(f"no user and mount namespace here ({e})")
+        if got.returncode != 0 or not got.stdout.strip():
+            self.skipTest(f"no user and mount namespace or bind mount here ({got.stderr.strip()[-200:]})")
+        # through the mount; the direct path (the control); a private folder (the control)
+        self.assertEqual(got.stdout.split(), ["refused", "refused", "accepted"])
+
     def test_benchmark_text_under_any_key_of_a_record_is_found(self):
         # benchmark review (7): prompts under a "prompt" or "messages" key were not scanned
         fp = bf.load(fingerprint_file(self.tmp))

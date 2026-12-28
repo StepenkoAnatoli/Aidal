@@ -21,6 +21,7 @@ found too. Exact digests only: a paraphrase that is not one of the canaries is n
 """
 import hashlib
 import json
+import os
 import re
 import sys
 import unicodedata
@@ -59,6 +60,7 @@ SHORT_VECTOR_RUNS = (
 )
 HEX = re.compile(r"[0-9a-f]{64}")
 _SPLIT = None
+_FOLDERS = None
 
 
 def _split():
@@ -100,11 +102,36 @@ def sha256_file(path):
     return h.hexdigest()
 
 
+def _repository_folders():
+    """The (st_dev, st_ino) of this repository's folder and of every folder in it but .git's, read once: a folder
+    is the repository's under any path that reaches it (break test of a714e75, H15: resolve() does not map a bind
+    mount, or on macOS another letter case, back to this path)."""
+    global _FOLDERS
+    if _FOLDERS is None:
+        found = set()
+        for top, dirs, _ in os.walk(ROOT):
+            dirs[:] = [d for d in dirs if d != ".git"]
+            st = os.stat(top)
+            found.add((st.st_dev, st.st_ino))
+        _FOLDERS = found
+    return _FOLDERS
+
+
 def require_private(path, what, must_exist=True):
     """`path`, resolved, if it may hold a private file of the benchmark's: outside this repository, which is
-    public, outside any other git checkout, and with one hard link; or a stop naming `what`."""
+    public, by its path and by the identity (device and inode) of each folder on it that exists, outside any other
+    git checkout, and with one hard link; or a stop naming `what`."""
     path = Path(path).resolve()
-    if path == ROOT or ROOT in path.parents:
+    inside = path == ROOT or ROOT in path.parents
+    for p in (path, *path.parents):
+        if inside:
+            break
+        try:
+            st = p.stat()
+        except OSError:
+            continue  # not there yet
+        inside = (st.st_dev, st.st_ino) in _repository_folders()
+    if inside:
         raise SystemExit(f"Stop: {path} is inside the Aidal repository, which is public. Keep {what} outside it, "
                          "private like the benchmark items.")
     # Fable's review of dbc6821: resolve() sees neither a hard link to a file in this repository nor another
