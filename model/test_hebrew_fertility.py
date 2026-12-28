@@ -1,4 +1,5 @@
 """Hebrew fertility measurement (hebrew_fertility.py), offline on made-up text. Needs sentencepiece."""
+import hashlib
 import itertools
 import json
 import tempfile
@@ -13,6 +14,7 @@ except ImportError:
 
 import build_v9_english as b
 import hebrew_fertility as hf
+from test_hebrew_router_baseline import fake_massive, rewritten_between_reads
 
 EN = ["Customer: my order did not arrive and I would like a refund please",
       "Agent: I am sorry to hear that, could you give me the order number",
@@ -156,6 +158,37 @@ class HebrewFertilityTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 hf.load_massive(root, check=False)
 
+
+    def test_load_massive_parses_the_bytes_it_checked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            hashes = fake_massive(root)
+            for loc in hf.LOCALES:
+                path = root / "data" / f"{loc}.jsonl"
+                first = path.read_bytes()
+                rows = [json.loads(line) for line in first.decode("utf-8").splitlines()]
+                later = "".join(json.dumps(dict(r, utt="qq zz")) + "\n" for r in rows).encode()  # ids unchanged
+                with patch.dict(hf.FILES, hashes), rewritten_between_reads(path, first, later):
+                    got = hf.load_massive(root)[loc]
+                self.assertEqual([r["utt"] for r in got], [r["utt"] for r in rows], loc)
+
+    def test_candidates_record_the_hash_of_the_corpus_they_trained_on(self):
+        trained = []
+
+        def train(lines, prefix, vocab):
+            trained.append(lines)
+            return {"model": f"{Path(prefix).name}.model", "vocab_size": vocab}
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            path = corpus(tmp / "c.jsonl", 600)
+            first = path.read_bytes()
+            later = "".join(json.dumps(dict(r, text="zqzq " + r["text"])) + "\n"
+                            for r in map(json.loads, first.decode("utf-8").splitlines())).encode()
+            with patch.object(hf, "train", train), rewritten_between_reads(path, first, later):
+                m = hf.candidates(massive(400), path, tmp / "out", sizes=(450,), shares=(25,), full=(450,))
+        self.assertEqual(len(trained), 3)
+        self.assertFalse(any("zqzq" in line for lines in trained for line in lines))  # trained on the first version
+        self.assertEqual(m["corpus_sha256"], hashlib.sha256(first).hexdigest())
 
 if __name__ == "__main__":
     unittest.main()
