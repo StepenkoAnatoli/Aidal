@@ -83,8 +83,11 @@ Nothing to download, no training, microseconds per request, and every decision c
 scenarios (not the 60 intents), written by Claude from its own Hebrew and 8 train utterances per scenario, and
 committed (ee4ccfc) before the dev result (3814488). The 8 were drawn outside the repository: no committed code draws
 the "seed 1" sample the rules file names, and their ids are not recorded. The most matching keywords win; a tie or no
-match abstains. On he-IL dev ([`hebrew/keyword_baseline_dev.json`](hebrew/keyword_baseline_dev.json); how it was made
-is in section 5):
+match abstains. Keywords match by code point, with no folding: two keywords (one of `iot`'s, one of `music`'s) hold an
+apostrophe written as U+0027, which does not match a geresh written as U+05F3 or U+2019. Folding those forms (and
+U+2018, U+0060, U+00B4, U+02BC) to U+0027 would match 2 more train utterances (both `iot`) and no more dev utterances,
+and would change no dev route (counted for the break test of 58ca942). On he-IL dev
+([`hebrew/keyword_baseline_dev.json`](hebrew/keyword_baseline_dev.json); how it was made is in section 5):
 
 | Measure, 2,033 dev utterances, 18 scenarios | Value |
 | --- | ---: |
