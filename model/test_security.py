@@ -462,7 +462,9 @@ class CheckpointLoadingTests(unittest.TestCase):
     def test_every_torch_load_reads_weights_only(self):
         files = tracked_files()
         self.assertEqual(loading_problems(files), [])
-        self.assertTrue(any("torch.load" in src for _, src, _ in python_sources(files)), "the scan read no loader")
+        scanned = {name: src for name, src, _ in python_sources(files)}
+        self.assertTrue(all("torch.load" in scanned.get(n, "") for n in ("model/generate.py", "model/train.py")),
+                        "the scan read no loader")
 
     def test_the_check_finds_each_unsafe_form(self):
         bad = {"import torch\ntorch.load(p)": 1, "import torch as t\nt.load(p, weights_only=False)": 1,
