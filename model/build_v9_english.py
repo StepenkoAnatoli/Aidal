@@ -226,10 +226,13 @@ STREET = re.compile(r"\b\d{1,5}[A-Za-z]?\s+(?:[NSEW]\.?\s+)?(?:(?:St\.|(?:[A-Z][
 OWN_PLACE = re.compile(r"\b(?:i['\u2019]?m at|i am at|we are at|we['\u2019]re at|(?:my|our) (?:home|house|address|apartment|"
                        r"place)|i live|we live|(?:i['\u2019]?m|i am|we['\u2019]re|we are) staying at|"
                        r"(?:deliver(?:ed|y)?|send|ship) (?:it )?to|pick (?:me|us) up (?:at|from)|from my|address is)\b", re.I)
-# the agent's turn gives the customer's address back: "the car will pick you up at ...", "deliver it to your home at ..."
-YOUR_PLACE = re.compile(r"\b(?:pick (?:you|u) up (?:at|from)|your (?:home|house|address|apartment|place|location)|"
-                        r"(?:deliver(?:ed|y)?|send|ship) (?:it )?to (?:you|your)|you['\u2019]?re at|you are at|you live)\b",
-                        re.I)
+# the agent's turn gives the customer's address back: "the car will pick you up at ...", "deliver it to your home at ...";
+# "your delivery/pickup address", "deliver the order to", "sending the driver to", "meet you at" (break test of
+# 9c9c127, H4). "send/ship it to" with no "you/your" stays unread: it can be the business's own place (a return)
+YOUR_PLACE = re.compile(r"\b(?:pick (?:you|u) up (?:at|from)|your (?:delivery |pickup |pick-up )?(?:home|house|address|apartment|"
+                        r"place|location)|(?:deliver(?:ed|y)?|send|ship) (?:it )?to (?:you|your)|you['\u2019]?re at|you are at|"
+                        r"you live|deliver(?:ed|ing|y)? (?:it |them |the \w+ |your \w+ )?to|"
+                        r"send(?:ing)? (?:the|a|your) (?:driver|car|cab|taxi) to|meet (?:you|u) at)\b", re.I)
 # the turn before asks where the customer is or wants something delivered: not "where are you going", "headed" or
 # the like, which asks for a destination, often a business. Since the break test of 9c9c127 (H1) also "where ...
 # delivered/sent/shipping" and "what address ... send" within 30 characters, and "the delivery/home address"; not

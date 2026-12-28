@@ -1548,6 +1548,28 @@ class PrivacyFilterTests(unittest.TestCase):
         self.assertEqual([k[0] for k in kept], list(others))
         self.assertEqual(dropped, [(f"ask{i}", ["address"]) for i in range(len(asks))])
 
+    def test_the_agent_giving_back_a_delivery_or_pickup_address_is_found(self):
+        # break test of 9c9c127, H4: YOUR_PLACE needed the noun right after "your", and "to you/your" after deliver,
+        # so "your delivery address is ..." or "We'll deliver it to <street>" in the agent's turn was missed
+        for text in ("Grand, your delivery address is 77 Zibber Lane.", "Your pickup address is 77 Zibber Lane.",
+                     "Your pickup location is 77 Zibber Lane.", "We'll deliver the blorvat to 77 Zibber Lane.",
+                     "Delivering to 77 Zibber Lane now, Zub.", "I'm sending the driver to 77 Zibber Lane.",
+                     "Your driver will meet you at 77 Zibber Lane."):
+            with self.subTest(text=text):
+                self.assertTrue(b.customer_address(text, agent=True))
+        for text in ("You can ship the blorvat to our depot at 12 Main Street.",  # the business's own place
+                     "Please send the blorvat to 12 Main Street, our depot."):
+            with self.subTest(text=text):
+                self.assertFalse(b.customer_address(text, agent=True))
+        dropped = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "self-dialogs.json"
+            path.write_text(json.dumps([{"conversation_id": "echo", "utterances": [
+                {"speaker": "USER", "text": "Send the blorvat home, Zub."},
+                {"speaker": "ASSISTANT", "text": "Grand, your delivery address is 77 Zibber Lane."}]}]))
+            kept = list(b.taskmaster_dialogues(path, dropped=dropped))
+        self.assertEqual((kept, dropped), ([], [("echo", ["address"])]))
+
 
 class SourceSelectionTests(unittest.TestCase):
     def setUp(self):
