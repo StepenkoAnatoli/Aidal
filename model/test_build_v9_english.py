@@ -1598,6 +1598,33 @@ class PrivacyFilterTests(unittest.TestCase):
             with self.subTest(text=text):  # a decimal with no cue; 8 digits; not the 3.4 form
                 self.assertEqual(b.private_data(text), [])
 
+    def test_an_unseparated_seven_or_eight_digit_number_named_a_phone_after_it_is_a_phone(self):
+        # Codex's review of 4c24dda (5079939889): an unseparated number was read for a cue before it only, so
+        # "5550142 is my phone number." was kept; the same words after it, as for a separated number (H3)
+        for text in ("5550142 is my phone number.", "5550142 is my cell, Zub.", "55501423 is my landline.",
+                     "5550142 is my number.", "5550142's my mobile.", "5550142\u2019s my mobile.",
+                     "5550142, that's my cell.", "5550142, that is my cell.", "Zub, 5550142 is our home phone.",
+                     "5550142 (my cell) for the blorvat.", "5550142, call me after six.",
+                     "5550142 is the best number to reach me."):
+            with self.subTest(text=text):
+                self.assertEqual(b.private_data(text), ["phone"])
+        # a phone word right after the number names what it counts; "my order number" is no phone; a date stays a
+        # date; a cue a line on is not read
+        for text in ("We handled 2500000 phone calls last year.", "It sends 1500000 text messages a day.",
+                     "The blorvat sold 5551234 copies, mostly by phone.", "We have 1500000 users on our mobile app.",
+                     "5551234 is my order number.", "5551234 is my confirmation number, Zub.",
+                     "20231105 is my phone's purchase date.", "Zub, 5551234\nis my cell."):
+            with self.subTest(text=text):
+                self.assertEqual(b.private_data(text), [])
+        turn = lambda u: [{"speaker": "USER", "text": u}, {"speaker": "ASSISTANT", "text": "Thanks, Zub."}]
+        dropped = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "self-dialogs.json"
+            path.write_text(json.dumps([{"conversation_id": "tel", "utterances": turn("5550142 is my phone number.")},
+                                        {"conversation_id": "calls", "utterances": turn("We get 2500000 phone calls.")}]))
+            kept = list(b.taskmaster_dialogues(path, dropped=dropped))
+        self.assertEqual(([k[0] for k in kept], dropped), (["calls"], [("tel", ["phone"])]))
+
     def test_a_customer_address_given_in_other_common_ways_is_found(self):
         # break test of 4fe9b44, H1: the curly apostrophe, "we live", "staying at", a Circle or a Terrace, a house
         # number with a letter, the agent giving the address back, and a bare address in answer to "where are you?"

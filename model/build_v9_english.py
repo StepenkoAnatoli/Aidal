@@ -164,6 +164,14 @@ PHONE_CUE_AFTER = re.compile(r"[^\n]{0,25}?\b(?:call|(?:tele|cell|smart)?phone|l
 # (an order or confirmation number, a count), "contact" or "reach" alone (Codex's review of ff27851)
 NAMED_PHONE = re.compile(r"\b(?:call|(?:tele|cell|smart)?phone|landline|tel|ring|mobile|cell|fax|whatsapp|text|sms|dial|"
                          r"(?:reach|contact) (?:me|us)|(?:my|your|his|her|contact) number)\b[^\n]{0,25}$", re.I)
+# and after it, within 25 characters on its line: someone's phone or number after "is", "'s" or a comma, bracket,
+# colon or dash ("5550142 is my phone number", "5550142, that's my cell"), or "call me" and the like; a phone word
+# with none of these before it names what the number counts ("2500000 phone calls", "users on our mobile app")
+# (Codex's review of 4c24dda)
+NAMED_PHONE_AFTER = re.compile(r"[^\n]{0,25}?(?:(?:\bis|['\u2019]s|[,(:\u2013\u2014-]) ?(?:\w+ )?(?:(?:my|our|your|his|her|"
+                               r"their) (?:\w+ )?(?:(?:tele|cell|smart)?phone|landline|mobile|cell|fax|whatsapp)|"
+                               r"(?:my|our|your|his|her|their|contact) number)|\b(?:call|ring|text|phone|reach|contact) "
+                               r"(?:me|us))\b", re.I)
 # a decimal, a year range, a date (2023-11-05, or 20231105 with no separator), a number grouped in thousands
 NOT_PHONE = re.compile(rf"\d+\.\d+|(?:1[5-9]|20)\d\d\s*[{DASHES}]\s*(?:1[5-9]|20)\d\d|\d{{4}}-\d{{2}}-\d{{2}}|"
                        r"(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])|\d{1,3}(?: \d{3})+")
@@ -182,16 +190,16 @@ PHONE_ASKED = re.compile(r"\b(?:(?:tele|cell|smart)?phone|landline|mobile|cell|f
 def _short_phone(text, m, asked=False):
     """A 7- or 8-digit run counts as a phone number only after a word such as "call" or "mobile", or before one
     within 25 characters on its line ("555-1234 is my cell"), or with a leading + or (, or in reply to a turn that
-    asks for a phone (`asked`); with no separator, only after a word that names a phone (NAMED_PHONE) or in such a
-    reply; and never when it is a year range, a date, a decimal (but 555.1234, DOTTED, with such a word or reply) or
-    a number grouped in thousands."""
+    asks for a phone (`asked`); with no separator, only after a word that names a phone (NAMED_PHONE), before words
+    that name it one ("5550142 is my phone number", NAMED_PHONE_AFTER) or in such a reply; and never when it is a year
+    range, a date, a decimal (but 555.1234, DOTTED, with such a word or reply) or a number grouped in thousands."""
     hit, before = m.group(), text[max(0, m.start() - 40):m.start()]
     if NOT_PHONE.fullmatch(hit.strip("()")) and not DOTTED.fullmatch(hit):
         return False
     if asked:
         return True
     if not re.search(rf"[ (){DASHES}._]", hit):
-        return bool(NAMED_PHONE.search(before))
+        return bool(NAMED_PHONE.search(before) or NAMED_PHONE_AFTER.match(text, m.end()))
     return hit.startswith(("+", "(")) or bool(PHONE_CUE.search(before)) or bool(PHONE_CUE_AFTER.match(text, m.end()))
 
 
