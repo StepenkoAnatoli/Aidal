@@ -17,8 +17,10 @@ import codecs
 import io
 import itertools
 import json
+import os
 import re
 import subprocess
+import sys
 import tempfile
 import tokenize
 import unittest
@@ -149,7 +151,8 @@ def passes_weights_only(call):
 def unsafe_loading(name, source, where=None):
     """A torch.load used other than in a call that passes weights_only=True (a literal True), and so each loader in
     LOADERS (one with no keyword in any use); an import of a loader by name, which other modules could call
-    unchecked; or an import of a pickle-family module. A name bound by several imports is read as each of them. A
+    unchecked; or an import of a pickle-family module. A name bound by several imports is read as each of them, and
+    each loader it can name is checked by that loader's rule. A
     module in MODULES used as a value (not the base of a lookup, a call or an operand of a comparison) is a problem,
     as is a dynamic import or sys.modules lookup that names one or a pickle-family module, and a getattr of a
     loader."""
@@ -178,10 +181,11 @@ def unsafe_loading(name, source, where=None):
 
     def resolved(node):
         head, _, rest = dotted(node).partition(".")
-        return [".".join(filter(None, (target, rest))) for target in alias.get(head, set()) | {head}]
+        return [".".join(filter(None, (target, rest))) for target in sorted(alias.get(head, set()) | {head})]
 
     def loads(node):
-        return next(filter(None, map(loader, resolved(node))), None)
+        """Every loader the node can name, each read by its own rule, so that one safe reading hides no other."""
+        return list(dict.fromkeys(filter(None, map(loader, resolved(node)))))
 
     def unsafe(key, call=None):
         """What is unsafe in this use of a loader (a call, else any other use); None for a call that reads data only."""
@@ -201,10 +205,10 @@ def unsafe_loading(name, source, where=None):
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and isinstance(node.func, (ast.Name, ast.Attribute)) and loads(node.func):
             called.add(id(node.func))
-            problems += [f"{where(node.lineno)}: {p}" for p in [unsafe(loads(node.func), node)] if p]
+            problems += [f"{where(node.lineno)}: {p}" for key in loads(node.func) for p in [unsafe(key, node)] if p]
     for node in ast.walk(tree):
-        if isinstance(node, (ast.Name, ast.Attribute)) and id(node) not in called and loads(node):
-            problems.append(f"{where(node.lineno)}: {unsafe(loads(node))}")
+        if isinstance(node, (ast.Name, ast.Attribute)) and id(node) not in called:
+            problems += [f"{where(node.lineno)}: {unsafe(key)}" for key in loads(node)]
         if isinstance(node, ast.Constant) and isinstance(node.value, (str, bytes)):  # code subprocess or exec can run
             text = node.value.decode("latin-1") if isinstance(node.value, bytes) else node.value
             problems += [f"{where(node.lineno)}: {p.split(': ', 1)[1]}" for p in unsafe_loading_in_shell("", text)]
@@ -224,8 +228,8 @@ def unsafe_loading(name, source, where=None):
                 problems.append(f"{where(node.lineno)}: imports {arg.value} dynamically, so a load through it goes unread")
         if isinstance(node, ast.Call) and {"getattr", "builtins.getattr"} & set(resolved(node.func)) \
                 and len(node.args) > 1 and isinstance(node.args[1], ast.Constant) and isinstance(node.args[1].value, str):
-            key = next(filter(None, (loader(f"{d}.{node.args[1].value}") for d in resolved(node.args[0]))), None)
-            problems += [f"{where(node.lineno)}: {unsafe(key)}"] if key else []
+            keys = dict.fromkeys(filter(None, (loader(f"{d}.{node.args[1].value}") for d in resolved(node.args[0]))))
+            problems += [f"{where(node.lineno)}: {unsafe(key)}" for key in keys]
     return problems
 
 
@@ -752,6 +756,27 @@ class CheckpointLoadingTests(unittest.TestCase):
             (Path(tmp) / "a.py").write_text("from torch import load as tl\n", encoding="utf-8")
             (Path(tmp) / "b.py").write_text("from a import tl\nx = tl(p)\n", encoding="utf-8")
             self.assertEqual(len(loading_problems([Path(tmp) / "a.py", Path(tmp) / "b.py"], Path(tmp))), 1)
+
+    def test_a_name_bound_to_two_loaders_is_read_as_each_whatever_the_hash_seed(self):
+        # Codex's review of 62ded94 (5079937536): the first loader found in a set was the only one read, so whether
+        # t.load passed as torch.load or failed as torch.hub.load (or numpy.load) depended on PYTHONHASHSEED, and so
+        # did which loader getattr named. Python reads the seed at start, so each seed runs in a process of its own.
+        cases = {"import torch as t\nimport torch.hub as t\nt.load('local_repo', 'model', source='local', weights_only=True)":
+                 ["planted:3: torch.hub.load, which can run code from the file it loads"],
+                 "import torch as t\nimport numpy as t\nt.load(p, allow_pickle=False)":
+                 ["planted:3: torch.load without weights_only=True"],
+                 "import torch as t\nimport torch.hub as t\ngetattr(t, 'load')(p)":
+                 ["planted:3: torch.load used other than in a call, so weights_only goes unread",
+                  "planted:3: torch.hub.load, which can run code from the file it loads",
+                  "planted:3: torch used as a value, so a load through it goes unread"]}
+        code = ("import json, sys\nsys.path.insert(0, sys.argv[1])\nimport test_security\n"
+                "print(json.dumps(test_security.unsafe_loading('planted', sys.argv[2])))")
+        for src, expected in cases.items():
+            for seed in range(8):
+                with self.subTest(src, seed=seed):
+                    out = subprocess.run([sys.executable, "-c", code, str(HERE), src], capture_output=True, text=True,
+                                         check=True, env={**os.environ, "PYTHONHASHSEED": str(seed)}).stdout
+                    self.assertEqual(json.loads(out), expected)
 
     def test_every_other_loader_that_can_run_code_is_found(self):
         # Break test of 1da422d, H13: torch.hub.load_state_dict_from_url (weights_only off by default),
