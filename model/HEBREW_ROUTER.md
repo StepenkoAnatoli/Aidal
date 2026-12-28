@@ -80,9 +80,11 @@ the word), both genders of each imperative (תדליק / תדליקי), a tie ru
 Nothing to download, no training, microseconds per request, and every decision can be explained.
 
 **Measured** (zero training): [`hebrew/keyword_rules.json`](hebrew/keyword_rules.json) holds keywords for the 18
-scenarios (not the 60 intents), written by Claude from its own Hebrew and 8 random train utterances per scenario, and
-committed (ee4ccfc) before the one dev run. The most matching keywords win; a tie or no match abstains. On he-IL dev
-([`hebrew/keyword_baseline_dev.json`](hebrew/keyword_baseline_dev.json)):
+scenarios (not the 60 intents), written by Claude from its own Hebrew and 8 train utterances per scenario, and
+committed (ee4ccfc) before the dev result (3814488). The 8 were drawn outside the repository: no committed code draws
+the "seed 1" sample the rules file names, and their ids are not recorded. The most matching keywords win; a tie or no
+match abstains. On he-IL dev ([`hebrew/keyword_baseline_dev.json`](hebrew/keyword_baseline_dev.json); how it was made
+is in section 5):
 
 | Measure, 2,033 dev utterances, 18 scenarios | Value |
 | --- | ---: |
@@ -167,9 +169,13 @@ models 20 to 46 times Aidal's size: a reference point for a CPU router, not a ta
   test run gets a new commit and a new test run, and the old figure stays in the record. `hebrew_router_baseline.py`
   refuses `--split test`, and its loader, `load_rows`, keeps no test utterance text: it hashes the whole of
   `he-IL.jsonl` and parses every line to read its split, and drops a test line's text there. Before Codex's review of
-  #35 its runs loaded every split's text, test included, and scored only the split asked for; the dev baseline in
-  section 4 was made that way, and the fixed loader gives it byte for byte. The fertility measurement reads the test
-  split on purpose, through `hebrew_fertility.load_massive`, which the router does not use.
+  #35 its runs loaded every split's text, test included, and scored only the split asked for: the dev baseline in
+  section 4 was made by `main()` as committed in ee4ccfc and 3814488, which read MASSIVE through
+  `hebrew_fertility.load_massive`; that loader keeps every split's text, test included, in memory. At 58ca942 the dev
+  baseline was made again through `load_rows` and came out byte for byte the same, so dev has been scored at least
+  twice, not once. The rules file's own description, frozen with it, still says "the one run on the dev split" and
+  "the test split is not read"; it is left as it is, since a change would change its hash. The fertility measurement
+  reads the test split on purpose, through `hebrew_fertility.load_massive`, which the router does not use.
 
 **Measures.** All on the 60 intents, with abstentions counted wrong unless stated:
 

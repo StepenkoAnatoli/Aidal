@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Zero-training baseline for the Hebrew intent router (HEBREW_ROUTER.md): keyword rules on MASSIVE he-IL.
 
-The rules (model/hebrew/keyword_rules.json) name Hebrew keywords per MASSIVE scenario. They were written
-and frozen before the one run on the dev split, and nothing is learned from data. The test split is held
-for the router's final evaluation, so this refuses to score it, and its loader (load_rows) keeps no test
-utterance text: every line of he-IL.jsonl is parsed to read its split, and a test line's text is dropped
-there. Scenario level only (18 labels), not the 60 intents.
+The rules (model/hebrew/keyword_rules.json) name Hebrew keywords per MASSIVE scenario, and nothing is
+learned from data. They were written from 8 he-IL train utterances per scenario drawn outside the
+repository (no committed code draws the "seed 1" sample their text names) and committed in ee4ccfc, before
+the dev result. keyword_baseline_dev.json was made by main() as committed in ee4ccfc and 3814488, which
+read MASSIVE through hebrew_fertility.load_massive: every split's text, test included, was kept in memory,
+and only dev was scored. At 58ca942 it was made again through load_rows, byte for byte the same, so dev
+was scored at least twice. The test split is held for the router's final evaluation, so this refuses to
+score it, and its loader (load_rows) keeps no test utterance text: every line of he-IL.jsonl is parsed to
+read its split, and a test line's text is dropped there. Scenario level only (18 labels), not the 60 intents.
 
   python3 model/hebrew_router_baseline.py --massive DIR/1.1 > model/hebrew/keyword_baseline_dev.json
   python3 model/hebrew_router_baseline.py --massive DIR/1.1 --labels > model/hebrew/labels.json
