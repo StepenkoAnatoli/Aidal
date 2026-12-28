@@ -280,7 +280,8 @@ def yaml_without_comments(text):
         while i < len(line):
             ch, after = line[i], line[i + 1:i + 2]
             if quote:
-                if quote == '"' and ch == "\\":
+                if quote == '"' and ch == "\\":  # YAML decodes it before GitHub reads the name
+                    unreadable.append((row, "an escape in a double-quoted string"))
                     kept, i = kept + line[i:i + 2], i + 2
                     continue
                 if ch == quote and quote == "'" and after == "'":
@@ -742,6 +743,21 @@ class WorkflowTests(unittest.TestCase):
             with self.subTest(steps):
                 self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)),
                                  ["planted: a checkout step without persist-credentials: false keeps the token on disk"])
+
+    def test_an_escape_in_a_double_quoted_string_is_a_problem(self):
+        # Break test of 1da422d, H4: YAML decodes \x65 and an escaped line break before GitHub reads a name, so
+        # "s\x65crets", "pull_reque\x73t_target", "permi\x73sions" and "u\x73es" passed.
+        checkout = "      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n"
+        rest = "permissions:\n  contents: read\njobs:\n  a:\n    runs-on: x\n"
+        for text in (self.workflow(steps=checkout + '      - run: "echo ${{ s\\x65crets.HF_TOKEN }}"\n'),
+                     self.workflow(steps=checkout + '      - run: "echo ${{ sec\\\n          rets.HF_TOKEN }}"\n'),
+                     'on: [pull_request, "pull_reque\\x73t_target"]\n' + rest + "    steps:\n" + checkout,
+                     "on: pull_request\n" + rest + '    "permi\\x73sions":\n      contents: "write"\n    steps:\n' + checkout,
+                     self.workflow(steps='      - "u\\x73es": actions/checkout@v4\n')):
+            with self.subTest(text):
+                row = next(n for n, line in enumerate(text.split("\n"), 1) if "\\" in line)
+                self.assertIn(f"planted:{row}: YAML this check cannot read (an escape in a double-quoted string)",
+                              workflow_problems("planted", text))
 
     def test_a_uses_value_the_check_cannot_read_is_a_problem(self):
         # Codex's review of b7a3577: uses: >- with actions/checkout@v4 on the next line was not seen as a checkout.
