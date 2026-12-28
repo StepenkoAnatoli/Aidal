@@ -227,7 +227,8 @@ def review(corpus, benchmark_fingerprints, semantic_embeddings, semantic_models,
     # the scan runs here, at the pin's threshold (Codex's review of 71ca7bf: a report read from disk could be
     # written by hand, or relabelled with the pinned threshold)
     sem_record, flagged = semantic.check_corpus(corpus, semantic_embeddings, semantic_models, record["corpus_sha256"],
-                                                record["bank_sha256"], threads=semantic_threads)
+                                                record["bank_sha256"], threads=semantic_threads,
+                                                benchmark_commit=record["benchmark_commit"])
     entries = sorted(short + flagged, key=lambda m: (m["line"], m["layer"]))
     queue = {"format": REVIEW_FORMAT, "corpus_sha256": record["corpus_sha256"], "entries": entries}
     data = (json.dumps(queue, indent=1, sort_keys=True) + "\n").encode("utf-8")
@@ -392,6 +393,10 @@ def require_approved_data(approval, corpus, tokenizer_from=None, finetune_from=N
             if isinstance(check, dict) and sem.get("bank_sha256") != check.get("bank_sha256"):
                 problems.append("the run file's semantic scan used embeddings of another benchmark bank than its "
                                 "fingerprint check (bank_sha256)")
+            # break test of a714e75, H4: and of its benchmark commit, since one bank hash names several exports
+            if isinstance(check, dict) and sem.get("benchmark_commit") != check.get("benchmark_commit"):
+                problems.append("the run file's semantic scan used embeddings of another benchmark commit than its "
+                                "fingerprint check")
     plan = plan_sha256(run)
     if run.get("plan_sha256") != plan:
         problems.append("the run file's fields do not hash to its plan_sha256 (it was edited after it was made, or made "

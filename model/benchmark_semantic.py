@@ -276,11 +276,12 @@ def scan(corpus, emb, emb_sha256, scorer, threshold, weights, scores_out=None):
             "threshold": threshold, "flagged": flagged}
 
 
-def check_corpus(corpus, embeddings, models, corpus_sha256, bank_sha256, threads=None):
+def check_corpus(corpus, embeddings, models, corpus_sha256, bank_sha256, threads=None, *, benchmark_commit):
     """For policy_gate.py run-file: the semantic scan of `corpus`, run here at the threshold of the embeddings
     file's pin, and its review-queue entries; or a stop. The embeddings file must be one the pin approves and
-    describes, made from the bank the fingerprint export names, and the model in `models` the one it was made
-    with; benchmark_embed.cjs checks it reads the bytes hashed here."""
+    describes, made from the bank the fingerprint export names, its pin naming the benchmark commit the export's
+    pin names (`benchmark_commit`), and the model in `models` the one it was made with; benchmark_embed.cjs checks
+    it reads the bytes hashed here."""
     emb, _, emb_sha256 = load_embeddings(embeddings)
     entry = bf.pinned_embeddings(emb_sha256)
     problems = []
@@ -293,6 +294,9 @@ def check_corpus(corpus, embeddings, models, corpus_sha256, bank_sha256, threads
         t = entry.get("threshold")
         if not (isinstance(t, (int, float)) and not isinstance(t, bool) and 0 < t <= 1):
             problems.append("its pin names no threshold")
+        # break test of a714e75, H4: one bank hash names exports of several benchmark commits, whose texts differ
+        if entry.get("benchmark_commit") != benchmark_commit:
+            problems.append("its pin names another benchmark commit than the fingerprint export's pin")
     if emb["bank_sha256"] != bank_sha256:
         problems.append("it was made from another benchmark bank than the fingerprint export's")
     weights = weights_sha256(models)
@@ -310,7 +314,7 @@ def check_corpus(corpus, embeddings, models, corpus_sha256, bank_sha256, threads
     record = {"embeddings_sha256": emb_sha256,
               **{k: report[k] for k in ("model", "dtype", "weights_sha256", "window", "min_words", "bank_sha256",
                                         "threshold", "corpus_sha256", "records", "windows")},
-              "flagged": len(report["flagged"])}
+              "benchmark_commit": entry["benchmark_commit"], "splits": emb["splits"], "flagged": len(report["flagged"])}
     return record, [{"layer": "semantic", **m} for m in report["flagged"]]
 
 

@@ -116,7 +116,8 @@ def models_folder(folder):
 def pin_embeddings(path, status="approved", **changes):
     """Add the embeddings file at `path` to the tests' pin, as the owner would, with its threshold."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    entry = {"status": status, **{k: data.get(k) for k in sem.DESCRIBED}, "threshold": 0.5, **changes}
+    entry = {"status": status, **{k: data.get(k) for k in sem.DESCRIBED}, "threshold": 0.5,
+             "benchmark_commit": "0" * 40, **changes}  # the commit test_benchmark_fingerprints.pin gives exports
     p = use_test_pin()
     pinned = json.loads(p.read_text(encoding="utf-8"))
     pinned.setdefault("embeddings", {})[bf.sha256_file(path)] = entry
@@ -329,8 +330,9 @@ class ReportAndPin(unittest.TestCase):
         self.real_node_model = sem.NodeModel
         self.enterContext(stand_in_model())
 
-    def check(self, emb=None, models=None, corpus_sha256=None, bank="0" * 64):
-        return sem.check_corpus(self.corpus, emb or self.emb, models or self.models, corpus_sha256 or self.sha, bank)
+    def check(self, emb=None, models=None, corpus_sha256=None, bank="0" * 64, commit="0" * 40):
+        return sem.check_corpus(self.corpus, emb or self.emb, models or self.models, corpus_sha256 or self.sha, bank,
+                                benchmark_commit=commit)
 
     def test_the_scan_gives_the_record_and_the_queue(self):
         made = StandInModel.made
@@ -338,6 +340,8 @@ class ReportAndPin(unittest.TestCase):
         self.assertEqual(StandInModel.made, made + 1)  # the model ran
         self.assertEqual((record["flagged"], record["threshold"], record["model"]), (1, 0.5, sem.MODEL))
         self.assertEqual((record["records"], record["corpus_sha256"]), (len(CLEAN) + 1, self.sha))
+        # break test of a714e75, H4: which benchmark commit's texts, of which splits, the scan compared against
+        self.assertEqual((record["benchmark_commit"], record["splits"]), ("0" * 40, ["dev"]))
         self.assertGreater(record["windows"], 0)
         self.assertEqual([(m["layer"], m["line"]) for m in queue], [("semantic", len(CLEAN) + 1)])
 
@@ -355,7 +359,7 @@ class ReportAndPin(unittest.TestCase):
         unpinned = self.tmp / "unpinned"
         unpinned.mkdir()
         cases = {"another corpus": dict(corpus_sha256="f" * 64), "another bank": dict(bank="1" * 64),
-                 "other weights": dict(models=other / "models"),
+                 "another benchmark commit": dict(commit="2" * 40), "other weights": dict(models=other / "models"),
                  "unpinned embeddings": dict(emb=embeddings(unpinned, texts=(BENCH_TEXT,), pinned=None))}
         for name, args in cases.items():
             with self.subTest(name), self.assertRaises(SystemExit):
@@ -506,6 +510,7 @@ class ReportAndPin(unittest.TestCase):
             self.assertTrue(0 < entry["threshold"] <= 1)
             for key in ("weights_sha256", "bank_sha256", "texts_sha256"):
                 self.assertRegex(entry[key], "^[0-9a-f]{64}$")
+            self.assertRegex(entry["benchmark_commit"], "^[0-9a-f]{40}$")  # compared with the export's pin's
             self.assertEqual((entry["model"], entry["dtype"], entry["window"], entry["min_words"]),
                              (sem.MODEL, sem.DTYPE, {"words": sem.WINDOW, "stride": sem.STRIDE}, sem.MIN_WORDS))
 

@@ -727,6 +727,37 @@ class BenchmarkReviewQueueTests(unittest.TestCase):
             self.assertNotIn("plan_sha256", str(e.exception))
         pin_embeddings(emb)
 
+    def test_embeddings_of_another_benchmark_commit_than_the_export_are_refused(self):
+        # break test of a714e75, H4: one bank hash names exports of several benchmark commits (the committed pin has
+        # three), so bank equality did not tie the embeddings to the export; their pins' commits must be the same
+        from test_benchmark_semantic import pin_embeddings
+        checks = bench_checks(self.tmp, self.corpus, self.fp)
+        pin_embeddings(checks["semantic_embeddings"], benchmark_commit="2" * 40)  # the export's pin says 0000000
+        with self.assertRaises(SystemExit) as e:
+            policy_gate.run_plan("test", self.corpus, config=toy_config(), token_cap=10 ** 9, **checks)
+        self.assertIn("benchmark commit", str(e.exception))
+        emb = self.tmp / "embeddings.json"
+        with approved_toy_run(self.tmp, self.corpus, benchmark_fingerprints=self.fp) as run:
+            policy_gate.require_approved_data(run.approval, self.corpus, run="test")  # the control
+            data = json.loads(run.run_path.read_text(encoding="utf-8"))
+            self.assertEqual((data["benchmark_review"]["semantic"].get("benchmark_commit"),
+                              data["benchmark_review"]["semantic"].get("splits")),
+                             (data["benchmark_fingerprints"]["benchmark_commit"], ["dev"]))
+            pin_embeddings(emb, benchmark_commit="2" * 40)  # edited after the run file, still approved
+            with self.assertRaises(SystemExit) as e:
+                policy_gate.require_approved_data(run.approval, self.corpus, run="test")
+            self.assertIn("benchmark_commit", str(e.exception))
+            # a record and a pin that agree on a commit, not the fingerprint check's, with the plan's hash quoted
+            data["benchmark_review"]["semantic"]["benchmark_commit"] = "2" * 40
+            data["plan_sha256"] = policy_gate.plan_sha256(data)
+            run.run_path.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaises(SystemExit) as e:
+                policy_gate.require_approved_data(f"test only, plan_sha256 {data['plan_sha256']}", self.corpus,
+                                                  run="test")
+            self.assertIn("benchmark commit", str(e.exception))
+            self.assertNotIn("plan_sha256", str(e.exception))
+        pin_embeddings(emb)
+
     def test_the_queue_is_not_written_inside_a_repository(self):
         # its entries name the corpus records that hold benchmark text and digest prefixes of that text
         checks = bench_checks(self.tmp, self.corpus, self.fp)
