@@ -76,8 +76,11 @@ across the languages; the same-ids ratio does.
 The v9 corpus is not free of Hebrew: it holds 42,231 characters of the Hebrew Unicode block (letters, points and
 marks), 0.03% of its characters (`hebrew_block_characters_in_english` in `fertility.json`), in 310 Project Gutenberg
 records and 5 OASST2 records (counted with the command under "Reproduce"). That is why `v9-count` has 7 Hebrew letters
-(א ב ה ו י ל ר) and some vowel points as pieces and spells only part of Hebrew in bytes (53.0%, not the 89.2% of the
-`en-only-he10` controls, which have none), and why some English-only controls have 7 or 14 letters.
+(א ב ה ו י ל ר) and some vowel points as pieces and spells only part of Hebrew in bytes, and why some English-only
+controls have 7 or 14 letters. On he-IL test, 53.0% of `v9-count`'s pieces are byte pieces, and 44.8% of the 69,397
+Hebrew letters are spelled in bytes (are not pieces; counted for the break test of 58ca942); the `en-only-he10`
+controls, which have no letter as a piece, spell 100% of the letters in bytes, and 89.2% of their pieces are byte
+pieces.
 
 ## he-IL and en-US test split
 
