@@ -226,6 +226,12 @@ def clean(text):
     return " ".join(str(text).split())
 
 
+def _line_view(text):
+    """`text` with its line breaks kept and every other run of whitespace (spaces, tabs, no-break spaces) as one
+    space: what clean() makes of each line, which is what a record trains on (break test of 4fe9b44, H4)."""
+    return re.sub(r"[^\S\n]+", " ", str(text))
+
+
 def oasst2_pairs(path, dropped=None):
     """(reply id, prompt, reply) for each English prompt and its top-ranked human English reply. A pair that
     holds personal data (private_data) is left out and, when `dropped` is a list, added to it as (reply id,
@@ -297,9 +303,12 @@ def taskmaster_dialogues(path, dropped=None):
         text = _turns(pairs)
         if not text:
             continue
-        # each turn as written, as for OASST2 (break test of d7ba0a9: clean() changes what the filter sees)
-        kinds = {k for who, t in pairs if who in ("USER", "ASSISTANT", "SYSTEM") for k in private_data(str(t))}
-        kinds = sorted(kinds | ({"address"} if any(who == "USER" and customer_address(str(t)) for who, t in pairs) else set()))
+        # each turn as written, its line breaks kept, as for OASST2 (break test of d7ba0a9: clean() changes what the
+        # filter sees), with each run of spaces, tabs and other blanks within a line read as one space, as clean()
+        # gives it (break test of 4fe9b44, H4)
+        turns = [(who, _line_view(t)) for who, t in pairs if who in ("USER", "ASSISTANT", "SYSTEM")]
+        kinds = {k for who, t in turns for k in private_data(t)}
+        kinds = sorted(kinds | ({"address"} if any(who == "USER" and customer_address(t) for who, t in turns) else set()))
         if kinds:
             if dropped is not None:
                 dropped.append((did, kinds))

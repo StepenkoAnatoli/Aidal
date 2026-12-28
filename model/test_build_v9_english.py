@@ -1425,6 +1425,22 @@ class PrivacyFilterTests(unittest.TestCase):
         self.assertNotIn("10.0.0.1", json.dumps(counts))
         self.assertNotIn("10.0.0.1", (t.tmp / "out/corpus.records.jsonl").read_text(encoding="utf-8"))
 
+    def test_a_turn_is_filtered_as_it_trains_with_each_run_of_blanks_in_a_line_as_one_space(self):
+        # break test of 4fe9b44, H4: the filter read each turn as written, but the record trains on clean()ed text,
+        # where a no-break space or a double space is one space: "555 123 4567" and "I'm at" were missed
+        turn = lambda u, a: [{"speaker": "USER", "text": u}, {"speaker": "ASSISTANT", "text": a}]
+        dropped = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "self-dialogs.json"
+            path.write_text(json.dumps([
+                {"conversation_id": "nbsp", "utterances": turn("Call me on 555\u00a0123\u00a04567 please.", "Done.")},
+                {"conversation_id": "double", "utterances": turn("Hi, I'm  at 412 Oak Ridge Road.", "Okay.")},
+                {"conversation_id": "ok", "utterances": turn("A table\u00a0for  four, please.", "Booked for 7 pm.")}]))
+            kept = list(b.taskmaster_dialogues(path, dropped=dropped))
+        self.assertEqual([k[0] for k in kept], ["ok"])
+        self.assertEqual(dropped, [("nbsp", ["phone"]), ("double", ["address"])])
+        self.assertEqual(b._line_view("a\u00a0 b\t\tc\nd  e"), "a b c\nd e")  # its line breaks kept (d7ba0a9)
+
 
 class SourceSelectionTests(unittest.TestCase):
     def setUp(self):
