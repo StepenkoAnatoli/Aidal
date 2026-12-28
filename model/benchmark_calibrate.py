@@ -71,6 +71,12 @@ def hosts(corpus, clean_scores, exact, floor):
     return ok
 
 
+def _create(path, what):
+    """A new file at `path`, private (bf.require_private), opened for writing only if nothing is there: a link
+    left in the scratch folder is not written through (Codex's review of 71ca7bf)."""
+    return open(bf.require_private(path, what, must_exist=False), "x", encoding="utf-8", newline="\n")
+
+
 def calibrate(texts, fp, fp_path, corpus, clean_scores, scorer, emb, emb_sha256, weights, scratch, seed=27,
               thresholds=THRESHOLDS):
     """The counts of every layer on planted controls in a scratch copy of `corpus` (see the module's text). With
@@ -92,8 +98,8 @@ def calibrate(texts, fp, fp_path, corpus, clean_scores, scorer, emb, emb_sha256,
     copy, subset = scratch / "copy.jsonl", scratch / "planted.jsonl"
     subset_lines = []
     try:
-        with open(corpus, encoding="utf-8") as f, open(copy, "w", encoding="utf-8", newline="\n") as c, \
-                open(subset, "w", encoding="utf-8", newline="\n") as s:
+        with open(corpus, encoding="utf-8") as f, _create(copy, "the scratch copy of the corpus") as c, \
+                _create(subset, "the planted records") as s:
             for number, line in enumerate(f, 1):
                 if number in planted:
                     g, a, t = planted[number]
@@ -105,6 +111,7 @@ def calibrate(texts, fp, fp_path, corpus, clean_scores, scorer, emb, emb_sha256,
         planted_scores = {}
         if scorer is not None:
             scores_path = scratch / "planted-scores.jsonl"
+            _create(scores_path, "the planted records' scores").close()
             sem.scan(subset, emb, emb_sha256, scorer, min(thresholds), weights, scores_out=scores_path)
             planted_scores = {subset_lines[r["line"] - 1]: r["score"]
                               for r in map(json.loads, scores_path.read_text(encoding="utf-8").splitlines())}

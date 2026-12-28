@@ -342,6 +342,48 @@ class Calibration(unittest.TestCase):
     """benchmark_calibrate.py plants each attack on each invented benchmark text in a scratch copy of a clean
     corpus and counts, per attack and layer, the controls found and the clean records flagged; no text."""
 
+    def _inputs(self):
+        """A folder of invented inputs and calibrate's arguments but `scratch`."""
+        from test_benchmark_fingerprints import SHORT_TEXT, fingerprint_file
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        strings = (BENCH_TEXT, OTHER_BENCH, LONG_TEXT, SHORT_TEXT, "Bring two lanterns")
+        fp_path = fingerprint_file(tmp, texts=strings)
+        emb_path = embeddings(tmp, texts=strings)
+        texts = {"texts": [{"id": f"t{i}", "kind": "string", "words": len(bf.words(t)), "text": t}
+                           for i, t in enumerate(strings)]}
+        corpus = records(tmp, [{"text": f"Note {i}: a {a} crossed the {p} at noon beside the old wall."}
+                               for i, (a, p) in enumerate((a, p) for a in ("heron", "badger", "otter", "wren", "stoat")
+                                                          for p in ("mill", "orchard", "chapel", "forge", "meadow",
+                                                                    "quarry"))])
+        desc, _, emb_sha256 = sem.load_embeddings(emb_path)
+        scores = tmp / "clean-scores.jsonl"
+        sem.scan(corpus, desc, emb_sha256, StandIn(emb_path), 0.5, desc["weights_sha256"], scores_out=scores)
+        clean_scores = {r["line"]: r["score"] for r in map(json.loads, scores.read_text().splitlines())}
+        return tmp, dict(texts=texts, fp=bf.load(fp_path), fp_path=fp_path, corpus=corpus, clean_scores=clean_scores,
+                         scorer=StandIn(emb_path), emb=desc, emb_sha256=emb_sha256, weights=desc["weights_sha256"],
+                         thresholds=(0.5, 0.6, 0.7))
+
+    def test_no_output_is_written_through_a_link_in_the_scratch_folder(self):
+        # Codex's review of 71ca7bf (P1): only copy.jsonl was checked; planted.jsonl and planted-scores.jsonl were
+        # opened as found, so a link left in the scratch folder wrote planted text where it led
+        import benchmark_calibrate as cal
+        tmp, args = self._inputs()
+        checkout = tmp / "public"
+        (checkout / ".git").mkdir(parents=True)
+        leak, other = checkout / "leak.jsonl", tmp / "elsewhere.jsonl"
+        for p in (leak, other):
+            p.write_text("", encoding="utf-8")
+        scratch = tmp / "scratch"
+        scratch.mkdir()
+        os.symlink(leak, scratch / "planted.jsonl")
+        os.link(other, scratch / "planted-scores.jsonl")
+        try:
+            cal.calibrate(**args, scratch=scratch)
+        except (SystemExit, OSError):
+            pass  # refusing is as good as writing elsewhere
+        self.assertEqual((leak.stat().st_size, other.stat().st_size), (0, 0))  # bytes written through the links
+
     def test_the_counts_of_each_attack_and_layer_on_planted_controls(self):
         import benchmark_calibrate as cal
         from test_benchmark_fingerprints import SHORT_TEXT, fingerprint_file
