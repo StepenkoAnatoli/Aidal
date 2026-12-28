@@ -376,6 +376,8 @@ def yaml_without_comments(text):
     kept_lines, structure, unreadable = [], [], []
     quote, block, flow, node, plain, deeper = None, None, 0, True, False, None
     for row, line in enumerate(text.split("\n"), 1):
+        if re.search("[\x85\u2028\u2029]", line):  # which YAML version GitHub reads is not established (U-6)
+            unreadable.append((row, "U+0085, U+2028 or U+2029, a line break in YAML 1.1"))
         indent = len(line) - len(line.lstrip())
         if block is not None:
             if not line.strip() or indent > block:
@@ -1048,6 +1050,17 @@ class WorkflowTests(unittest.TestCase):
         for steps, expected in cases.items():
             with self.subTest(steps):
                 self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), expected)
+
+    def test_a_yaml_1_1_line_break_is_a_problem(self):
+        # Break test of 1da422d, H10: PyYAML and Psych (YAML 1.1) break lines at U+0085 and U+2028, so after
+        # "pull_request: # x" they read pull_request_target as a trigger, and this reader did not. Which YAML version
+        # GitHub reads is not established (U-6), so any of the three is a form this reader does not follow.
+        for ch in ("\u0085", "\u2028", "\u2029"):
+            with self.subTest(hex(ord(ch))):
+                text = self.workflow().replace("  pull_request:\n", f"  pull_request: # x{ch}  pull_request_target:\n")
+                self.assertEqual(workflow_problems("planted", text),
+                                 ["planted:2: YAML this check cannot read (U+0085, U+2028 or U+2029, a line break "
+                                  "in YAML 1.1)"])
 
     @staticmethod
     def workflow(permissions="permissions:\n  contents: read\n", steps=None, job=""):
