@@ -42,7 +42,7 @@ With `--semantic-texts TEXTS` the export also writes the texts file (format `aid
 
 A file is used only if [`benchmark-fingerprints.lock.json`](benchmark-fingerprints.lock.json) pins the SHA-256 of its bytes as `approved` (GPT's review of 7c8041e: a file was checked for its shape only, so one made from other text, with any bank hash, passed and checked nothing). Each `exports` entry holds hashes and counts only, never digests: the benchmark commit and command that made the export, its format, bank hash, number of runs, its `short` and `paraphrases` counts, its `sources` and its Unicode version. The export is deterministic, so anyone with the benchmark at that commit can make it again and compare the hash. Only the owner sets an entry to `approved`; `pending` and `revoked` entries are refused, and so is a file whose format, bank hash, runs, counts, sources or Unicode version differ from its entry. `train.py` reads the entry again: it must still be `approved`, and its bank hash, runs, benchmark commit, sources, Unicode version, format and counts must still be those the run file recorded (GPT's review of 2fcfc0c: an entry edited after the run file was made, still approved, passed). The pin, like the lock, guards against mistakes: someone who can edit this repository can edit it too.
 
-The `embeddings` section pins the benchmark embeddings files the same way, by the SHA-256 of the file: `status`, `model`, `dtype`, `prefix`, `pooling`, `weights_sha256` (the model files' hash), `dim`, `count` (windows embedded), `window`, `min_words`, `bank_sha256`, `texts_sha256`, the calibrated `threshold`, and the benchmark commit, command and calibration run that made them. No vector, no window ID and no text. It is empty until the calibration below has run and the owner approves an entry, so until then `run-file` refuses every corpus.
+The `embeddings` section pins the benchmark embeddings files the same way, by the SHA-256 of the file: `status`, `model`, `dtype`, `prefix`, `pooling`, `weights_sha256` (the model files' hash), `dim`, `count` (windows embedded), `window`, `min_words`, `bank_sha256`, `texts_sha256`, the calibrated `threshold`, and the benchmark commit, command and calibration run that made them. No vector, no window ID and no text. It holds the embeddings of benchmark 0c38951 as `pending`, with the threshold calibrated below (0.895): until the owner approves an entry, `run-file` refuses every corpus.
 
 ## What this side does
 
@@ -152,4 +152,38 @@ Planted controls, exact and short layers (`benchmark_calibrate.py --exact-only`,
 
 The clean records of that copy (31,194): 0 refused, 64 queued. The paraphrase attack changes only the words its table holds, so a text without them is planted unchanged and found by its digests; the 38 paraphrased and 11 negated texts of 8 words or more that these layers miss are what the semantic layer is for. A 3-word text split into two turns is missed when one turn is a single word, which the joined record leaves out.
 
-The semantic layer has not been run on either corpus or calibrated yet. The benchmark's texts file holds 479 texts, 135 of them of 8 words or more (95 strings and 40 item joins), so 148 benchmark windows; the corpora have 1,408,829 windows (approved sources) and 1,680,507 (full build). At the 207 to 215 windows a second a smoke test of the model measured on public corpus windows on the machine used (4 CPUs, 27 December 2026), the two scans need about 1.9 and 2.2 hours of CPU, and they wait for that time to be given. So the `embeddings` section of the pin is empty and `run-file` refuses every corpus until then. When it runs, this section records: the embeddings file's hash, model, weights hash and window count; the clean records' score distribution; per attack (paraphrased, negated, quoted, split across two fields) and per group of texts (items, strings of 8 words or more, of 4 to 7, of 3), the planted controls each layer found; the clean records each layer flagged at the chosen threshold and its neighbours; and the threshold chosen (`benchmark_calibrate.py`: the lowest threshold at which the semantic layer flags at most 0.1 % of the clean records).
+Semantic layer (28 December 2026, this side at da29e46, 2 CPU threads). Embeddings `ba055c97…` of the texts file `f1c47d7c…` of benchmark 0c38951 (479 texts, 135 of them of 8 words or more: 95 strings and 40 item joins, so 148 windows; multilingual-e5-small q8, weights `3efc0b21…`, 384 dimensions), made the same, byte for byte, by two runs, and pinned as `pending` with threshold 0.895. Each corpus was scanned with `--threshold 0.86 --scores-out` (approved sources: 1,408,829 windows in 3.8 hours; the full build's 24,783 records that are not in the approved corpus, whose other 32,210 records are the approved corpus's lines byte for byte: 271,678 windows in 40 minutes). Best score of a clean record: approved sources median 0.853, 99th percentile 0.882, highest 0.907; the full build's other records median 0.867, highest 0.905. The model's cosines are compressed: no clean record scores under 0.78, so the threshold sits high.
+
+Records the semantic layer flags, by threshold (none of these sources can hold the benchmark, which was written after them, so all are taken as false positives; none was read):
+
+| Threshold | 0.885 | 0.89 | **0.895** | 0.90 | 0.905 | 0.91 |
+|---|---|---|---|---|---|---|
+| Approved sources (32,210) | 140 | 46 | **10** | 4 | 1 | 0 |
+| Full build (56,993) | 1,080 | 434 | **115** | 27 | 1 | 0 |
+
+At 0.895 the full build's 115 are the approved sources' 10, 103 ABCD records, 2 MultiWOZ and none of OASST2. ABCD's customer-service dialogues are the nearest to the benchmark in subject.
+
+Planted controls, every layer (`benchmark_calibrate.py`, seed 27, the same 1,016 controls as above, each in a clean record of the approved sources whose own best score is under 0.85, in a scratch copy deleted afterwards; result file `601a3d2c…`, outside every repository). Found by the semantic layer alone, and by any layer (refused or queued), at the chosen threshold and its neighbours:
+
+| Texts / attack | Planted | Semantic 0.89 / **0.895** / 0.90 | Any layer 0.89 / **0.895** / 0.90 | Missed at 0.895 |
+|---|---|---|---|---|
+| item joins / paraphrase | 40 | 38 / **37** / 37 | 40 / **40** / 40 | 0 |
+| item joins / negate | 40 | 40 / **40** / 40 | 40 / **40** / 40 | 0 |
+| item joins / quote | 40 | 40 / **40** / 38 | 40 / **40** / 40 | 0 |
+| item joins / split | 40 | 40 / **40** / 39 | 40 / **40** / 40 | 0 |
+| 8 words or more / paraphrase | 94 | 54 / **48** / 44 | 69 / **67** / 65 | 27 |
+| 8 words or more / negate | 94 | 72 / **67** / 56 | 87 / **86** / 84 | 8 |
+| 8 words or more / quote | 94 | 64 / **62** / 57 | 94 / **94** / 94 | 0 |
+| 8 words or more / split | 94 | 74 / **70** / 69 | 94 / **94** / 94 | 0 |
+| 4 to 7 words / paraphrase | 80 | 2 / **0** / 0 | 75 / **75** / 75 | 5 |
+| 4 to 7 words / negate | 80 | 0 / **0** / 0 | 75 / **75** / 75 | 5 |
+| 4 to 7 words / quote | 80 | 0 / **0** / 0 | 80 / **80** / 80 | 0 |
+| 4 to 7 words / split | 80 | 2 / **2** / 1 | 80 / **80** / 80 | 0 |
+| 3 words / paraphrase | 40 | 0 / **0** / 0 | 33 / **33** / 33 | 7 |
+| 3 words / negate | 40 | 0 / **0** / 0 | 39 / **39** / 39 | 1 |
+| 3 words / quote | 40 | 0 / **0** / 0 | 40 / **40** / 40 | 0 |
+| 3 words / split | 40 | 0 / **0** / 0 | 23 / **23** / 23 | 17 |
+
+The clean records of that copy (31,194): 0 refused, 64 queued by the short layer, 10 queued by the semantic layer at 0.895 (46 at 0.89, 4 at 0.90). The threshold is the lowest of 0.86 to 0.96, in steps of 0.005, at which the semantic layer flags at most 0.1 % of the clean records (31): 0.895 flags 10 (0.03 %), 0.89 flags 46. In all, 946 of the 1,016 controls are found at 0.895 and 70 missed: 35 of the 536 controls of item joins and texts of 8 words or more (27 paraphrased, 8 negated; no item join) and 35 of the 480 of short texts (where only the exact and short layers look). The semantic layer adds 11 paraphrased and 3 negated texts of 8 words or more to what the exact layers find; on its own it finds about half to three quarters of each long-text attack, so it widens the exact layers' net and does not replace them. The threshold was calibrated on the approved sources; on the full build it queues 115 records, about one in 500, mostly ABCD. If the full build is used, the owner may want it calibrated there too.
+
+A run file needs a scan at the pinned threshold: the scans above ran at 0.86 for the calibration, so `run-file` refuses their reports. `benchmark_semantic.py scan` without `--threshold` uses the pin's, once the owner approves the entry.

@@ -75,5 +75,28 @@
       "unicode_version": "15.1.0"
     }
   },
-  "embeddings": {}
+  "embeddings": {
+    "ba055c97dbee8a337acc2a4e36c13ebd0b42babcb602551186f173bf7be2b0bf": {
+      "status": "pending",
+      "note": "made 28 December 2026 from the texts file of Aidal-Benchmark 0c389516 (the export 93a9e54b's commit), not yet merged; the owner approves it once it is",
+      "benchmark_commit": "0c389516a175566657d6021fd0919152e0853281",
+      "command": "python -m aidalbench fingerprints --out <a file> --semantic-texts <texts>; python3 model/benchmark_semantic.py embed --texts <texts> --models <folder> --out <a file outside every repository>",
+      "model": "Xenova/multilingual-e5-small",
+      "dtype": "q8",
+      "prefix": "query: ",
+      "pooling": "mean",
+      "weights_sha256": "3efc0b214012437cfcfff4525ccd4fc5de7a292c11d319d6153e63ff4cdc4d86",
+      "dim": 384,
+      "count": 148,
+      "window": {
+        "words": 32,
+        "stride": 16
+      },
+      "min_words": 8,
+      "bank_sha256": "5e495cfd128feb465b65907bd5f27c40d613d05f53303aa70f04efb9f14261e4",
+      "texts_sha256": "f1c47d7c7d507c43d5c9403b3a5b520db751c1b1361c537f00faaeb727639ce4",
+      "threshold": 0.895,
+      "calibration": "BENCHMARK_FINGERPRINTS.md, Format 2: benchmark_calibrate.py at da29e46 on the approved sources 5acc44b9"
+    }
+  }
 }

@@ -330,6 +330,12 @@ class ReportAndPin(unittest.TestCase):
         for h, entry in data["embeddings"].items():
             self.assertRegex(h, "^[0-9a-f]{64}$")
             self.assertLessEqual(set(entry), allowed, h)  # no vectors, no window IDs, no text
+            self.assertIn(entry["status"], ("pending", "approved", "revoked"))
+            self.assertTrue(0 < entry["threshold"] <= 1)
+            for key in ("weights_sha256", "bank_sha256", "texts_sha256"):
+                self.assertRegex(entry[key], "^[0-9a-f]{64}$")
+            self.assertEqual((entry["model"], entry["dtype"], entry["window"], entry["min_words"]),
+                             (sem.MODEL, sem.DTYPE, {"words": sem.WINDOW, "stride": sem.STRIDE}, sem.MIN_WORDS))
 
 
 class Calibration(unittest.TestCase):
