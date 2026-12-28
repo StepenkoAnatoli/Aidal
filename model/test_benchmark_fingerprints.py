@@ -447,7 +447,7 @@ class GptReviewOf7c8041e(unittest.TestCase):
 
 
 class GptReviewOf2fcfc0c(unittest.TestCase):
-    COMMITTED = "93a9e54bf223d065489d1e5fcd74a93dedb365db55e66536d9f1f0c39e4971b2"  # Aidal-Benchmark 0c38951's export
+    COMMITTED = "10723d358613015be7de35c8ea94a4b52412c0a8844df358152f433b01e0bbb4"  # Aidal-Benchmark fdbebcf's export
 
     def test_the_production_pin_is_the_committed_file_and_holds_the_export_as_pending(self):
         # GPT's review of 2fcfc0c: every other test reads its own pin, so a loader pointed at the wrong pin file passed
@@ -457,7 +457,7 @@ class GptReviewOf2fcfc0c(unittest.TestCase):
                               "print(bf.PIN_PATH.name, e['status'], e['benchmark_commit'])", str(HERE), self.COMMITTED],
                              capture_output=True, text=True)
         self.assertEqual(got.stdout.split(), ["benchmark-fingerprints.lock.json", "pending",
-                                              "0c389516a175566657d6021fd0919152e0853281"], got.stderr)
+                                              "fdbebcfb5ff27b9a3be1158c962432ab97839246"], got.stderr)
 
     def test_a_canary_word_count_that_is_a_boolean_is_refused(self):
         # the same review (N1): isinstance(True, int) holds, so words: true passed the canary's shape check

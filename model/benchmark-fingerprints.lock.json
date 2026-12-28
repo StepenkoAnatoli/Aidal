@@ -42,8 +42,8 @@
       "unicode_version": "15.1.0"
     },
     "93a9e54bf223d065489d1e5fcd74a93dedb365db55e66536d9f1f0c39e4971b2": {
-      "status": "pending",
-      "reason": "format aidal-benchmark-fingerprints/2, made from Aidal-Benchmark branch fingerprint-export-semantic at 0c389516 (stacked on PR #4), not yet merged; the owner approves it once it is",
+      "status": "revoked",
+      "reason": "format aidal-benchmark-fingerprints/2, made from Aidal-Benchmark 0c389516, before the break test of its PR #17 at 0ff1d60: its paraphrase canaries are variants of bank strings only, with fewer negation forms (that break test's X1 and H15), so a paraphrase of text only a rendered prompt holds is not fingerprinted, and the texts file made with it holds no rendered prompts and item texts without their family's strings (X1, H4); it is never to be used; the export of fdbebcfb replaces it",
       "made": "27 December 2026",
       "benchmark_commit": "0c389516a175566657d6021fd0919152e0853281",
       "command": "python -m aidalbench fingerprints --out <a file outside every repository> --semantic-texts <another>",
@@ -73,12 +73,45 @@
         ]
       },
       "unicode_version": "15.1.0"
+    },
+    "10723d358613015be7de35c8ea94a4b52412c0a8844df358152f433b01e0bbb4": {
+      "status": "pending",
+      "reason": "format aidal-benchmark-fingerprints/2, made from Aidal-Benchmark fdbebcfb (PR #17 at 0ff1d60 with the fixes of its break test), not yet merged; the owner approves it once it is",
+      "made": "28 December 2026",
+      "benchmark_commit": "fdbebcfb5ff27b9a3be1158c962432ab97839246",
+      "command": "python -m aidalbench fingerprints --out <a file outside every repository> --semantic-texts <another>",
+      "format": "aidal-benchmark-fingerprints/2",
+      "bank_sha256": "5e495cfd128feb465b65907bd5f27c40d613d05f53303aa70f04efb9f14261e4",
+      "runs": 2415,
+      "short": {
+        "whole": 337,
+        "runs": 128
+      },
+      "paraphrases": {
+        "rules": "aidalbench-paraphrase/2",
+        "texts": 370,
+        "variants": 1868,
+        "runs": 8874,
+        "whole": 220,
+        "short_runs": 303
+      },
+      "sources": {
+        "files": 28,
+        "texts": 1209,
+        "texts_under_n_words": 1050,
+        "prompts": 910,
+        "splits": [
+          "dev",
+          "validation"
+        ]
+      },
+      "unicode_version": "15.1.0"
     }
   },
   "embeddings": {
     "ba055c97dbee8a337acc2a4e36c13ebd0b42babcb602551186f173bf7be2b0bf": {
-      "status": "pending",
-      "note": "made 28 December 2026 from the texts file of Aidal-Benchmark 0c389516 (the export 93a9e54b's commit), not yet merged; the owner approves it once it is",
+      "status": "revoked",
+      "note": "made 28 December 2026 from the texts file of Aidal-Benchmark 0c389516 (the export 93a9e54b's commit), before the break test of a714e75: its windows were embedded in batches, so their vectors depended on the batch (H5), its texts file holds no rendered prompts (H2), and it does not name the code that made it (embed_cjs_sha256, transformers_js_version, onnxruntime_node_version: H7), so run-file refuses it; it is never to be used; the embeddings of fdbebcfb replace it",
       "benchmark_commit": "0c389516a175566657d6021fd0919152e0853281",
       "command": "python -m aidalbench fingerprints --out <a file> --semantic-texts <texts>; python3 model/benchmark_semantic.py embed --texts <texts> --models <folder> --out <a file outside every repository>",
       "model": "Xenova/multilingual-e5-small",
@@ -97,6 +130,31 @@
       "texts_sha256": "f1c47d7c7d507c43d5c9403b3a5b520db751c1b1361c537f00faaeb727639ce4",
       "threshold": 0.895,
       "calibration": "BENCHMARK_FINGERPRINTS.md, Format 2: benchmark_calibrate.py at da29e46 on the approved sources 5acc44b9"
+    },
+    "0659bf9c73fc532372d0e1bb11ec10ec2c1f046946eb751aa96724d4670cb3ed": {
+      "status": "pending",
+      "note": "made 28 December 2026 with this side at 322e0dd from the texts file of Aidal-Benchmark fdbebcfb (the export 10723d35's commit), not yet merged; the owner approves it once it is",
+      "benchmark_commit": "fdbebcfb5ff27b9a3be1158c962432ab97839246",
+      "command": "python -m aidalbench fingerprints --out <a file> --semantic-texts <texts>; python3 model/benchmark_semantic.py embed --texts <texts> --models <folder> --threads 2 --out <a file outside every repository>",
+      "model": "Xenova/multilingual-e5-small",
+      "dtype": "q8",
+      "prefix": "query: ",
+      "pooling": "mean",
+      "weights_sha256": "3efc0b214012437cfcfff4525ccd4fc5de7a292c11d319d6153e63ff4cdc4d86",
+      "embed_cjs_sha256": "6e1f7b12cbe1bdde8d9ee6fe6066eb33b6a2e69cc1179d2fd79bfe23a5039fa7",
+      "transformers_js_version": "4.3.2",
+      "onnxruntime_node_version": "1.30.0",
+      "dim": 384,
+      "count": 894,
+      "window": {
+        "words": 32,
+        "stride": 16
+      },
+      "min_words": 8,
+      "bank_sha256": "5e495cfd128feb465b65907bd5f27c40d613d05f53303aa70f04efb9f14261e4",
+      "texts_sha256": "cfdd3877eca5dfa3837308d47b922138a9e1847d20ba338608644cf457acf991",
+      "threshold": 0.905,
+      "calibration": "BENCHMARK_FINGERPRINTS.md, Format 2: benchmark_calibrate.py at 322e0dd on the approved sources 5acc44b9"
     }
   }
 }
