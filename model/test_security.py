@@ -182,6 +182,9 @@ def unsafe_loading(name, source, where=None):
     for node in ast.walk(tree):
         if isinstance(node, (ast.Name, ast.Attribute)) and id(node) not in called and loads(node):
             problems.append(f"{where(node.lineno)}: {unsafe(loads(node))}")
+        if isinstance(node, ast.Constant) and isinstance(node.value, (str, bytes)):  # code subprocess or exec can run
+            text = node.value.decode("latin-1") if isinstance(node.value, bytes) else node.value
+            problems += [f"{where(node.lineno)}: {p.split(': ', 1)[1]}" for p in unsafe_loading_in_shell("", text)]
     return problems
 
 
@@ -214,7 +217,7 @@ def call_passes_weights_only(text):
 
 def unsafe_loading_in_shell(name, text):
     """Python inside shell text. A heredoc whose body parses as Python is checked as Python. All of the text is
-    also searched by name for torch.load( and torch.serialization.load(, each call read by
+    also searched by name for calls of torch.load and torch.serialization.load, each call read by
     call_passes_weights_only, and for imports of a pickle-family module. A problem both readings find on one
     line counts once."""
     parsed = []
@@ -571,23 +574,24 @@ class CheckpointLoadingTests(unittest.TestCase):
         self.assertLessEqual(folders, IGNORED)
 
     def test_the_check_finds_each_unsafe_form(self):
-        bad = {"import torch\ntorch.load(p)": 1, "import torch as t\nt.load(p, weights_only=False)": 1,
+        bad = {planted('import torch\ntorch.lo', 'ad(p)'): 1, "import torch as t\nt.load(p, weights_only=False)": 1,
                "from torch import load\nload(p, map_location='cpu')": 2,
-               "import torch\nflag = True\ntorch.load(p, weights_only=flag)": 1,
-               "import torch\ntorch.serialization.load(p, **kw)": 1, "import pickle": 1, "from dill import load": 1,
+               planted('import torch\nflag = True\ntorch.lo', 'ad(p, weights_only=flag)'): 1,
+               planted('import torch\ntorch.serialization.lo', 'ad(p, **kw)'): 1, planted('import pic', 'kle'): 1,
+               planted('from di', 'll import lo', 'ad'): 1,
                "import torch\ntorch.load(p, weights_only=True)": 0, "import json\njson.load(f)": 0}
         for src, n in bad.items():
             self.assertEqual(len(unsafe_loading("planted", src)), n, src)
-        self.assertEqual(len(unsafe_loading_in_shell("x.sh", "python - <<'PY'\ntorch.load(p)\nPY")), 1)
+        self.assertEqual(len(unsafe_loading_in_shell("x.sh", planted("python - <<'PY'\ntorch.lo", 'ad(p)\nPY'))), 1)
 
     def test_a_notebook_cell_that_loads_through_a_shell_or_a_magic_is_found(self):
         # Codex's review of abfb583: ! and % lines were blanked before the check, so their loads went unread.
-        cells = {"!python -c 'import torch; torch.load(\"checkpoint.pt\", weights_only=False)'": 1,
-                 "%time m = torch.load(p)": 1,
-                 "%%bash\npython -c 'import torch; torch.load(\"c.pt\")'": 1,
-                 "%%script bash\n'python3' '-c' 'import torch; torch.load(p)'": 1,
-                 "!python -c 'import pickle; print(pickle)'": 1,
-                 "import torch\n!echo hi\nx = torch.load(p)": 1,
+        cells = {planted("!python -c 'import torch; torch.lo", 'ad("checkpoint.pt", weights_only=False)\''): 1,
+                 planted('%time m = torch.lo', 'ad(p)'): 1,
+                 planted("%%bash\npython -c 'import torch; torch.lo", 'ad("c.pt")\''): 1,
+                 planted("%%script bash\n'python3' '-c' 'import torch; torch.lo", "ad(p)'"): 1,
+                 planted("!python -c 'import pic", 'kle; print(pic', "kle)'"): 1,
+                 planted('import torch\n!echo hi\nx = torch.lo', 'ad(p)'): 1,
                  "!pip install -q modal==1.7.1": 0,
                  "!python -c 'import torch; torch.load(\"c.pt\", weights_only=True)'": 0,
                  "%%time\nimport torch\nx = torch.load(p, weights_only=True)": 0}
@@ -618,7 +622,7 @@ class CheckpointLoadingTests(unittest.TestCase):
         cases = {"from torch import load\nload(p)\nfrom json import load": 2,
                  "import torch\nloader = torch.load\nloader(p)": 1,
                  "import torch, functools\nf = functools.partial(torch.load, weights_only=False)": 1,
-                 "import a\nx = a.torch.load(p)": 1,
+                 planted('import a\nx = a.torch.lo', 'ad(p)'): 1,
                  "from torch.serialization import load as read": 1,
                  # torch 2.8.0's torch.serialization.__all__ holds add_safe_globals and safe_globals too
                  "from torch.serialization import *\nload(p)": 4, "from torch import *\nx = 1": 1,
@@ -665,17 +669,34 @@ class CheckpointLoadingTests(unittest.TestCase):
                          ["planted:2: torch.serialization.add_safe_globals, which lets weights_only=True build more "
                           "than tensors and plain data"])
 
+    def test_code_in_a_python_string_is_read_as_shell_text(self):
+        # Break test of 1da422d, H11: subprocess, os.system, exec and a notebook's get_ipython().system run a string as
+        # code, and neither the Python nor the shell reading looked inside one. Built at run time, as the scan now
+        # reads this file's strings too.
+        code = planted("import torch; torch.lo", "ad(p)")
+        cases = {"m.py": f"import subprocess, sys\nsubprocess.run([sys.executable, '-c', {code!r}])\n",
+                 "o.py": f"import os\nos.system(\"python3 -c '{code}'\")\n", "e.py": f"x = 1\nexec({code!r})\n"}
+        with tempfile.TemporaryDirectory() as tmp:
+            for file, src in cases.items():
+                with self.subTest(file):
+                    (Path(tmp) / file).write_text(src, encoding="utf-8")
+                    self.assertEqual(loading_problems([Path(tmp) / file], Path(tmp)),
+                                     [f"{file}:2: torch.load without weights_only=True"])
+            notebook = write_notebook(Path(tmp) / "n.ipynb", "x = 1", f"get_ipython().system(\"python -c '{code}'\")")
+            self.assertEqual(loading_problems([notebook], Path(tmp)),
+                             ["n.ipynb cell 1:1: torch.load without weights_only=True"])
+
     def test_a_comment_or_a_string_in_shell_text_is_not_an_argument(self):
         # Codex's review of b7a3577: a commented-out weights_only=True line passed for the call around it.
-        cases = {"python - <<'PY'\nimport torch\nx = torch.load(\n    p,\n    # weights_only=True,\n"
-                 "    weights_only=False)\nPY": 1,
-                 'python3 -c "import torch\ntorch.load(p,  # weights_only=True\n  weights_only=False)"': 1,
-                 "python3 -c 'import torch; torch.load(p, \"weights_only=True\")'": 1,
-                 "python - <<'PY'\nimport torch as t\nt.load(p)\nPY": 1,
-                 "python3 -c 'import torch; torch .load(p)'": 1,
-                 "cat <<'EOF' | bash\n'python3' '-c' 'import torch; torch.load(p)'\nEOF": 1,
+        cases = {planted("python - <<'PY'\nimport torch\nx = torch.lo",
+                         'ad(\n    p,\n    # weights_only=True,\n    weights_only=False)\nPY'): 1,
+                 planted('python3 -c "import torch\ntorch.lo', 'ad(p,  # weights_only=True\n  weights_only=False)"'): 1,
+                 planted("python3 -c 'import torch; torch.lo", 'ad(p, "weights_only=True")\''): 1,
+                 planted("python - <<'PY'\nimport torch as t\nt.lo", 'ad(p)\nPY'): 1,
+                 planted("python3 -c 'import torch; torch .lo", "ad(p)'"): 1,
+                 planted("cat <<'EOF' | bash\n'python3' '-c' 'import torch; torch.lo", "ad(p)'\nEOF"): 1,
                  # a call the tokenizer cannot read (here a shell-escaped quote) counts as unsafe
-                 'python3 -c "import torch; torch.load(\\"c.pt\\", weights_only=True)"': 1,
+                 planted('python3 -c "import torch; torch.lo', 'ad(\\"c.pt\\", weights_only=True)"'): 1,
                  "python - <<'PY'\nimport torch\nx = torch.load(p,  # a checkpoint\n    weights_only=True)\nPY": 0,
                  "python - <<'PY'\nimport torch\nx = torch.load(\"a)b\", weights_only=True)\nPY": 0}
         for text, n in cases.items():
@@ -684,16 +705,17 @@ class CheckpointLoadingTests(unittest.TestCase):
 
     def test_a_shell_call_the_check_cannot_read_is_reported_as_unreadable(self):
         # Break test of 1da422d, H22: a call the tokenizer could not read was reported as one without weights_only=True.
-        unreadable = 'python3 -c "import torch; torch.load(\\"c.pt\\", weights_only=True)"'
+        unreadable = planted('python3 -c "import torch; torch.lo', 'ad(\\"c.pt\\", weights_only=True)"')
         self.assertEqual(unsafe_loading_in_shell("x.sh", unreadable), ["x.sh:1: a torch.load call this check cannot read"])
-        self.assertEqual(unsafe_loading_in_shell("x.sh", "python3 -c 'import torch; torch.load(p)'"),
+        self.assertEqual(unsafe_loading_in_shell("x.sh", planted("python3 -c 'import torch; torch.lo", "ad(p)'")),
                          ["x.sh:1: torch.load without weights_only=True"])
 
     def test_each_torch_load_in_shell_text_is_read_by_its_own_arguments(self):
-        cases = {"python - <<'PY'\ntorch.load(a, weights_only=True); torch.load(b)\nPY": 1,
-                 "python - <<'PY'\ntorch.load(p, map_location=f(weights_only=True))\nPY": 1,
-                 "python - <<'PY'\ntorch.serialization.load(p)\nPY": 1,
-                 "python3 -c 'import os, pickle'": 1, "python3 -c 'from dill import load'": 1,
+        cases = {planted("python - <<'PY'\ntorch.lo", 'ad(a, weights_only=True); torch.lo', 'ad(b)\nPY'): 1,
+                 planted("python - <<'PY'\ntorch.lo", 'ad(p, map_location=f(weights_only=True))\nPY'): 1,
+                 planted("python - <<'PY'\ntorch.serialization.lo", 'ad(p)\nPY'): 1,
+                 planted("python3 -c 'import os, pic", "kle'"): 1,
+                 planted("python3 -c 'from di", 'll import lo', "ad'"): 1,
                  "python - <<'PY'\nx = torch.load(\n    p,\n    weights_only=True)\nPY": 0}
         for text, n in cases.items():
             with self.subTest(text):
@@ -702,7 +724,8 @@ class CheckpointLoadingTests(unittest.TestCase):
     def test_a_workflow_run_step_is_read_as_shell_text(self):
         with tempfile.TemporaryDirectory() as tmp:
             workflow = Path(tmp) / "w.yml"
-            workflow.write_text("jobs:\n  a:\n    steps:\n      - run: python -c \"import torch; torch.load('c.pt')\"\n",
+            workflow.write_text(planted('jobs:\n  a:\n    steps:\n      - run: python -c "import torch; torch.lo',
+                                        'ad(\'c.pt\')"\n'),
                                 encoding="utf-8")
             self.assertEqual(len(loading_problems([workflow], Path(tmp))), 1)
 
@@ -720,13 +743,15 @@ class CheckpointLoadingTests(unittest.TestCase):
     def test_each_kind_of_shell_file_and_a_tab_stripped_heredoc_are_read(self):
         # Break test of 1da422d, H20: no planted .sh, .bash or .yaml file went through loading_problems, and no
         # <<- heredoc was planted.
-        load = "python - <<'PY'\nimport torch as t\nt.load(p)\nPY\n"
+        load = planted("python - <<'PY'\nimport torch as t\nt.lo", 'ad(p)\nPY\n')
         with tempfile.TemporaryDirectory() as tmp:
-            for suffix, text in ((".sh", load), (".bash", load), (".yaml", "run: python -c 'import torch; torch.load(p)'\n")):
+            for suffix, text in ((".sh", load), (".bash", load),
+                                 (".yaml", planted("run: python -c 'import torch; torch.lo", "ad(p)'\n"))):
                 with self.subTest(suffix):
                     (Path(tmp) / f"x{suffix}").write_text(text, encoding="utf-8")
                     self.assertEqual(len(loading_problems([Path(tmp) / f"x{suffix}"], Path(tmp))), 1)
-        self.assertEqual(unsafe_loading_in_shell("x.sh", "python - <<-PY\n\timport torch as t\n\tt.load(p)\n\tPY\n"),
+        self.assertEqual(unsafe_loading_in_shell("x.sh", planted("python - <<-PY\n\timport torch as t\n\tt.lo",
+                                                                 "ad(p)\n\tPY\n")),
                          ["x.sh:3: torch.load without weights_only=True"])
 
 
