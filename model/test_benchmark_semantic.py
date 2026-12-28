@@ -209,7 +209,35 @@ def stub_vectors(cjs, models, texts, **env):
 
 
 class ScorerFailures(unittest.TestCase):
-    """A failure of the model stops the scan; it is not reported as no match (break test of a714e75, H14)."""
+    """A failure of the model stops the scan; it is not reported as no match (break test of a714e75, H14). A record
+    the fingerprint layer reads is scored too (H13)."""
+
+    def test_a_record_with_a_lone_surrogate_is_scored(self):
+        # break test of a714e75, H13: json.loads accepts an escaped lone surrogate (half an emoji), the fingerprint
+        # layer reads it as a space, and NodeModel's UTF-8 pipe raised UnicodeEncodeError on it, hours into a scan
+        if not shutil.which("node"):
+            self.skipTest("no Node.js")
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        cjs, models = stub_embedder(tmp, cached=False)
+        listed = {"format": sem.TEXTS_FORMAT, "bank_sha256": "0" * 64, "texts": []}
+        emb = tmp / "e.json"
+        emb.write_text(json.dumps(sem.embeddings_file(listed, "1" * 64, "2" * 64, [pack([1.0, 0.0])], ["t/0"], 2)),
+                       encoding="utf-8")
+        desc, _, sha = sem.load_embeddings(emb)
+        words = " ".join(f"zib{i}" for i in range(12))
+        corpus = records(tmp, [{"text": words + " end\ud83d"}, {"text": words + " end\ud83d\ude00"}])
+        self.assertIn("\\ud83d", corpus.read_text(encoding="utf-8"))  # escaped in the file, as json.dumps writes it
+        from test_benchmark_fingerprints import fingerprint_file
+        self.assertEqual(bf.scan(corpus, bf.load(fingerprint_file(tmp)))["records"], 2)  # the fingerprint layer
+        real = subprocess.Popen
+        with patch.object(sem.subprocess, "Popen", lambda cmd, **k: real([cmd[0], str(cjs)] + cmd[2:], **k)):
+            model = sem.NodeModel(models, embeddings=emb, expect_sha256=sha)
+            try:
+                got = sem.scan(corpus, desc, sha, model, 0.5, desc["weights_sha256"])
+            finally:
+                model.close()
+        self.assertEqual((got["records"], got["windows"], [m["line"] for m in got["flagged"]]), (2, 2, [1, 2]))
 
     def test_benchmark_embed_stops_on_a_score_that_is_not_a_number(self):
         if not shutil.which("node"):

@@ -131,7 +131,10 @@ class NodeModel:
         self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
 
     def _ask(self, texts):
-        self.p.stdin.write(json.dumps({"texts": texts}, ensure_ascii=False) + "\n")
+        # ASCII, with JSON escapes: a lone surrogate, which json.loads accepts in a record and the fingerprint layer
+        # reads as a space, cannot be written as UTF-8 and stopped the scan (break test of a714e75, H13); Node parses
+        # the escapes back into the same string
+        self.p.stdin.write(json.dumps({"texts": texts}, ensure_ascii=True) + "\n")
         self.p.stdin.flush()
         line = self.p.stdout.readline()
         if not line:
