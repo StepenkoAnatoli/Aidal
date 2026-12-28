@@ -34,7 +34,10 @@ reads `CX_S`; nothing else was changed.
 | H13 | cx/ce_h13_lone_surrogate.py, adapted/ce_h13_adapted2.py | the scan scores every record | REPRODUCED | original exit 1 (TypeError); adapted exit 0 |
 | H14 | cx/ce_h14_nan_vector.py, adapted/ce_h14_adapted.py | a scorer failure stops the run | REPRODUCED | exit 1 on the fix's stop (the adapted copy: "a window scored NaN, not a number") |
 | H15 | cx/ce_h15_bind_mount_path.py | no private file is written inside this repository | REPRODUCED (a Linux bind mount, in a user and mount namespace) | exit 0, the path through the bind mount refused |
+| F16 | cx/ce_f16_pin_order.py | a fingerprint file the tests make with pinned=None is not pinned (found by the random-order environment probe, not by the reviewer) | REPRODUCED (exit 1; also on 285ceae) | exit 0, NOT REPRODUCED (0d8e902) |
 
 `results-322e0dd.tsv` and `results-285ceae.tsv`: each script's exit and last line on those commits (temporary paths shown
 as `<tmp>`; 285ceae's has a column for what was left in TMPDIR, 0 for each). On 285ceae all 19 scripts with a record on
 322e0dd gave the same exit and last line, and `h3_regressions.py` gave what the report records for 322e0dd.
+
+`results-f16.tsv`: `ce_f16_pin_order.py` on a714e75, 285ceae and 0d8e902 (commit, exit, last line, entries left in TMPDIR, `git status --porcelain --ignored` lines in the tree). The fix is `0d8e902` on `break-test/2026-12-28-a714e75`.
