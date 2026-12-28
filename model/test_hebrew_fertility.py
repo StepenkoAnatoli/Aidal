@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 try:
     import sentencepiece as spm
@@ -102,6 +103,34 @@ class HebrewFertilityTests(unittest.TestCase):
             self.assertEqual((row["vocab_size"], row["vocab_sha256"], row["note"]), (400, a["vocab_sha256"], "kept"))
             with self.assertRaises(SystemExit):  # b's record, a's file: a copied or replaced model
                 hf.measure(massive(), {"b": (tmp / "a.model", b)})
+
+    def test_a_failed_training_leaves_no_training_text(self):
+        # break test of 58ca942, H10: a vocabulary larger than the text supports is recorded as failed, for the
+        # full-corpus candidate too, and the training text (English plus he-IL train) is not left in --out
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            data, c = massive(400), corpus(tmp / "c.jsonl", 600)
+            m = hf.candidates(data, c, tmp / "out", sizes=(5000,), shares=(25,), full=())
+            self.assertEqual(sorted(n for n, r in m["tokenizers"].items() if "failed" in r),
+                             ["en-only-he25-v5000", "mix-he25-v5000"])
+            self.assertEqual(sorted(p.name for p in (tmp / "out").glob("*.input.txt")), [])
+            try:
+                m = hf.candidates(data, c, tmp / "full", sizes=(), shares=(), full=(5000,))
+            except RuntimeError as e:
+                self.fail(f"the full-corpus candidate's failure was not recorded: {e}")
+            self.assertIn("failed", m["tokenizers"]["v9-plus-he-train-v5000"])
+            self.assertTrue((tmp / "full" / "candidates.json").exists())
+            self.assertEqual(sorted(p.name for p in (tmp / "full").glob("*.input.txt")), [])
+
+    def test_only_the_vocabulary_size_error_is_recorded_as_failed(self):
+        def other(*a, **k):
+            raise RuntimeError("Internal: a made-up trainer error")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(spm.SentencePieceTrainer, "train", other):
+            tmp = Path(tmp)
+            with self.assertRaises(RuntimeError):
+                hf.candidates(massive(400), corpus(tmp / "c.jsonl", 600), tmp / "out", sizes=(450,), shares=(25,),
+                              full=())
+            self.assertEqual(sorted(p.name for p in (tmp / "out").glob("*.input.txt")), [])
 
     def test_refuses_other_files_and_unparallel_locales(self):
         with tempfile.TemporaryDirectory() as tmp:

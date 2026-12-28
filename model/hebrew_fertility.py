@@ -126,13 +126,26 @@ def english_sample(lines, chars):
 def train(lines, prefix, vocab):
     import sentencepiece as spm
     text = Path(f"{prefix}.input.txt")
-    text.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    spm.SentencePieceTrainer.train(input=str(text), model_prefix=str(prefix), minloglevel=2, **settings(vocab))
-    digest = sha256(text)
-    text.unlink()
+    try:  # the training text holds MASSIVE text: it is removed whether the training succeeds or not
+        text.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        spm.SentencePieceTrainer.train(input=str(text), model_prefix=str(prefix), minloglevel=2, **settings(vocab))
+        digest = sha256(text)
+    finally:
+        text.unlink(missing_ok=True)
     sp = spm.SentencePieceProcessor(model_file=f"{prefix}.model")
     return {"model": f"{Path(prefix).name}.model", "vocab_size": sp.get_piece_size(), "vocab_sha256": vocab_sha256(sp),
             "training_text_sha256": digest}
+
+
+def train_or_failed(lines, prefix, vocab):
+    """train(), or a failed record when sentencepiece refuses a vocabulary larger than the text supports. Any
+    other error is raised."""
+    try:
+        return train(lines, prefix, vocab)
+    except RuntimeError as e:
+        if "Vocabulary size too high" not in str(e):
+            raise
+        return {"failed": str(e).splitlines()[0][:300]}
 
 
 def candidates(massive, corpus, out, sizes=SIZES, shares=SHARES, full=(6000,)):
@@ -154,10 +167,7 @@ def candidates(massive, corpus, out, sizes=SIZES, shares=SHARES, full=(6000,)):
         en_chars, he_in_en = sum(map(len, sample)), hebrew_block(sample)
         for vocab in sizes:
             for name, lines in ((f"mix-he{share}-v{vocab}", sample + hebrew), (f"en-only-he{share}-v{vocab}", sample)):
-                try:
-                    rec = train(lines, out / name, vocab)
-                except RuntimeError as e:  # sentencepiece refuses a vocabulary larger than the text supports
-                    rec = {"failed": str(e).splitlines()[0][:300]}
+                rec = train_or_failed(lines, out / name, vocab)
                 rec.update(english_records=len(sample), english_characters=en_chars,
                            hebrew_block_characters_in_english=he_in_en,
                            hebrew_characters=he_chars if name.startswith("mix") else 0,
@@ -166,7 +176,7 @@ def candidates(massive, corpus, out, sizes=SIZES, shares=SHARES, full=(6000,)):
     for vocab in full:  # the whole v9 corpus with he-IL train appended as it is (about 0.2% of the characters)
         name = f"v9-plus-he-train-v{vocab}"
         en_chars = sum(map(len, english))
-        rec = train(english + hebrew, out / name, vocab)
+        rec = train_or_failed(english + hebrew, out / name, vocab)
         rec.update(english_records=len(english), english_characters=en_chars,
                    hebrew_block_characters_in_english=hebrew_block(english), hebrew_characters=he_chars,
                    hebrew_share=round(he_chars / (he_chars + en_chars), 4))
