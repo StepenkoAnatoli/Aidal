@@ -228,10 +228,18 @@ STREET = re.compile(r"\b\d{1,5}[A-Za-z]?\s+(?:[NSEW]\.?\s+)?(?:(?:St\.|Jr\.|(?:[
                     r"Way|Ct|Court|Pl|Place|Pkwy|Parkway|Cir|Circle|Ter|Terrace|Hwy|Highway|Trl|Trail|Sq|Square|Loop|Crescent|Pike|"
                     r"(?-i:Walk|Row|Plaza|Alley|Park|Point))\b", re.I)
 # the curly apostrophe as well as the straight one; "we live", "staying at", "our home", "ship it to" (break test of
-# 4fe9b44, H1)
-OWN_PLACE = re.compile(r"\b(?:i['\u2019]?m at|i am at|we are at|we['\u2019]re at|(?:my|our) (?:home|house|address|apartment|"
-                       r"place)|i live|we live|(?:i['\u2019]?m|i am|we['\u2019]re|we are) staying at|"
-                       r"(?:deliver(?:ed|y)?|send|ship) (?:it )?to|pick (?:me|us) up (?:at|from)|from my|address is)\b", re.I)
+# 4fe9b44, H1); "currently/located at", "my pickup location", "sent to", "deliver the pizza to", "picked up at" (break
+# test of 9c9c127, H2)
+OWN_PLACE = re.compile(r"\b(?:(?:i['\u2019]?m|i am|we are|we['\u2019]re) (?:currently |now |right now )?(?:located )?at|"
+                       r"(?:my|our) (?:pickup |pick-up |delivery )?(?:home|house|address|apartment|place|location)|i live|"
+                       r"we live|(?:i['\u2019]?m|i am|we['\u2019]re|we are) staying at|"
+                       r"(?:deliver(?:ed|y)?|send|sent|ship) (?:it |them |the \w+ )?to|pick (?:me|us) up (?:at|from)|"
+                       r"picked up (?:at|from)|from my|address is)\b", re.I)
+# a ride from the street itself: where the customer is (not "a ride from X to <street>", a destination, often a
+# business); and the customer's own words in the 30 characters after the street ("..., that's where I live")
+RIDE_FROM = re.compile(r"\bride from\s+$", re.I)
+OWN_AFTER = re.compile(r"\b(?:(?:my|our) (?:pickup |pick-up |delivery )?(?:home|house|address|apartment|place|location)|"
+                       r"where (?:i|we) (?:live|am|are|stay)|i live|we live)\b", re.I)
 # the agent's turn gives the customer's address back: "the car will pick you up at ...", "deliver it to your home at ...";
 # "your delivery/pickup address", "deliver the order to", "sending the driver to", "meet you at" (break test of
 # 9c9c127, H4). "send/ship it to" with no "you/your" stays unread: it can be the business's own place (a return)
@@ -259,9 +267,14 @@ def customer_address(text, agent=False, asked=False):
     asked for them to be dropped or kept by decision, and they are dropped. A business's address, with no such
     words before it, stays. `agent`: the turn is the agent's, which gives the customer's address back with "pick
     you up at", "your home" and the like (YOUR_PLACE); `asked`: the turn answers one that asks where the customer is
-    or wants something delivered (PLACE_ASKED), so any street address in it is theirs (break test of 4fe9b44, H1)."""
+    or wants something delivered (PLACE_ASKED), so any street address in it is theirs (break test of 4fe9b44, H1).
+    A customer's turn is also read for "a ride from" right before the street, and for "my home", "where I live" or
+    the like in the 30 characters after it (RIDE_FROM, OWN_AFTER; break test of 9c9c127, H2)."""
     cue = YOUR_PLACE if agent else OWN_PLACE
-    return any(asked or cue.search(text[max(0, m.start() - 50):m.start() + 5]) for m in STREET.finditer(text))
+    return any(asked or cue.search(text[max(0, m.start() - 50):m.start() + 5])
+               or (not agent and bool(RIDE_FROM.search(text, max(0, m.start() - 20), m.start())
+                                      or OWN_AFTER.search(text, m.end(), m.end() + 30)))
+               for m in STREET.finditer(text))
 
 
 OTHER_AI = re.compile(r"\b(as an ai|i am an ai|i'm an ai|language model|chatgpt|gpt-?\d|openai|anthropic|claude)\b", re.I)

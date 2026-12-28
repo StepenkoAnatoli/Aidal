@@ -1419,6 +1419,24 @@ class PrivacyFilterTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertFalse(b.customer_address(text))
 
+    def test_a_customer_address_after_a_ride_or_pickup_cue_or_with_the_cue_after_it_is_found(self):
+        # break test of 9c9c127, H2: "a ride from", "picked up at", "my pickup location", "currently at", "located at",
+        # "sent to" and "deliver the x to" were no cues, and a cue after the street ("... is my home") was never read
+        for text in ("I need a ride from 412 Zibber Ridge Road to the blorvat.",
+                     "I'd like to be picked up at 412 Zibber Ridge Road.", "Can I get picked up from 412 Zibber Ridge Road?",
+                     "My pickup location is 412 Zibber Ridge Road.", "I'm currently at 412 Zibber Ridge Road.",
+                     "I'm located at 412 Zibber Ridge Road.", "Please have the blorvat sent to 412 Zibber Ridge Road.",
+                     "Please deliver the blorvat to 412 Zibber Ridge Road.", "412 Zibber Ridge Road is my home address, Zub.",
+                     "412 Zibber Ridge Road, that's where I live."):
+            with self.subTest(text=text):
+                self.assertTrue(b.customer_address(text))
+        for text in ("I need a ride from the blorvat shop to 12 Zibber Street.",  # a destination: often a business
+                     "12 Zibber Street is my favourite blorvat shop.",  # no own-place words after it
+                     "12 Zibber Street, the blorvat shop. Zub wants to know if it is near my house."):  # past 30 characters
+            with self.subTest(text=text):
+                self.assertFalse(b.customer_address(text))
+        self.assertFalse(b.customer_address("12 Zibber Street is your home, Zub?", agent=True))  # the customer's cues only
+
     def test_the_build_lists_dropped_taskmaster_dialogues_by_id_and_category_only(self):
         t = BuildTests("test_the_corpus_has_only_the_pinned_sources_and_no_duplicates")
         t.setUp()
