@@ -469,18 +469,19 @@ def uses_values(body):
         yield m.start(), unquote(rest.strip())
 
 
-def workflow_problems(name, text):
+def workflow_problems(name, text, action=False):
     """A workflow that could hand a pull request's code a secret or a write token. Line-based, with no YAML
     parser (CI installs none), on yaml_without_comments: every permissions value must be read, none or read-all;
     every uses value must be a one-line action reference; and every checkout step must set
-    persist-credentials: false in its own with. Some shapes these rules cannot read count as a problem."""
+    persist-credentials: false in its own with. Some shapes these rules cannot read count as a problem. An action
+    (action=True) is read with the same rules, but has no top-level permissions of its own."""
     body, structure, unreadable = yaml_without_comments(text)
     problems = []
     if re.search(r"\b(?:pull_request_target|workflow_run)\b", body):
         problems.append(f"{name}: a pull_request_target or workflow_run trigger runs with the base repository's secrets")
     if re.search(r"\$\{\{(?:'[^']*'|[^'}]|\}(?!\}))*?\bsecrets\b|\bsecrets:\s*inherit\b", body):  # to the }} that ends it
         problems.append(f"{name}: uses a secret")
-    if not re.search(r"^permissions:", structure, re.M):
+    if not action and not re.search(r"^permissions:", structure, re.M):
         problems.append(f"{name}: no top-level permissions, so the token gets the repository's default")
     if re.search(r":\s*write\b|\bwrite-all\b", body) or any(v not in READ_ONLY for v in permission_values(structure)):
         problems.append(f"{name}: asks for a write permission, or for one this check cannot read")
@@ -493,6 +494,27 @@ def workflow_problems(name, text):
             problems.append(f"{name}: a checkout step without persist-credentials: false keeps the token on disk")
             break
     return problems + [f"{name}:{row}: YAML this check cannot read ({what})" for row, what in dict.fromkeys(unreadable)]
+
+
+def ci_problems(root=ROOT):
+    """workflow_problems for each workflow in .github/workflows, and for each local action (uses: ./dir) that they
+    or those actions run, since its steps run in the workflow's job: dir/action.yml or dir/action.yaml, read with the
+    same rules. A local action with neither file is a problem; a reusable workflow (./x.yml) is read as a workflow."""
+    workflows = sorted((root / ".github" / "workflows").glob("*.y*ml"))
+    queue = [(w.name, w.read_text(encoding="utf-8"), False) for w in workflows]
+    problems, seen = [], set()
+    while queue:
+        name, text, action = queue.pop(0)
+        problems += workflow_problems(name, text, action)
+        for _, value in uses_values(yaml_without_comments(text)[1]):
+            if not value.startswith("./") or value in seen or Path(value).suffix in (".yml", ".yaml"):
+                continue
+            seen.add(value)
+            found = [root / value / n for n in ("action.yml", "action.yaml") if (root / value / n).is_file()]
+            if not found:
+                problems.append(f"{name}: uses {value}, a local action this check cannot find")
+            queue += [(f.relative_to(root).as_posix(), f.read_text(encoding="utf-8"), True) for f in found]
+    return problems
 
 
 def write_notebook(path, *sources):
@@ -680,9 +702,27 @@ class CredentialTests(unittest.TestCase):
 
 class WorkflowTests(unittest.TestCase):
     def test_ci_gives_pull_requests_no_secret_and_no_write_token(self):
-        workflows = sorted((ROOT / ".github" / "workflows").glob("*.y*ml"))
-        self.assertTrue(workflows)
-        self.assertEqual([p for w in workflows for p in workflow_problems(w.name, w.read_text(encoding="utf-8"))], [])
+        self.assertTrue(sorted((ROOT / ".github" / "workflows").glob("*.y*ml")))
+        self.assertEqual(ci_problems(ROOT), [])
+
+    def test_a_local_action_a_workflow_runs_is_read_with_the_same_rules(self):
+        # Break test of 1da422d, H7: a composite action's steps run in the workflow's job, but only the workflows
+        # were read, so a checkout in .github/actions/fetch/action.yml kept the token on disk unseen.
+        checkout = "      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n"
+        action = ("name: fetch\nruns:\n  using: composite\n  steps:\n    - uses: ./.github/actions/inner\n"
+                  "    - run: echo fetched\n      shell: bash\n")
+        inner = "runs:\n  using: composite\n  steps:\n    - uses: actions/checkout@v4\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for path, text in ((".github/workflows/w.yml", self.workflow(steps=checkout + "      - uses: ./.github/actions/fetch\n"
+                                                                         "      - uses: ./.github/actions/gone\n")),
+                               (".github/actions/fetch/action.yml", action), (".github/actions/inner/action.yaml", inner)):
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_text(text, encoding="utf-8")
+            self.assertEqual(ci_problems(root), [
+                "w.yml: uses ./.github/actions/gone, a local action this check cannot find",
+                ".github/actions/inner/action.yaml: a checkout step without persist-credentials: false keeps the token "
+                "on disk"])
 
     def test_the_check_finds_each_widening(self):
         bad = ("on:\n  pull_request_target:\njobs:\n  a:\n    permissions:\n      contents: write\n    steps:\n"
