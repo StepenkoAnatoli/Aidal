@@ -397,8 +397,9 @@ def require_clean(corpus, path):
 PINNED = ("bank_sha256", "runs", "benchmark_commit", "sources", "unicode_version", "format", "short", "paraphrases")
 # what an embeddings pin entry says, and train.py compares with the run file's record of the semantic scan: every
 # field run-file compares (benchmark_semantic.DESCRIBED, the threshold and the benchmark commit; break test of
-# a714e75, H10)
-EMBEDDINGS_PINNED = ("model", "dtype", "prefix", "pooling", "weights_sha256", "dim", "count", "window", "min_words",
+# a714e75, H10; the code that made the vectors, H7)
+EMBEDDINGS_PINNED = ("model", "dtype", "prefix", "pooling", "weights_sha256", "embed_cjs_sha256",
+                     "transformers_js_version", "onnxruntime_node_version", "dim", "count", "window", "min_words",
                      "bank_sha256", "texts_sha256", "threshold", "benchmark_commit")
 
 

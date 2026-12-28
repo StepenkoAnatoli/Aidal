@@ -6,7 +6,9 @@ the windows, the scan, the report and the pin, not the model's judgement (the ca
 real model's test skips unless AIDAL_SEMANTIC_MODELS names a folder holding it. Standard library only."""
 import array
 import base64
+import contextlib
 import hashlib
+import io
 import json
 import math
 import os
@@ -84,14 +86,19 @@ class StandInModel(StandIn):
     benchmark_embed.cjs does, reads the embeddings file only if its bytes are the ones the caller hashed. A scan
     that gives it no hash fails the test (break test of a714e75, H3: the cjs then checks nothing)."""
     made = 0
+    runtime = {"transformers_js_version": "0.0.0-stand-in", "onnxruntime_node_version": "0.0.0-stand-in"}
 
     def __init__(self, models, embeddings=None, threads=None, expect_sha256=None, **_):
         if embeddings is not None and expect_sha256 is None:
             raise AssertionError("the scan did not give the model the embeddings file's hash it checked")
         if expect_sha256 is not None and bf.sha256_file(embeddings) != expect_sha256:
             raise SystemExit("Stop: benchmark_embed.cjs stopped: the embeddings file is not the one checked.")
-        super().__init__(embeddings)
+        if embeddings is not None:
+            super().__init__(embeddings)
         StandInModel.made += 1
+
+    def embed(self, texts):  # embed mode
+        return [pack(stand_in_vector(t)) for t in texts]
 
     def close(self):
         pass
@@ -135,7 +142,8 @@ def embeddings(folder, texts=(BENCH_TEXT, OTHER_BENCH, LONG_TEXT), pinned="appro
     texts_path.write_text(json.dumps(listed), encoding="utf-8")
     wins = sem.benchmark_windows(listed)
     data = sem.embeddings_file(listed, bf.sha256_file(texts_path), sem.weights_sha256(models_folder(folder)),
-                               [pack(stand_in_vector(t)) for _, t in wins], [i for i, _ in wins], DIM)
+                               [pack(stand_in_vector(t)) for _, t in wins], [i for i, _ in wins], DIM,
+                               {"embed_cjs_sha256": bf.sha256_file(sem.EMBED_JS), **StandInModel.runtime})
     data.update(changes)
     path = folder / "embeddings.json"
     path.write_text(json.dumps(data), encoding="utf-8")
@@ -164,7 +172,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const env = { useFSCache: true, useBrowserCache: false, useCustomCache: false, cacheDir: path.join(here, '.cache'),
-                     localModelPath: '/models/', allowLocalModels: true, allowRemoteModels: true };
+                     localModelPath: '/models/', allowLocalModels: true, allowRemoteModels: true, version: '4.3.2-stub',
+                     backends: { onnx: { versions: process.env.STUB_NO_ORT ? {} : { node: '1.30.0-stub' } } } };
 export async function pipeline(task, model, options) {
   const cached = path.join(env.cacheDir || '', model, 'config.json');
   const look = process.env.STUB_CACHE === 'ignores-flag' || env.useFSCache;
@@ -201,11 +210,35 @@ def stub_vectors(cjs, models, texts, **env):
     if got.returncode != 0:
         return got.stderr
     out = []
-    for v in json.loads(got.stdout)["vectors"]:
+    for v in json.loads(got.stdout.splitlines()[-1])["vectors"]:  # after the line that names the runtime
         a = array.array("f")
         a.frombytes(base64.b64decode(v))
         out.append(list(a))
     return out
+
+
+class Runtime(unittest.TestCase):
+    """benchmark_embed.cjs says which Transformers.js and onnxruntime-node it loaded, so the embeddings file and the
+    scan can name them (break test of a714e75, H7)."""
+
+    def test_the_model_names_the_transformers_js_and_onnxruntime_node_it_loaded(self):
+        if not shutil.which("node"):
+            self.skipTest("no Node.js")
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        cjs, models = stub_embedder(tmp, cached=False)
+        real = subprocess.Popen
+        with patch.object(sem.subprocess, "Popen", lambda cmd, **k: real([cmd[0], str(cjs)] + cmd[2:], **k)):
+            model = sem.NodeModel(models)
+            try:
+                got = (getattr(model, "runtime", None), len(model.embed(["one text"])))
+            finally:
+                model.close()
+            self.assertEqual(got, ({"transformers_js_version": "4.3.2-stub", "onnxruntime_node_version": "1.30.0-stub"},
+                                   1))
+            with patch.dict(os.environ, {"STUB_NO_ORT": "1"}), self.assertRaises(SystemExit):
+                model = sem.NodeModel(models)  # a runtime that does not say which onnxruntime-node it loaded
+                model.close()
 
 
 class ScorerFailures(unittest.TestCase):
@@ -222,7 +255,9 @@ class ScorerFailures(unittest.TestCase):
         cjs, models = stub_embedder(tmp, cached=False)
         listed = {"format": sem.TEXTS_FORMAT, "bank_sha256": "0" * 64, "texts": []}
         emb = tmp / "e.json"
-        emb.write_text(json.dumps(sem.embeddings_file(listed, "1" * 64, "2" * 64, [pack([1.0, 0.0])], ["t/0"], 2)),
+        code = {"embed_cjs_sha256": "3" * 64, "transformers_js_version": "4.3.2-stub",
+                "onnxruntime_node_version": "1.30.0-stub"}
+        emb.write_text(json.dumps(sem.embeddings_file(listed, "1" * 64, "2" * 64, [pack([1.0, 0.0])], ["t/0"], 2, code)),
                        encoding="utf-8")
         desc, _, sha = sem.load_embeddings(emb)
         words = " ".join(f"zib{i}" for i in range(12))
@@ -254,7 +289,8 @@ class ScorerFailures(unittest.TestCase):
                                       str(emb)], capture_output=True, text=True, timeout=60,
                                      input=json.dumps({"texts": ["one text"]}) + "\n", env={**os.environ, "STUB_FILL": fill})
                 if ok:
-                    self.assertEqual((got.returncode, json.loads(got.stdout)["index"]), (0, [0]), got.stderr)
+                    self.assertEqual((got.returncode, json.loads(got.stdout.splitlines()[-1])["index"]), (0, [0]),
+                                     got.stderr)
                 else:
                     self.assertEqual(got.returncode, 2, f"answered {got.stdout.strip()}")
                     self.assertIn("not a number", got.stderr)
@@ -428,6 +464,60 @@ class ReportAndPin(unittest.TestCase):
         return sem.check_corpus(self.corpus, emb or self.emb, models or self.models, corpus_sha256 or self.sha, bank,
                                 benchmark_commit=commit)
 
+    def test_the_embeddings_file_and_the_scan_record_name_the_code_that_made_them(self):
+        # break test of a714e75, H7: they bound the weights and the vectors, not the code that turns text into vectors
+        # (benchmark_embed.cjs, Transformers.js, onnxruntime-node)
+        folder = self.tmp / "embed"
+        folder.mkdir()
+        texts = folder / "texts.json"
+        texts.write_text(json.dumps({"format": sem.TEXTS_FORMAT, "bank_sha256": "0" * 64, "splits": ["dev"],
+                                     "texts": [{"id": f"t{i}", "kind": "string", "words": len(bf.words(t)), "text": t}
+                                               for i, t in enumerate((BENCH_TEXT, OTHER_BENCH))]}), encoding="utf-8")
+        out = folder / "embeddings.json"
+        argv = ["benchmark_semantic.py", "embed", "--texts", str(texts), "--models", str(self.models), "--out", str(out)]
+        with patch.object(sys, "argv", argv), contextlib.redirect_stdout(io.StringIO()):
+            sem.main()
+        data = json.loads(out.read_text(encoding="utf-8"))
+        want = {"embed_cjs_sha256": bf.sha256_file(HERE / "benchmark_embed.cjs"), **StandInModel.runtime}
+        self.assertEqual({k: data.get(k) for k in want}, want)
+        pin_embeddings(out)
+        record, _ = self.check(out)
+        self.assertEqual({k: record.get(k) for k in want}, want)
+
+    def test_embeddings_made_by_other_code_than_runs_the_scan_are_refused(self):
+        # the same finding: a cjs whose prefix was edited moved scores by up to 0.0591 (real model, cx-results.md)
+        # while the embeddings file, the pin and the scan record said the same
+        for name, change, says in (("cjs", {"embed_cjs_sha256": "f" * 64}, "benchmark_embed.cjs is not the one"),
+                                   ("transformers", {"transformers_js_version": "0.0.1"}, "Transformers.js 0.0.1"),
+                                   ("onnxruntime", {"onnxruntime_node_version": "0.0.1"}, "onnxruntime-node 0.0.1")):
+            folder = self.tmp / name
+            folder.mkdir()
+            emb = embeddings(folder, **change)  # the file says so, and its pin
+            with self.subTest(name):
+                with self.assertRaises(SystemExit) as e:
+                    self.check(emb, models=folder / "models")
+                self.assertIn(says, str(e.exception))
+
+    def test_embeddings_or_a_pin_that_do_not_name_the_code_are_refused(self):
+        # the same finding: a file made, or a pin entry written, before they were recorded (the committed entry is one)
+        keys = ("embed_cjs_sha256", "transformers_js_version", "onnxruntime_node_version")
+        for name in ("file", "pin"):
+            folder = self.tmp / name
+            folder.mkdir()
+            emb = embeddings(folder, pinned=None)
+            if name == "file":
+                data = json.loads(emb.read_text(encoding="utf-8"))
+                emb.write_text(json.dumps({k: v for k, v in data.items() if k not in keys}), encoding="utf-8")
+            pin_embeddings(emb)
+            if name == "pin":
+                p = use_test_pin()
+                pinned = json.loads(p.read_text(encoding="utf-8"))
+                entry = pinned["embeddings"][bf.sha256_file(emb)]
+                pinned["embeddings"][bf.sha256_file(emb)] = {k: v for k, v in entry.items() if k not in keys}
+                p.write_text(json.dumps(pinned), encoding="utf-8")
+            with self.subTest(name), self.assertRaises(SystemExit):
+                self.check(emb, models=folder / "models")
+
     def test_the_scan_gives_the_record_and_the_queue(self):
         made = StandInModel.made
         record, queue = self.check()
@@ -510,6 +600,8 @@ class ReportAndPin(unittest.TestCase):
                 self.asked.append(len(json.loads(line)["texts"]))
 
             def readline(self):
+                if not self.asked:  # the line it writes once the model is loaded
+                    return json.dumps({"runtime": StandInModel.runtime}) + "\n"
                 n = self.asked.pop()
                 return json.dumps({"scores": [0.0] * n, "index": [0] * n}) + "\n"
 

@@ -9,9 +9,10 @@
 //
 // The model is read from DIR/ID only (no download, and not from Transformers.js's file cache, which it looks in
 // first): benchmark_semantic.py hashes those files, so the weights it records are the weights that ran. Protocol:
-// one JSON line in per batch, {"texts": [...]}, one JSON line out: embed answers {"vectors": [base64 of
-// little-endian float32, ...]}, score answers {"scores": [...], "index": [...]}, each window's best cosine against
-// the embeddings file's vectors and that vector's index. No text is written anywhere.
+// once the model is loaded, one JSON line out, {"runtime": {"transformers_js_version", "onnxruntime_node_version"}},
+// the versions it loaded; then one JSON line in per batch, {"texts": [...]}, one JSON line out: embed answers
+// {"vectors": [base64 of little-endian float32, ...]}, score answers {"scores": [...], "index": [...]}, each
+// window's best cosine against the embeddings file's vectors and that vector's index. No text is written anywhere.
 'use strict';
 const crypto = require('crypto');
 const fs = require('fs');
@@ -66,11 +67,19 @@ async function extractor({ models, model, dtype, threads }) {
     fs.rmSync(empty, { recursive: true, force: true });
     if (left.length) throw new Error('Transformers.js wrote to its file cache, which is off: the model may not be DIR\'s');
   }
-  return async (texts) => {
+  // what turns text into vectors besides the weights and this file, recorded with the vectors and compared before
+  // a scan (break test of a714e75, H7)
+  const runtime = { transformers_js_version: lib.env.version,
+                    onnxruntime_node_version: lib.env.backends?.onnx?.versions?.node };
+  for (const [k, v] of Object.entries(runtime)) {
+    if (typeof v !== 'string' || !v) throw new Error(`the runtime does not say its ${k}`);
+  }
+  const embed = async (texts) => {
     const t = await extract(texts.map((x) => PREFIX + x), { pooling: 'mean', normalize: true });
     const [n, d] = t.dims;
     return Array.from({ length: n }, (_, r) => Float32Array.from(t.data.subarray(r * d, (r + 1) * d)));
   };
+  return { embed, runtime };
 }
 
 function readEmbeddings(file, expect) {
@@ -103,8 +112,9 @@ function best(v, { flat, dim, count }) {
 async function main() {
   const a = args(process.argv.slice(2));
   const bench = a.mode === 'score' ? readEmbeddings(a.embeddings, a['embeddings-sha256']) : null;
-  const embed = await extractor(a);
+  const { embed, runtime } = await extractor(a);
   if (bench && (await embed(['probe']))[0].length !== bench.dim) throw new Error('the model width is not the file\'s');
+  process.stdout.write(JSON.stringify({ runtime }) + '\n');
   const lines = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
   for await (const line of lines) {
     if (!line.trim()) continue;

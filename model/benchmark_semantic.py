@@ -45,6 +45,10 @@ PREFIX = "query: "  # both sides: the e5 card's prefix for symmetric similarity
 POOLING = "mean"
 # the files Transformers.js reads for this model and dtype; their hashes are the weights' fingerprint
 MODEL_FILES = ("config.json", "tokenizer.json", "tokenizer_config.json", "onnx/model_quantized.onnx")
+# the code that turns text into vectors with them: this file's hash, and the versions benchmark_embed.cjs says it
+# loaded (break test of a714e75, H7: the weights alone were bound, and an edit to the cjs moved scores unseen)
+EMBED_JS = HERE / "benchmark_embed.cjs"
+RUNTIME = ("transformers_js_version", "onnxruntime_node_version")
 WINDOW = 32  # words (whitespace-separated) a window holds; longer texts are windowed
 STRIDE = 16  # words between the starts of two windows, so any 17 consecutive words are whole in one window
 MIN_WORDS = 8  # a benchmark text, or a corpus string on its own, of fewer words is not embedded
@@ -124,11 +128,22 @@ class NodeModel:
         node = shutil.which("node")
         if not node:
             raise SystemExit("Stop: the semantic layer needs Node.js (benchmark_embed.cjs).")
-        cmd = [node, str(HERE / "benchmark_embed.cjs"), "score" if embeddings else "embed", "--models", str(models),
+        cmd = [node, str(EMBED_JS), "score" if embeddings else "embed", "--models", str(models),
                "--model", model, "--dtype", dtype] + (["--embeddings", str(embeddings)] if embeddings else []) \
             + (["--threads", str(threads)] if threads else []) \
             + (["--embeddings-sha256", expect_sha256] if expect_sha256 else [])
         self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
+        line = self.p.stdout.readline()  # its first line, once the model is loaded: the versions it loaded
+        if not line:
+            raise SystemExit(f"Stop: benchmark_embed.cjs stopped (exit {self.p.wait()}); its message is above.")
+        try:
+            got = json.loads(line).get("runtime")
+        except (ValueError, AttributeError):
+            got = None
+        if not (isinstance(got, dict) and all(isinstance(got.get(k), str) and got[k] for k in RUNTIME)):
+            self.close()
+            raise SystemExit("Stop: benchmark_embed.cjs did not say which Transformers.js and onnxruntime-node it loaded.")
+        self.runtime = {k: got[k] for k in RUNTIME}
 
     def _ask(self, texts):
         # ASCII, with JSON escapes: a lone surrogate, which json.loads accepts in a record and the fingerprint layer
@@ -182,17 +197,19 @@ def load_texts(path):
     return data, hashlib.sha256(raw).hexdigest()
 
 
-def embeddings_file(texts, texts_sha256, weights, vectors, ids, dim):
-    """The embeddings file's object: the vectors of the benchmark's windows and what made them."""
+def embeddings_file(texts, texts_sha256, weights, vectors, ids, dim, code):
+    """The embeddings file's object: the vectors of the benchmark's windows and what made them (`code`: the
+    embed_cjs_sha256 and RUNTIME fields)."""
     return {"format": EMBEDDINGS_FORMAT, "model": MODEL, "dtype": DTYPE, "prefix": PREFIX, "pooling": POOLING,
-            "weights_sha256": weights, "dim": dim, "count": len(ids), "window": {"words": WINDOW, "stride": STRIDE},
+            "weights_sha256": weights, "embed_cjs_sha256": code["embed_cjs_sha256"],
+            **{k: code[k] for k in RUNTIME}, "dim": dim, "count": len(ids), "window": {"words": WINDOW, "stride": STRIDE},
             "min_words": MIN_WORDS, "bank_sha256": texts["bank_sha256"], "texts_sha256": texts_sha256,
             "splits": texts.get("splits"), "ids": ids, "vectors": base64.b64encode(b"".join(vectors)).decode("ascii")}
 
 
 # what an embeddings file says of itself, and its pin entry must say too
-DESCRIBED = ("model", "dtype", "prefix", "pooling", "weights_sha256", "dim", "count", "window", "min_words",
-             "bank_sha256", "texts_sha256")
+DESCRIBED = ("model", "dtype", "prefix", "pooling", "weights_sha256", "embed_cjs_sha256", *RUNTIME, "dim", "count",
+             "window", "min_words", "bank_sha256", "texts_sha256")
 
 
 def load_embeddings(path):
@@ -212,9 +229,10 @@ def load_embeddings(path):
     if not (type(dim) is int and dim > 0 and type(count) is int and count > 0 and isinstance(ids, list)
             and len(ids) == count and all(isinstance(i, str) and i for i in ids) and len(vectors) == 4 * dim * count):
         problems.append("dim, count, ids and vectors")
-    for key in ("weights_sha256", "bank_sha256", "texts_sha256"):
+    for key in ("weights_sha256", "embed_cjs_sha256", "bank_sha256", "texts_sha256"):
         if not (isinstance(data.get(key), str) and bf.HEX.fullmatch(data[key])):
             problems.append(key)
+    problems += [key for key in RUNTIME if not (isinstance(data.get(key), str) and data[key])]
     if not problems:
         import array
         flat = array.array("f")
@@ -318,10 +336,18 @@ def check_corpus(corpus, embeddings, models, corpus_sha256, bank_sha256, threads
     weights = weights_sha256(models)
     if weights != emb["weights_sha256"]:
         problems.append("the model in the models folder is not the one it was made with (weights hash)")
+    if bf.sha256_file(EMBED_JS) != emb["embed_cjs_sha256"]:
+        problems.append("benchmark_embed.cjs is not the one it was made with (its hash)")
     if problems:
         raise SystemExit(f"Stop: the benchmark embeddings file {embeddings} cannot be used: " + "; ".join(problems) + ".")
     model = NodeModel(models, embeddings=embeddings, threads=threads, expect_sha256=emb_sha256)
     try:
+        if model.runtime != {k: emb[k] for k in RUNTIME}:
+            raise SystemExit(f"Stop: the benchmark embeddings file {embeddings} cannot be used: it was made with "
+                             f"Transformers.js {emb['transformers_js_version']} and onnxruntime-node "
+                             f"{emb['onnxruntime_node_version']}, and benchmark_embed.cjs loaded Transformers.js "
+                             f"{model.runtime['transformers_js_version']} and onnxruntime-node "
+                             f"{model.runtime['onnxruntime_node_version']}.")
         report = scan(corpus, emb, emb_sha256, model, entry["threshold"], weights)
     finally:
         model.close()
@@ -375,11 +401,13 @@ def main():
         wins = benchmark_windows(texts)
         if not wins:
             raise SystemExit(f"Stop: no benchmark text has {MIN_WORDS} words or more.")
+        code = bf.sha256_file(EMBED_JS)
         model = NodeModel(a.models, threads=a.threads)
         vectors = model.embed([t for _, t in wins])
         model.close()
         dim = len(vectors[0]) // 4
-        _write(embeddings_file(texts, texts_sha256, weights, vectors, [i for i, _ in wins], dim), a.out)
+        _write(embeddings_file(texts, texts_sha256, weights, vectors, [i for i, _ in wins], dim,
+                               {"embed_cjs_sha256": code, **model.runtime}), a.out)
         print(f"embeddings: {len(wins)} windows of {sum(t['words'] >= MIN_WORDS for t in texts['texts'])} benchmark "
               f"texts, {dim} dimensions, {MODEL} {DTYPE}, weights {weights[:12]}")
         return
@@ -397,9 +425,11 @@ def main():
         if not isinstance(threshold, (int, float)):
             raise SystemExit(f"Stop: the embeddings file's pin in {bf.PIN_PATH.name} names no threshold; calibrate "
                              "(BENCHMARK_FINGERPRINTS.md) or pass --threshold for a calibration run.")
+    code = bf.sha256_file(EMBED_JS)
     model = NodeModel(a.models, embeddings=a.embeddings, threads=a.threads, expect_sha256=emb_sha256)
     report = scan(a.corpus, emb, emb_sha256, model, threshold, weights, scores_out=a.scores_out)
     model.close()
+    report.update({"embed_cjs_sha256": code, **model.runtime})  # what scored it (calibration and by hand: recorded)
     _write(report, a.out)
     print(f"{len(report['flagged'])} of the {report['records']} corpus records for review ({report['windows']} windows, "
           f"threshold {threshold}, embeddings {emb_sha256[:12]})")
