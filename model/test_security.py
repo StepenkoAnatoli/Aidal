@@ -338,7 +338,11 @@ CREDENTIALS = {
 }
 CREDENTIAL_FILES = {".modal.toml",  # Modal's token file (modal 1.7.1, modal/config.py)
                     "token", "stored_tokens",  # huggingface_hub 0.36.0: HF_TOKEN_PATH and HF_STORED_TOKENS_PATH
-                    ".env", ".netrc", ".git-credentials", "id_rsa", "id_ecdsa", "id_ed25519"}
+                    ".env", ".netrc", ".git-credentials",
+                    # OpenSSH's default identity files (ssh(1) and ssh-keygen(1), E-12, E-13), and id_dsa, one in
+                    # OpenBSD 7.4 (E-19)
+                    "id_mldsa44_ed25519", "id_mldsa87_p384", "id_ecdsa384_sk", "id_ecdsa_sk", "id_ecdsa",
+                    "id_ed25519_sk", "id_ed25519", "id_rsa", "id_dsa"}
 
 
 def file_text(path):
@@ -987,6 +991,14 @@ class CredentialTests(unittest.TestCase):
         # Break test of 1da422d, H20: only ghp_, github_pat_ and an OPENSSH key were planted.
         text = "\n".join([planted("gh", c, "_", "F6" * 18) for c in "ousr"] + [planted("-----BEGIN ", "PRIVATE KEY-----")])
         self.assertEqual([p.split(": ", 1)[1] for p in credentials("planted", text)], ["GitHub token"] * 4 + ["private key"])
+
+    def test_every_openssh_default_key_name_is_a_credential_file(self):
+        # Break test of 1da422d, H23: only id_rsa, id_ecdsa and id_ed25519 were credential files. OpenSSH's ssh(1)
+        # and ssh-keygen(1) name these as the default identity files (E-12, E-13), and id_dsa was one in OpenBSD 7.4
+        # (E-19).
+        names = ["id_mldsa44_ed25519", "id_mldsa87_p384", "id_ecdsa384_sk", "id_ecdsa_sk", "id_ecdsa", "id_ed25519_sk",
+                 "id_ed25519", "id_rsa", "id_dsa"]
+        self.assertEqual([n for n in names if not credential_file(Path(".ssh") / n)], [])
 
     def test_a_token_in_utf_16_or_32_or_right_after_an_underscore_is_found(self):
         # Break test of 1da422d, H23: a tracked file holding an HF token in UTF-16 passed the repository test, and \b
