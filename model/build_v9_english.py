@@ -494,7 +494,7 @@ def _pin_clone(entry, clone, files, dest):
 
 def _write_lock(lock):
     tmp = policy_gate.LOCK_PATH.with_suffix(".tmp")
-    tmp.write_text(json.dumps(lock, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.write_text(json.dumps(lock, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     os.replace(tmp, policy_gate.LOCK_PATH)
 
 
@@ -719,7 +719,7 @@ def build(raw, out, exclude=None, sources=None):
     out.mkdir(parents=True, exist_ok=True)
     corpus = out / "corpus.records.jsonl"
     tmp = corpus.with_suffix(".tmp")
-    with tmp.open("w", encoding="utf-8") as f:
+    with tmp.open("w", encoding="utf-8", newline="\n") as f:  # LF on Windows too (break test of 4fe9b44, H6)
         for r in kept:
             f.write(json.dumps(r) + "\n")  # ASCII: corpus_split reads with splitlines(), which also splits on U+2028
     os.replace(tmp, corpus)
@@ -731,7 +731,7 @@ def build(raw, out, exclude=None, sources=None):
               "privacy_dropped": [{"id": rid, "categories": kinds} for rid, kinds in private],
               "corpus_sha256": policy_gate.sha256_file(corpus),
               "lock_sha256": policy_gate.sha256_file(policy_gate.LOCK_PATH)}
-    (out / "counts.json").write_text(json.dumps(counts, indent=2) + "\n", encoding="utf-8")
+    (out / "counts.json").write_text(json.dumps(counts, indent=2) + "\n", encoding="utf-8", newline="\n")
     return counts
 
 
@@ -747,7 +747,7 @@ def tokens(out, vocab=6000):
     out = Path(out)
     rows = [json.loads(l) for l in (out / "corpus.records.jsonl").read_text(encoding="utf-8").split("\n") if l]
     text = out / "tokenizer-input.txt"
-    text.write_text("\n".join(clean(r["text"]) for r in rows) + "\n", encoding="utf-8")
+    text.write_text("\n".join(clean(r["text"]) for r in rows) + "\n", encoding="utf-8", newline="\n")
     # every line, in file order, so nothing in the training is random (sentencepiece has no seed option)
     settings = dict(vocab_size=vocab, model_type="bpe", character_coverage=0.9995, byte_fallback=True,
                     user_defined_symbols=["<|end|>"], input_sentence_size=0, shuffle_input_sentence=False,
@@ -765,7 +765,7 @@ def tokens(out, vocab=6000):
         "corpus_sha256": policy_gate.sha256_file(out / "corpus.records.jsonl"),
         "note": "trained on this corpus for counting only, not v9-C's tokenizer; the vocabulary hash, not the "
                 "model file's (which records its own path), identifies it"})
-    (out / "counts.json").write_text(json.dumps(counts, indent=2) + "\n", encoding="utf-8")
+    (out / "counts.json").write_text(json.dumps(counts, indent=2) + "\n", encoding="utf-8", newline="\n")
     text.unlink()
     return counts["tokens"]
 
@@ -957,7 +957,7 @@ def sample_arms(records, count, mixes=MIXES, holdout=0.2, seed=9, budget=None, b
 
 def _write_records(path, rows):
     tmp = path.with_suffix(".tmp")
-    with tmp.open("w", encoding="utf-8") as f:
+    with tmp.open("w", encoding="utf-8", newline="\n") as f:  # LF on Windows too: arms.json records these hashes
         for r in rows:
             f.write(json.dumps(r) + "\n")  # ASCII, as build writes it
     os.replace(tmp, path)
@@ -976,7 +976,7 @@ def write_sample(corpus, out, count, seed=9, mixes=MIXES, holdout=0.2, budget=No
         _write_records(out / name, arm)
     report = {**got["report"], "corpus_sha256": policy_gate.sha256_file(corpus), "count_tokenizer": tokenizer,
               "files": {name: policy_gate.sha256_file(out / name) for name in files}}
-    (out / "arms.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    (out / "arms.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
     return report
 
 

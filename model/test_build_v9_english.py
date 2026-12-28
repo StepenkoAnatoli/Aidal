@@ -2,6 +2,7 @@
 import gzip
 import importlib
 import importlib.util
+import io
 import json
 import os
 import tempfile
@@ -26,6 +27,41 @@ def oasst(path, rows):
 def message(mid, parent, role, text, **extra):
     return dict(message_id=mid, parent_id=parent, role=role, lang="en", text=text, synthetic=False,
                 deleted=False, review_result=True, rank=0 if role == "assistant" else None, **extra)
+
+
+class WindowsTextWrites:
+    """Stands in for Windows's text-mode writes (break test of 4fe9b44, H6): a text file opened for writing under
+    `root` with no newline argument has each "\n" written as "\r\n", as Python does where os.linesep is "\r\n"
+    (the open() documentation: newline=None translates "\n" to os.linesep on output). It covers io.open and the
+    builtin open, which pathlib's open and write_text go through, and counts the writes it changed. It stands in for
+    that translation alone, not for Windows's paths or file locking."""
+
+    def __init__(self, root):
+        self.root, self.changed, self.real = str(Path(root).resolve()), 0, io.open
+
+    def open(self, file, mode="r", buffering=-1, encoding=None, errors=None, newline=None, closefd=True, opener=None):
+        if (newline is None and "b" not in mode and any(c in mode for c in "wax+") and isinstance(file, (str, os.PathLike))
+                and str(Path(file).resolve()).startswith(self.root)):
+            newline = "\r\n"
+            self.changed += 1
+        return self.real(file, mode, buffering, encoding, errors, newline, closefd, opener)
+
+    def __enter__(self):
+        self.patches = [patch.object(io, "open", self.open), patch("builtins.open", self.open)]
+        for p in self.patches:
+            p.start()
+        return self
+
+    def __exit__(self, *exc):
+        for p in reversed(self.patches):
+            p.stop()
+
+
+def crlf_files(root):
+    """The text files under `root` (.json, .jsonl, .txt) that hold a carriage return. Binary files (a .gz, a
+    tokenizer's .model) can hold byte 13 by chance; the tests compare those by their hashes instead."""
+    return sorted(str(p.relative_to(root)) for p in Path(root).rglob("*")
+                  if p.is_file() and p.suffix in (".json", ".jsonl", ".txt") and b"\r" in p.read_bytes())
 
 
 def remove_scratch(path):
@@ -388,6 +424,15 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(json.loads((self.tmp / "out/counts.json").read_text())["corpus_sha256"],
                          policy_gate.sha256_file(self.tmp / "out/corpus.records.jsonl"))
 
+    def test_the_build_and_the_lock_are_written_with_lf_on_windows_too(self):
+        # break test of 4fe9b44, H6: a text-mode write with no newline argument is CRLF on Windows, so a corpus,
+        # counts.json or lock written there hashed to other bytes than the committed evidence records
+        with WindowsTextWrites(self.tmp) as w:
+            self.build()
+            with patch.object(policy_gate, "LOCK_PATH", self.tmp / "written.lock.json"):
+                b._write_lock(self.lock)
+        self.assertEqual((w.changed, crlf_files(self.tmp / "out"), crlf_files(self.tmp)), (0, [], []))
+
     def test_records_the_overlap_check_found_are_left_out(self):
         first = self.build()
         rows = [json.loads(l) for l in (self.tmp / "out/corpus.records.jsonl").read_text(encoding="utf-8").splitlines()]
@@ -529,6 +574,21 @@ class TokenCountTests(unittest.TestCase):
         self.assertEqual(t["sentencepiece"], __import__("sentencepiece").__version__)
         self.assertEqual(len(t["vocab_sha256"]), 64)
         self.assertFalse(t["settings"]["shuffle_input_sentence"])
+
+    def test_the_count_tokenizer_reads_lf_lines_on_windows_too(self):
+        # break test of 4fe9b44, H6: tokens() wrote the tokenizer's input in text mode, CRLF on Windows
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(remove_scratch, tmp)
+        rows = [dict(id=f"r{i}", source=b.SOURCES[i % 3], text=f"Line {i} about apples, pears and the market {i * 7}.")
+                for i in range(3000)]
+        (tmp / "corpus.records.jsonl").write_bytes("".join(json.dumps(r) + "\n" for r in rows).encode("utf-8"))
+        (tmp / "counts.json").write_bytes(b"{}")
+        linux = b.tokens(tmp, vocab=400)
+        (tmp / "counts.json").write_bytes(b"{}")
+        with WindowsTextWrites(tmp) as w:
+            windows = b.tokens(tmp, vocab=400)
+        self.assertEqual((w.changed, crlf_files(tmp)), (0, []))
+        self.assertEqual(windows, linux)
 
 
 class PinTests(unittest.TestCase):
@@ -1585,6 +1645,19 @@ class SamplerTests(unittest.TestCase):
         for bad in ("80/30", "80", "a/b", "-10/110"):
             with self.subTest(bad=bad), self.assertRaises(SystemExit):
                 b.parse_mix(bad)
+
+    def test_the_sample_files_are_written_with_lf_on_windows_too(self):
+        # break test of 4fe9b44, H6: the arm files, the holdout and arms.json as Windows would write them
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(remove_scratch, tmp)
+        corpus = tmp / "corpus.records.jsonl"
+        corpus.write_bytes("".join(json.dumps(r) + "\n" for r in self.records).encode("utf-8"))
+        linux = b.write_sample(corpus, tmp / "linux", words, seed=9)
+        with WindowsTextWrites(tmp) as w:
+            windows = b.write_sample(corpus, tmp / "windows", words, seed=9)
+        self.assertEqual((w.changed, crlf_files(tmp)), (0, []))
+        self.assertEqual(windows["files"], linux["files"])
+        self.assertEqual((tmp / "windows/arms.json").read_bytes(), (tmp / "linux/arms.json").read_bytes())
 
     def test_the_sample_files_and_their_report(self):
         tmp = Path(tempfile.mkdtemp())

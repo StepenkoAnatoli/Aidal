@@ -140,7 +140,7 @@ def report(corpus):
               "corpus_records": sum(1 for l in data.decode("utf-8").split("\n") if l.strip()),
               "benchmark_texts": len(texts), "overlapping_records": len(found),
               "matches": [{"id": i, "benchmark_text": t} for i, t in found]}
-    corpus.with_name("overlap.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    corpus.with_name("overlap.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8", newline="\n")
     return result
 
 

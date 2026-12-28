@@ -47,6 +47,16 @@ class ReportTests(unittest.TestCase):
             self.assertEqual(got["overlapping_records"], 0)
             self.assertEqual(json.loads((Path(tmp) / "overlap.json").read_text(encoding="utf-8")), got)
 
+    def test_the_report_is_written_with_lf_on_windows_too(self):
+        # break test of 4fe9b44, H6: overlap.json was written in text mode with no newline argument, CRLF on Windows
+        from test_build_v9_english import WindowsTextWrites
+        with tempfile.TemporaryDirectory() as tmp:
+            path = corpus(Path(tmp) / "corpus.records.jsonl", ["One clean record about bread.", "Another one."])
+            with WindowsTextWrites(tmp) as w:
+                ov.report(path)
+            self.assertEqual(w.changed, 0)
+            self.assertNotIn(b"\r", (Path(tmp) / "overlap.json").read_bytes())
+
 
 class CoverageTests(unittest.TestCase):
     """GPT's review of 27eb5a4: benchmark text kept in Python files was never read, and items under six words
