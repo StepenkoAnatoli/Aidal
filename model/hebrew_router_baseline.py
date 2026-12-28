@@ -22,7 +22,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import hebrew_fertility as hf  # noqa: E402  (load_massive checks the recorded file hashes)
+import hebrew_fertility as hf  # noqa: E402  (check_files: MASSIVE's recorded file hashes; sha256: the product map's)
 
 RULES = HERE / "hebrew" / "keyword_rules.json"
 HELD = "Stop: the test split is held for the router's final evaluation (HEBREW_ROUTER.md)"
