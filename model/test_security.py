@@ -208,10 +208,15 @@ def unsafe_loading_in_shell(name, text):
 
 def loading_problems(files, root=ROOT):
     """Every unsafe load in these files: Python is parsed, shell text is read as unsafe_loading_in_shell says. A
-    problem that a notebook's Python and its shell text both find counts once."""
+    problem that a notebook's Python and its shell text both find counts once. YAML is read as written, so a YAML
+    form that yaml_without_comments does not follow (such as an escape, which YAML decodes before the shell runs
+    the text) is a problem too."""
     python = [p for name, src, where in python_sources(files, root) for p in unsafe_loading(name, src, where)]
     shell = [p for name, text in shell_sources(files, root) for p in unsafe_loading_in_shell(name, text)]
-    return list((Counter(python) | Counter(shell)).elements())
+    yaml = [f"{p.relative_to(root).as_posix()}:{row}: YAML this check cannot read ({what})"
+            for p in files if p.suffix in (".yml", ".yaml")
+            for row, what in dict.fromkeys(yaml_without_comments(p.read_text(encoding="utf-8"))[2])]
+    return list((Counter(python) | Counter(shell)).elements()) + yaml
 
 
 CREDENTIALS = {
@@ -604,6 +609,17 @@ class CheckpointLoadingTests(unittest.TestCase):
             workflow.write_text("jobs:\n  a:\n    steps:\n      - run: python -c \"import torch; torch.load('c.pt')\"\n",
                                 encoding="utf-8")
             self.assertEqual(len(loading_problems([workflow], Path(tmp))), 1)
+
+    def test_a_yaml_escape_in_a_run_step_is_a_problem(self):
+        # Break test of 1da422d, H18: YAML decodes torch.lo\x61d, or an escaped line break, before the shell runs it.
+        head = "jobs:\n  a:\n    runs-on: x\n    steps:\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            for run in ("\"python -c 'import torch; torch.lo\\x61d(p)'\"\n",
+                        "\"python -c 'import torch; torch.lo\\\n          ad(p)'\"\n"):
+                with self.subTest(run):
+                    (Path(tmp) / "w.yml").write_text(head + "      - run: " + run, encoding="utf-8")
+                    self.assertEqual(loading_problems([Path(tmp) / "w.yml"], Path(tmp)),
+                                     ["w.yml:5: YAML this check cannot read (an escape in a double-quoted string)"])
 
     def test_each_kind_of_shell_file_and_a_tab_stripped_heredoc_are_read(self):
         # Break test of 1da422d, H20: no planted .sh, .bash or .yaml file went through loading_problems, and no
