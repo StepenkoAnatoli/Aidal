@@ -96,13 +96,21 @@ def shell_sources(files, root=ROOT):
 
 
 TORCH_LOADS = {("torch", "load"), ("torch", "serialization", "load")}
+# Each loader that can run code from the file it reads, and the keyword whose literal value makes a call read data
+# only (numpy.load reads no pickle while allow_pickle is also left out); None where no keyword does.
+LOADERS = {**dict.fromkeys(TORCH_LOADS | {("torch", "hub", "load_state_dict_from_url"),
+                                         ("torch", "utils", "model_zoo", "load_url")}, ("weights_only", True)),
+           ("numpy", "load"): ("allow_pickle", False), **dict.fromkeys([
+               ("pandas", "read_pickle"), ("torch", "hub", "load"), ("torch", "jit", "load"),
+               ("torch", "package", "PackageImporter"), ("torch", "serialization", "_load"),
+               ("multiprocessing", "reduction", "ForkingPickler")])}
 PICKLE_FAMILY = {"pickle", "_pickle", "cPickle", "dill", "cloudpickle", "joblib", "shelve"}
 
 
-def is_torch_load(dotted):
-    """Whether a dotted name ends in torch.load or torch.serialization.load (a.torch.load counts: a may hold torch)."""
+def loader(dotted):
+    """The LOADERS key that a dotted name ends in (a.torch.load counts: a may hold torch), or None."""
     parts = tuple(dotted.split("."))
-    return any(parts[-len(load):] == load for load in TORCH_LOADS)
+    return next((key for key in LOADERS if parts[-len(key):] == key), None)
 
 
 def dotted(node):
@@ -120,9 +128,9 @@ def passes_weights_only(call):
 
 
 def unsafe_loading(name, source, where=None):
-    """A torch.load used other than in a call that passes weights_only=True (a literal True); an import of
-    torch's load by name, which other modules could call unchecked; or an import of a pickle-family module.
-    A name bound by several imports is read as each of them."""
+    """A torch.load used other than in a call that passes weights_only=True (a literal True), and so each loader in
+    LOADERS (one with no keyword in any use); an import of a loader by name, which other modules could call
+    unchecked; or an import of a pickle-family module. A name bound by several imports is read as each of them."""
     where = where or (lambda n: f"{name}:{n}")
     tree = ast.parse(source, name)
     alias, problems = {}, []
@@ -132,11 +140,14 @@ def unsafe_loading(name, source, where=None):
                 alias.setdefault(a.asname or a.name.split(".")[0], set()).add(
                     a.name if a.asname else a.name.split(".")[0])
         elif isinstance(node, ast.ImportFrom) and node.module:
-            for a in node.names:  # import * binds load too: it is in torch's and torch.serialization's __all__
-                bound = "load" if a.name == "*" else a.asname or a.name
-                alias.setdefault(bound, set()).add(f"{node.module}.{bound if a.name == '*' else a.name}")
-                if is_torch_load(f"{node.module}.{bound if a.name == '*' else a.name}"):
-                    problems.append(f"{where(node.lineno)}: imports torch's load by name, which other modules can call")
+            module = tuple(node.module.split("."))  # import * binds the module's loaders (load is in torch's __all__)
+            star = [k[-1] for k in LOADERS if module[-len(k) + 1:] == k[:-1] and not k[-1].startswith("_")] or ["load"]
+            for a in node.names:
+                for bound, real in [(n, n) for n in star] if a.name == "*" else [(a.asname or a.name, a.name)]:
+                    alias.setdefault(bound, set()).add(f"{node.module}.{real}")
+                    if key := loader(f"{node.module}.{real}"):
+                        what = "torch's load" if key in TORCH_LOADS else ".".join(key)
+                        problems.append(f"{where(node.lineno)}: imports {what} by name, which other modules can call")
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             modules = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
             for m in modules:
@@ -145,16 +156,29 @@ def unsafe_loading(name, source, where=None):
 
     def loads(node):
         head, _, rest = dotted(node).partition(".")
-        return any(is_torch_load(".".join(filter(None, (target, rest)))) for target in alias.get(head, set()) | {head})
+        found = [loader(".".join(filter(None, (target, rest)))) for target in alias.get(head, set()) | {head}]
+        return next(filter(None, found), None)
+
+    def unsafe(key, call=None):
+        """What is unsafe in this use of a loader (a call, else any other use); None for a call that reads data only."""
+        name, rule = "torch.load" if key in TORCH_LOADS else ".".join(key), LOADERS[key]
+        if rule is None:
+            return f"{name}, which can run code from the file it loads"
+        if call is None:
+            return f"{name} used other than in a call, so {rule[0]} goes unread"
+        given = [k.value for k in call.keywords if k.arg == rule[0]]
+        safe = (isinstance(given[0], ast.Constant) and given[0].value is rule[1] if given else rule[1] is False
+                and len(call.args) < 3 and all(k.arg for k in call.keywords)  # numpy.load: left out, and not set
+                and not any(isinstance(a, ast.Starred) for a in call.args))  # by ** or a third positional argument
+        return None if safe else f"{name} without {rule[0]}={rule[1]}"
     called = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and isinstance(node.func, (ast.Name, ast.Attribute)) and loads(node.func):
             called.add(id(node.func))
-            if not passes_weights_only(node):
-                problems.append(f"{where(node.lineno)}: torch.load without weights_only=True")
+            problems += [f"{where(node.lineno)}: {p}" for p in [unsafe(loads(node.func), node)] if p]
     for node in ast.walk(tree):
         if isinstance(node, (ast.Name, ast.Attribute)) and id(node) not in called and loads(node):
-            problems.append(f"{where(node.lineno)}: torch.load used other than in a call, so weights_only goes unread")
+            problems.append(f"{where(node.lineno)}: {unsafe(loads(node))}")
     return problems
 
 
@@ -602,6 +626,25 @@ class CheckpointLoadingTests(unittest.TestCase):
             (Path(tmp) / "a.py").write_text("from torch import load as tl\n", encoding="utf-8")
             (Path(tmp) / "b.py").write_text("from a import tl\nx = tl(p)\n", encoding="utf-8")
             self.assertEqual(len(loading_problems([Path(tmp) / "a.py", Path(tmp) / "b.py"], Path(tmp))), 1)
+
+    def test_every_other_loader_that_can_run_code_is_found(self):
+        # Break test of 1da422d, H13: torch.hub.load_state_dict_from_url (weights_only off by default),
+        # numpy.load(allow_pickle=True) and pandas.read_pickle ran a file's payload with torch 2.8.0, numpy 2 and
+        # pandas 3; the other names below load code or pickles too. None was looked for.
+        bad = {"import torch\ntorch.hub.load_state_dict_from_url(u)": 1, "import torch\ntorch.hub.load('a/b', 'm')": 1,
+               "import torch\ntorch.utils.model_zoo.load_url(u, weights_only=False)": 1, "import torch\ntorch.jit.load(p)": 1,
+               "import numpy as np\nnp.load(p, allow_pickle=True)": 1, "import numpy\nnumpy.load(p, **kw)": 1,
+               "import pandas as pd\npd.read_pickle(p)": 1, "from pandas import read_pickle\nread_pickle(p)": 2,
+               "import torch\ntorch.package.PackageImporter(p).load_pickle('a', 'b')": 1,
+               "import multiprocessing.reduction\nmultiprocessing.reduction.ForkingPickler.loads(b)": 1,
+               "import torch\ntorch.serialization._load(p)": 1, "from torch.hub import *": 2,
+               "import torch\ntorch.hub.load_state_dict_from_url(u, weights_only=True)": 0,
+               "import numpy as np\nnp.load(p)\nnp.load(p, allow_pickle=False)": 0}
+        for src, n in bad.items():
+            with self.subTest(src):
+                self.assertEqual(len(unsafe_loading("planted", src)), n)
+        self.assertEqual(unsafe_loading("planted", "import pandas as pd\npd.read_pickle(p)"),
+                         ["planted:2: pandas.read_pickle, which can run code from the file it loads"])
 
     def test_a_comment_or_a_string_in_shell_text_is_not_an_argument(self):
         # Codex's review of b7a3577: a commented-out weights_only=True line passed for the call around it.
