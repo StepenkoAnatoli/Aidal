@@ -388,6 +388,10 @@ def require_approved_data(approval, corpus, tokenizer_from=None, finetune_from=N
             if changed:
                 problems.append(f"the benchmark embeddings file's pin in {fingerprint_check.PIN_PATH.name} no longer "
                                 f"describes the scan the run file records ({', '.join(changed)})")
+            # Codex's review of 71ca7bf (P2): the embeddings must be of the bank the fingerprint check used
+            if isinstance(check, dict) and sem.get("bank_sha256") != check.get("bank_sha256"):
+                problems.append("the run file's semantic scan used embeddings of another benchmark bank than its "
+                                "fingerprint check (bank_sha256)")
     plan = plan_sha256(run)
     if run.get("plan_sha256") != plan:
         problems.append("the run file's fields do not hash to its plan_sha256 (it was edited after it was made, or made "

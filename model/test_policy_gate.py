@@ -702,6 +702,31 @@ class BenchmarkReviewQueueTests(unittest.TestCase):
                 self.assertIn("embeddings", str(e.exception))
         pin_embeddings(self.tmp / "embeddings.json")
 
+    def test_train_py_refuses_embeddings_of_another_bank_than_the_runs(self):
+        # Codex's review of 71ca7bf (P2): the embeddings pin's bank_sha256 was not compared at train time, and the
+        # run file's record of the scan kept no bank hash, so a run approved before the pin's bank changed trained
+        from test_benchmark_semantic import pin_embeddings
+        emb = self.tmp / "embeddings.json"
+        with approved_toy_run(self.tmp, self.corpus, benchmark_fingerprints=self.fp) as run:
+            policy_gate.require_approved_data(run.approval, self.corpus, run="test")  # the control
+            pin_embeddings(emb, bank_sha256="5" * 64)
+            with self.assertRaises(SystemExit) as e:
+                policy_gate.require_approved_data(run.approval, self.corpus, run="test")
+            self.assertIn("bank_sha256", str(e.exception))
+            data = json.loads(run.run_path.read_text(encoding="utf-8"))
+            self.assertEqual(data["benchmark_review"]["semantic"].get("bank_sha256"),
+                             data["benchmark_fingerprints"]["bank_sha256"])
+            # a record and a pin that agree on a bank, not the fingerprint check's, with the plan's hash quoted
+            data["benchmark_review"]["semantic"]["bank_sha256"] = "5" * 64
+            data["plan_sha256"] = policy_gate.plan_sha256(data)
+            run.run_path.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaises(SystemExit) as e:
+                policy_gate.require_approved_data(f"test only, plan_sha256 {data['plan_sha256']}", self.corpus,
+                                                  run="test")
+            self.assertIn("bank", str(e.exception))
+            self.assertNotIn("plan_sha256", str(e.exception))
+        pin_embeddings(emb)
+
     def test_the_queue_is_not_written_inside_a_repository(self):
         # its entries name the corpus records that hold benchmark text and digest prefixes of that text
         checks = bench_checks(self.tmp, self.corpus, self.fp)
