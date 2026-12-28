@@ -55,10 +55,14 @@ across the languages; the same-ids ratio does.
 
 1. `v9-count`: the tokenizer `build_v9_english.py tokens` trains "for counting only" (sentencepiece 0.2.1, BPE, 6,000
    pieces, `character_coverage` 0.9995, byte fallback, every line in file order, no shuffling). Rebuilt here from the
-   rebuilt v9 corpus `corpus.records.jsonl` (sha256 `09870204238a5554a14a826ac6c50ccd79780c0567dde3415d4eec953c628caf`)
-   in 113 seconds. Its vocabulary sha256 is `5f1e070e5c032cae894b9a18138bd69b84be327dda09fa5aa431d79a035b989a`, the
-   recorded one, and it counts the corpus at 41,988,681 tokens, as recorded. This is not v9-C's own tokenizer, which
-   does not exist yet.
+   rebuilt v9 corpus `corpus.records.jsonl` (sha256 `09870204238a5554a14a826ac6c50ccd79780c0567dde3415d4eec953c628caf`,
+   56,993 records) in 113 seconds. Its vocabulary sha256 is
+   `5f1e070e5c032cae894b9a18138bd69b84be327dda09fa5aa431d79a035b989a`, and it counts the corpus at 41,988,681 tokens.
+   Those three values are the ones recorded in `model/v9-english/counts.json` at commit ff27851 (branch
+   `v9c-approvals`), not in this tree's `counts.json`, which records another build: corpus
+   `babbc28632e821085332d0bf7f261b5170436a204610407a61944968f550e265` (59,359 records), vocabulary
+   `5363f3fab5e74fc287ff406dcbdc3fe556edcbaf782c9d28a4214d29e70cb3c3`, 42,933,769 tokens. That tokenizer was not
+   measured. `v9-count` is not v9-C's own tokenizer either, which does not exist yet.
 2. Candidates (`hebrew_fertility.py candidates`), each trained with exactly `tokens()`'s settings (a test trains both
    on the same text and compares the vocabulary hashes), vocabulary 6,000, 8,000, 12,000 or 16,000:
    - `mix-heS-vN`: English records of the v9 corpus plus every he-IL train utterance once (326,685 characters), Hebrew
