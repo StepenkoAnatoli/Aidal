@@ -149,6 +149,82 @@ def bench_checks(folder, corpus, fingerprints=None):
             "semantic_models": Path(folder) / "models", "review_out": Path(folder) / "review-queue.json"}
 
 
+# A stand-in for Transformers.js, for benchmark_embed.cjs as a child process: no model and no download. Like
+# Transformers.js 4.3.2 (src/utils/hub.js, loadResourceFile), it looks in its file cache (env.cacheDir, by default
+# <package>/.cache, where a download such as general/bakeoff.cjs's is kept) before the local folder, unless
+# env.useFSCache is false; with STUB_CACHE=ignores-flag, whatever useFSCache says. Its vectors (2 dimensions) say
+# which config.json it read: [1, 0] the models folder's, [0, 1] the cache's.
+STUB_TRANSFORMERS = r"""
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const here = path.dirname(fileURLToPath(import.meta.url));
+export const env = { useFSCache: true, useBrowserCache: false, useCustomCache: false, cacheDir: path.join(here, '.cache'),
+                     localModelPath: '/models/', allowLocalModels: true, allowRemoteModels: true };
+export async function pipeline(task, model, options) {
+  const cached = path.join(env.cacheDir || '', model, 'config.json');
+  const look = process.env.STUB_CACHE === 'ignores-flag' || env.useFSCache;
+  const from = look && env.cacheDir && fs.existsSync(cached) ? cached : path.join(env.localModelPath, model, 'config.json');
+  const which = fs.readFileSync(from, 'utf8').trim() === 'cached' ? [0, 1] : [1, 0];
+  return async (texts) => ({ dims: [texts.length, 2], data: Float32Array.from(texts.flatMap(() => which)) });
+}
+"""
+
+
+def stub_embedder(folder, cached=True):
+    """benchmark_embed.cjs, copied into `folder` beside STUB_TRANSFORMERS, and a models folder whose config.json
+    says "hashed"; `cached`: the stub's cache holds a config.json that says "cached". Returns (cjs, models)."""
+    folder = Path(folder)
+    lib = folder / "node_modules" / "@huggingface" / "transformers"
+    lib.mkdir(parents=True)
+    (lib / "package.json").write_text(json.dumps({"name": "@huggingface/transformers", "type": "module",
+                                                  "exports": "./index.js"}), encoding="utf-8")
+    (lib / "index.js").write_text(STUB_TRANSFORMERS, encoding="utf-8")
+    for root, tag in ((folder / "models", "hashed"), (lib / ".cache", "cached" if cached else None)):
+        if tag:
+            (root / sem.MODEL).mkdir(parents=True)
+            (root / sem.MODEL / "config.json").write_text(tag + "\n", encoding="utf-8")
+    shutil.copy(HERE / "benchmark_embed.cjs", folder / "benchmark_embed.cjs")
+    return folder / "benchmark_embed.cjs", folder / "models"
+
+
+def stub_vectors(cjs, models, texts, **env):
+    """The vectors benchmark_embed.cjs embed gives `texts` through the stub, as lists of floats; or its stderr."""
+    got = subprocess.run([shutil.which("node"), str(cjs), "embed", "--models", str(models)], capture_output=True,
+                         text=True, input=json.dumps({"texts": texts}) + "\n", env={**os.environ, **env}, timeout=60)
+    if got.returncode != 0:
+        return got.stderr
+    out = []
+    for v in json.loads(got.stdout)["vectors"]:
+        a = array.array("f")
+        a.frombytes(base64.b64decode(v))
+        out.append(list(a))
+    return out
+
+
+class ModelFiles(unittest.TestCase):
+    """The weights that run are the files benchmark_semantic.py hashed (break test of a714e75, H1): benchmark_embed.cjs
+    reads the model from --models only, not from a copy in Transformers.js's file cache."""
+
+    def setUp(self):
+        if not shutil.which("node"):
+            self.skipTest("no Node.js")
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def test_a_cached_copy_of_the_model_is_not_what_runs(self):
+        cjs, models = stub_embedder(self.tmp)
+        for name, env in (("the cache looked in first", {}), ("a library that ignores useFSCache",
+                                                             {"STUB_CACHE": "ignores-flag"})):
+            with self.subTest(name):
+                self.assertEqual(stub_vectors(cjs, models, ["one text"], **env), [[1.0, 0.0]],
+                                 "the copy in the cache ran, not the models folder's files that were hashed")
+
+    def test_the_models_folder_is_read_when_the_cache_is_empty(self):
+        cjs, models = stub_embedder(self.tmp, cached=False)  # the control
+        self.assertEqual(stub_vectors(cjs, models, ["one text"]), [[1.0, 0.0]])
+
+
 class Windows(unittest.TestCase):
     def test_any_17_consecutive_words_are_whole_in_one_window(self):
         self.assertEqual(sem.spans(0), [])

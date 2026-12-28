@@ -7,14 +7,15 @@
 //   node model/benchmark_embed.cjs embed --models DIR [--model ID] [--dtype q8]
 //   node model/benchmark_embed.cjs score --models DIR --embeddings FILE [--embeddings-sha256 HEX] [--model ID] [--dtype q8]
 //
-// The model is read from DIR/ID only (no download): benchmark_semantic.py hashes those files, so the weights it
-// records are the weights that ran. Protocol: one JSON line in per batch, {"texts": [...]}, one JSON line out:
-// embed answers {"vectors": [base64 of little-endian float32, ...]}, score answers {"scores": [...], "index":
-// [...]}, each window's best cosine against the embeddings file's vectors and that vector's index. No text is
-// written anywhere.
+// The model is read from DIR/ID only (no download, and not from Transformers.js's file cache, which it looks in
+// first): benchmark_semantic.py hashes those files, so the weights it records are the weights that ran. Protocol:
+// one JSON line in per batch, {"texts": [...]}, one JSON line out: embed answers {"vectors": [base64 of
+// little-endian float32, ...]}, score answers {"scores": [...], "index": [...]}, each window's best cosine against
+// the embeddings file's vectors and that vector's index. No text is written anywhere.
 'use strict';
 const crypto = require('crypto');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const readline = require('readline');
 
@@ -45,9 +46,26 @@ async function extractor({ models, model, dtype, threads }) {
   lib.env.localModelPath = path.resolve(models);
   lib.env.allowRemoteModels = false;
   lib.env.allowLocalModels = true;
+  // Transformers.js looks in its file cache (<package>/.cache, where general/bakeoff.cjs's download is kept) before
+  // DIR, so a cached copy ran while DIR's hash was recorded (break test of a714e75, H1): the cache is off, and its
+  // folder is an empty one of this run's own, so a library that looks there anyway finds nothing
+  lib.env.useFSCache = false;
+  lib.env.useCustomCache = false;
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'benchmark-embed-no-cache-'));
+  lib.env.cacheDir = empty;
+  if (lib.env.useFSCache !== false || lib.env.useCustomCache || lib.env.cacheDir !== empty) {
+    throw new Error('Transformers.js\'s file cache could not be turned off');
+  }
   const options = { dtype };
   if (threads) options.session_options = { intraOpNumThreads: Number(threads), interOpNumThreads: 1 };
-  const extract = await lib.pipeline('feature-extraction', model, options);
+  let extract;
+  try {
+    extract = await lib.pipeline('feature-extraction', model, options);
+  } finally {
+    const left = fs.readdirSync(empty);
+    fs.rmSync(empty, { recursive: true, force: true });
+    if (left.length) throw new Error('Transformers.js wrote to its file cache, which is off: the model may not be DIR\'s');
+  }
   return async (texts) => {
     const t = await extract(texts.map((x) => PREFIX + x), { pooling: 'mean', normalize: true });
     const [n, d] = t.dims;
