@@ -34,6 +34,23 @@ def fake_massive(root):
     return {name: hf.sha256(root / name) for name in hf.FILES}
 
 
+def rewritten_between_reads(path, first, later):
+    """open() and io.open() as if the file at path held the bytes `first` when first opened and `later` at every open
+    after that: a file rewritten between two reads (an editor save, a copy, a new extract). Other files open as usual."""
+    real, target, opened = io.open, os.path.realpath(path), []
+
+    def fake(file, mode="r", buffering=-1, encoding=None, errors=None, newline=None, closefd=True, opener=None):
+        if isinstance(file, (str, bytes, os.PathLike)) and os.path.realpath(os.fsdecode(file)) == target:
+            data = io.BytesIO(later if opened else first)
+            opened.append(mode)
+            return data if "b" in mode else io.TextIOWrapper(data, encoding=encoding, errors=errors, newline=newline)
+        return real(file, mode, buffering, encoding, errors, newline, closefd, opener)
+    stack = contextlib.ExitStack()
+    stack.enter_context(patch("builtins.open", fake))
+    stack.enter_context(patch("io.open", fake))  # what pathlib's read_text and read_bytes call
+    return stack
+
+
 class KeywordBaselineTests(unittest.TestCase):
     def test_prefixes_are_stripped(self):
         self.assertEqual(hr.stems("והאורות"), ["והאורות", "האורות", "אורות"])
@@ -120,6 +137,40 @@ class KeywordBaselineTests(unittest.TestCase):
         self.assertEqual(len(scored), 1)
         scored_bytes = first if scored[0] == json.loads(first)["scenarios"] else other
         self.assertEqual(out["rules_sha256"], hashlib.sha256(scored_bytes).hexdigest())
+
+    def test_loader_parses_the_bytes_it_checked(self):
+        # break test of 58ca942, H6 (data files): he-IL.jsonl rewritten between its hash check and its parse cannot
+        # give rows from bytes that were not checked
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            hashes = fake_massive(tmp)
+            he = tmp / "data" / "he-IL.jsonl"
+            first = he.read_bytes()
+            later = first + json.dumps(dict(id="8", locale="he-IL", partition="dev", scenario="alarm",
+                                            intent="alarm_set", utt="qq")).encode() + b"\n"
+            with patch.dict(hf.FILES, hashes), rewritten_between_reads(he, first, later):
+                rows = hr.load_rows(tmp, ("dev",))
+        self.assertEqual([r["id"] for r in rows], [str(i) for i in range(1, 8)])
+
+    def test_labels_hash_the_product_map_they_use(self):
+        # break test of 58ca942, H6 (data files): product_map.json rewritten between its hash and its parse cannot be
+        # reported under the other file's hash
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "m").mkdir()
+            hashes = fake_massive(tmp / "m")
+            products = tmp / "product_map.json"
+            first, later = (json.dumps({"products": ["a", "b"], "intents": {"alarm_set": p, "weather_query": p}}).encode()
+                            for p in ("a", "b"))
+            products.write_bytes(first)
+            buf = io.StringIO()
+            with patch.dict(hf.FILES, hashes), patch.object(hr, "PRODUCTS", products), \
+                    rewritten_between_reads(products, first, later), contextlib.redirect_stdout(buf), \
+                    patch.object(sys, "argv", ["hebrew_router_baseline.py", "--massive", str(tmp / "m"), "--labels"]):
+                hr.main()
+        out = json.loads(buf.getvalue())
+        used = first if out["by_intent"]["alarm_set"]["product"] == "a" else later
+        self.assertEqual(out["product_map_sha256"], hashlib.sha256(used).hexdigest())
 
 
 class TestSplitStaysOutTests(unittest.TestCase):
