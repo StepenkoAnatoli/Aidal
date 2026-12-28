@@ -1473,6 +1473,29 @@ class PrivacyFilterTests(unittest.TestCase):
         self.assertEqual(b.private_data("It's 555-1234."), [])
         self.assertEqual(b.private_data("It's 555-1234.", phone_asked=True), ["phone"])
 
+    def test_a_number_asked_for_without_a_phone_word_or_named_after_it_is_a_phone(self):
+        # break test of 9c9c127, H3: PHONE_ASKED needed a phone word, so "What name and number ...?" left the answer
+        # kept, and a cue after the number in its own turn ("... is my cell") was never read
+        asks = ["What name and number should I put the blorvat under?", "What number should I use for the blorvat?",
+                "Can I get a number for the blorvat booking?", "Is there a number we can text you at, Zub?"]
+        others = {"order": "What's your blorvat order number?", "count": "A number of blorvats are left, Zub."}
+        turn = lambda a: [{"speaker": "ASSISTANT", "text": a}, {"speaker": "USER", "text": "Zub, 555-0142."},
+                          {"speaker": "ASSISTANT", "text": "Blorvat booked."}]
+        dropped = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "self-dialogs.json"
+            path.write_text(json.dumps([{"conversation_id": f"ask{i}", "utterances": turn(a)} for i, a in enumerate(asks)]
+                                       + [{"conversation_id": k, "utterances": turn(a)} for k, a in others.items()]))
+            kept = list(b.taskmaster_dialogues(path, dropped=dropped))
+        self.assertEqual([k[0] for k in kept], list(others))
+        self.assertEqual(dropped, [(f"ask{i}", ["phone"]) for i in range(len(asks))])
+        for text in ("555-0142 is my cell, Zub.", "Zub at 555-0142, ring me then.", "(555) 0142 for the blorvat"):
+            with self.subTest(text=text):
+                self.assertEqual(b.private_data(text), ["phone"])
+        for text in ("Zub, 555-0142 blorvats please.", "Zub, 555-0142.\nMy cell is off."):  # no cue; a cue a line on
+            with self.subTest(text=text):
+                self.assertEqual(b.private_data(text), [])
+
     def test_a_customer_address_given_in_other_common_ways_is_found(self):
         # break test of 4fe9b44, H1: the curly apostrophe, "we live", "staying at", a Circle or a Terrace, a house
         # number with a letter, the agent giving the address back, and a bare address in answer to "where are you?"

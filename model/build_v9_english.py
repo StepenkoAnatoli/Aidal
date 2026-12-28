@@ -157,6 +157,9 @@ def _code_view(code):
 # cellphone, smartphone and landline too (Codex's review of ff27851)
 PHONE_CUE = re.compile(r"\b(?:call|(?:tele|cell|smart)?phone|landline|tel|ring|mobile|cell|fax|whatsapp|text|sms|number|"
                        r"contact|reach|dial)\b[^\n]{0,25}$", re.I)
+# the same words within 25 characters after the number, on its line: "555-1234 is my cell" (break test of 9c9c127, H3)
+PHONE_CUE_AFTER = re.compile(r"[^\n]{0,25}?\b(?:call|(?:tele|cell|smart)?phone|landline|tel|ring|mobile|cell|fax|whatsapp|"
+                             r"text|sms|number|contact|reach|dial)\b", re.I)
 # digits with no separator have no phone's shape, so only a word that names a phone says they are one: not "number"
 # (an order or confirmation number, a count), "contact" or "reach" alone (Codex's review of ff27851)
 NAMED_PHONE = re.compile(r"\b(?:call|(?:tele|cell|smart)?phone|landline|tel|ring|mobile|cell|fax|whatsapp|text|sms|dial|"
@@ -167,16 +170,18 @@ NOT_PHONE = re.compile(rf"\d+\.\d+|(?:1[5-9]|20)\d\d\s*[{DASHES}]\s*(?:1[5-9]|20
 
 
 # the turn before asks for a phone number: "What phone number should I put it under?", "What's the best number to
-# reach you?" (break test of 4fe9b44, H3: the answer "It's 555-1234" had no cue of its own)
+# reach you?" (break test of 4fe9b44, H3: the answer "It's 555-1234" had no cue of its own); "name and number", "what
+# number", "a number" (not "a number of") and "number we can text" (break test of 9c9c127, H3), not "order number"
 PHONE_ASKED = re.compile(r"\b(?:(?:tele|cell|smart)?phone|landline|mobile|cell|fax|whatsapp|call (?:you|u)|reach (?:you|u)|"
-                         r"(?:your|contact|callback|best|good) number)\b", re.I)
+                         r"(?:your|contact|callback|best|good) number|name and number|(?:what|a) number(?! of\b)|"
+                         r"number (?:we|i) can (?:text|call|reach))\b", re.I)
 
 
 def _short_phone(text, m, asked=False):
-    """A 7- or 8-digit run counts as a phone number only after a word such as "call" or "mobile", or with a
-    leading + or (, or in reply to a turn that asks for a phone (`asked`); with no separator, only after a word that
-    names a phone (NAMED_PHONE) or in such a reply; and never when it is a year range, a date, a decimal or a number
-    grouped in thousands."""
+    """A 7- or 8-digit run counts as a phone number only after a word such as "call" or "mobile", or before one
+    within 25 characters on its line ("555-1234 is my cell"), or with a leading + or (, or in reply to a turn that
+    asks for a phone (`asked`); with no separator, only after a word that names a phone (NAMED_PHONE) or in such a
+    reply; and never when it is a year range, a date, a decimal or a number grouped in thousands."""
     hit, before = m.group(), text[max(0, m.start() - 40):m.start()]
     if NOT_PHONE.fullmatch(hit.strip("()")):
         return False
@@ -184,7 +189,7 @@ def _short_phone(text, m, asked=False):
         return True
     if not re.search(rf"[ (){DASHES}._]", hit):
         return bool(NAMED_PHONE.search(before))
-    return hit.startswith(("+", "(")) or bool(PHONE_CUE.search(before))
+    return hit.startswith(("+", "(")) or bool(PHONE_CUE.search(before)) or bool(PHONE_CUE_AFTER.match(text, m.end()))
 
 
 def private_data(text, phone_asked=False):
