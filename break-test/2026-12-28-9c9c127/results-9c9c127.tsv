@@ -1,0 +1,16 @@
+H1	1, REPRODUCED: 5 of 5 delivery-address asks not read
+H2	1, REPRODUCED: 10 of 10 forms not found
+H3	1, REPRODUCED: 4 of 4 asks
+H4	1, REPRODUCED: 7 of 7 read-back forms
+H5	1, REPRODUCED: 6 of 6 answers kept
+H6	1, REPRODUCED: the numbered copy is kept
+H7	1, REPRODUCED: two near-copies (80%) not joined; at seed 1 one is held out, the other trains in 60-40
+H8	1, REPRODUCED: DATA_NOTICE's "that arm's records only"
+H9	1, REPRODUCED: the dotted 7-digit form gives no kind
+H10	1, REPRODUCED: 8 of 8 street forms not found
+H11	1, REPRODUCED: with variant 4, copies #1..#6 split between train and validation
+H12 (committed)	3, UNVERIFIED: no committed scan reproduces the 0
+H12 (scan)	not run on real arms at the head (queued; it ran only on a made-up folder, with no exit recorded)
+H13	1, REPRODUCED: the mkstemp/fdopen mutant passes the LF test
+H14	1, REPRODUCED: all 4 ReproduceTests pass without excluded.json
+H15	1, REPRODUCED: the turn is kept
