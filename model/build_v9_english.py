@@ -348,11 +348,11 @@ def taskmaster_dialogues(path, dropped=None):
         text = _turns(pairs)
         if not text:
             continue
-        # each turn as written, its line breaks kept, as for OASST2 (break test of d7ba0a9: clean() changes what the
-        # filter sees), with each run of spaces, tabs and other blanks within a line read as one space, as clean()
-        # gives it (break test of 4fe9b44, H4); a turn is read with the one before it, which may ask for a phone
-        # or an address (H3, H1)
-        turns = [(who, _line_view(t)) for who, t in pairs if who in ("USER", "ASSISTANT", "SYSTEM")]
+        # each turn as it trains, clean()ed: its blanks and line breaks as one space (break test of 4fe9b44, H4; of
+        # 9c9c127, H15: "555\n1234" trains as "555 1234"). Taskmaster-1 has no markdown code whose lines clean() would
+        # join, which is why OASST2 is read as written (break test of d7ba0a9). A turn is read with the one before it,
+        # which may ask for a phone or an address (break test of 4fe9b44, H3, H1)
+        turns = [(who, clean(t)) for who, t in pairs if who in ("USER", "ASSISTANT", "SYSTEM")]
         kinds, before = set(), ""
         for who, t in turns:
             kinds |= set(private_data(t, phone_asked=bool(PHONE_ASKED.search(before))))

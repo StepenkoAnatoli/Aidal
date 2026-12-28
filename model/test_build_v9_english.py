@@ -1465,6 +1465,22 @@ class PrivacyFilterTests(unittest.TestCase):
         self.assertEqual(dropped, [("nbsp", ["phone"]), ("double", ["address"])])
         self.assertEqual(b._line_view("a\u00a0 b\t\tc\nd  e"), "a b c\nd e")  # its line breaks kept (d7ba0a9)
 
+    def test_a_turn_is_filtered_with_its_line_breaks_joined_as_it_trains(self):
+        # break test of 9c9c127, H15: the filter kept a turn's line breaks, but the record trains with them joined by
+        # a space, so "555\n0142" was two short runs to the filter and "555 0142" in training; a phone word on the
+        # line before the number is now read too
+        turn = lambda u: [{"speaker": "USER", "text": u}, {"speaker": "ASSISTANT", "text": "Blorvat noted."}]
+        dropped = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "self-dialogs.json"
+            path.write_text(json.dumps([
+                {"conversation_id": "split", "utterances": turn("My number is 555\n0142 if needed, Zub.")},
+                {"conversation_id": "label", "utterances": turn("Zub here. Phone:\nit is 555-0142")},
+                {"conversation_id": "ok", "utterances": turn("Two blorvats,\nplease.")}]))
+            kept = list(b.taskmaster_dialogues(path, dropped=dropped))
+        self.assertEqual(kept, [("ok", "Customer: Two blorvats, please.\nAgent: Blorvat noted.")])
+        self.assertEqual(dropped, [("split", ["phone"]), ("label", ["phone"])])
+
     def test_a_short_number_in_reply_to_a_turn_asking_for_a_phone_is_a_phone(self):
         # break test of 4fe9b44, H3: a 7- or 8-digit number needed its cue in its own turn, so the answer to
         # "What phone number should I put it under?" was kept; an order number or a date in reply stays
