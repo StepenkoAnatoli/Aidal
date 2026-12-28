@@ -50,8 +50,15 @@ def corpus(path, n=200):
 @unittest.skipUnless(spm, "sentencepiece not installed")
 class HebrewFertilityTests(unittest.TestCase):
     def test_same_recipe_as_the_v9_counting_tokenizer(self):
-        # the candidates must be trained exactly as build_v9_english.py tokens trains the v9 counting tokenizer
-        with tempfile.TemporaryDirectory() as tmp:
+        # the candidates must be trained exactly as build_v9_english.py tokens trains the v9 counting tokenizer: the
+        # same arguments to SentencePieceTrainer.train but the file names (break test of 58ca942, H8: an option
+        # outside settings() that leaves this English text alone, normalization_rule_name for one, is caught too)
+        calls, real = [], spm.SentencePieceTrainer.train
+
+        def record(*a, **k):
+            calls.append((a, {n: v for n, v in k.items() if n not in ("input", "model_prefix")}))
+            return real(*a, **k)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(spm.SentencePieceTrainer, "train", record):
             tmp = Path(tmp)
             corpus(tmp / "corpus.records.jsonl")
             (tmp / "counts.json").write_text("{}", encoding="utf-8")
@@ -59,6 +66,8 @@ class HebrewFertilityTests(unittest.TestCase):
             rows = [json.loads(l) for l in (tmp / "corpus.records.jsonl").read_text(encoding="utf-8").splitlines()]
             ours = hf.train([b.clean(r["text"]) for r in rows], tmp / "ours", 400)
         self.assertEqual(theirs["settings"], hf.settings(400))
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[1], calls[0])
         self.assertEqual(theirs["vocab_sha256"], ours["vocab_sha256"])
 
     def test_counts_words_tokens_and_bytes(self):
