@@ -1,0 +1,23 @@
+{
+  "topic": "Facts the break test of Aidal PR 31 at 4fe9b44 could not observe: how Python 3.13 writes a newline in a text file opened with no newline argument, and whether Path.write_text takes one",
+  "notes": "Fill queries and urls BEFORE collecting - every scrape spends a credit. q is the search query, why records which unknown in research/DISCOVERY.md it closes, prefer lists the official domains that carry the fact. depth sets the scrapes per run (probe 2, quick 4, normal 10, deep 25); maxScrapes can only lower that.",
+  "depth": "quick",
+  "refreshDays": 30,
+  "limit": 8,
+  "perQuery": 3,
+  "maxScrapes": 2,
+  "prefer": [
+    "raw.githubusercontent.com"
+  ],
+  "queries": [],
+  "urls": [
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.0/Doc/library/functions.rst",
+      "why": "U-1: open()'s newline parameter, what None does on output, at Python 3.13"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.0/Doc/library/pathlib.rst",
+      "why": "U-2: Path.write_text's and Path.open's newline parameter at Python 3.13"
+    }
+  ]
+}

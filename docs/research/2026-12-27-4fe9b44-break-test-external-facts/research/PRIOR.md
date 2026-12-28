@@ -1,0 +1,1 @@
+I expect functions.rst at v3.13.0 to say that on output, if newline is None, any '\n' written is translated to the system default line separator os.linesep, and pathlib.rst to say Path.write_text and Path.open take a newline parameter (write_text's added in 3.10) passed on as open() takes it. I cannot know from them what a given Windows build's os.linesep is; I take it as '\r\n'.
