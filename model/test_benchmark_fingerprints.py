@@ -1,6 +1,7 @@
 """The benchmark fingerprint check (model/BENCHMARK_FINGERPRINTS.md): a training corpus that holds any
-8-word run of Aidal-Benchmark's text, or its canary, is refused. Fixtures are synthetic: no benchmark text
-is in this repository. Standard library only."""
+8-word run of Aidal-Benchmark's text or of its paraphrase canaries, its canary, or a short text of it whole, is
+refused; a 4-word run of a short text goes to the review queue. Fixtures are synthetic: no benchmark text is in
+this repository. Standard library only."""
 import hashlib
 import json
 import os
@@ -51,12 +52,27 @@ def use_test_pin():
     return bf.PIN_PATH
 
 
+def _counts(data):
+    """What a pin entry says of an export's short-text and paraphrase digests (None for a malformed file)."""
+    try:
+        short, para = data["short"], data["paraphrases"]
+        return {"short": {"whole": sum(len(v) for v in short["whole"].values()), "runs": len(short["runs"])},
+                "paraphrases": {"rules": para["rules"], "texts": para["texts"], "variants": para["variants"],
+                                "runs": len(para["runs"]),
+                                "whole": sum(len(v) for v in para["short"]["whole"].values()),
+                                "short_runs": len(para["short"]["runs"])}}
+    except (KeyError, TypeError, AttributeError):
+        return {"short": None, "paraphrases": None}
+
+
 def pin(path, status="approved", **changes):
     """Add the fingerprint file at `path` to the tests' pin, as the owner would pin an export."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    entry = {"status": status, "bank_sha256": data.get("bank_sha256"), "runs": len(data.get("runs") or ()),
+    entry = {"status": status, "format": data.get("format") if isinstance(data, dict) else None,
+             "bank_sha256": data.get("bank_sha256"), "runs": len(data.get("runs") or ()),
              "sources": data.get("sources"), "unicode_version": data.get("unicode_version"),
-             "benchmark_commit": "0" * 40, "command": "python -m aidalbench fingerprints --out <outside>"}
+             "benchmark_commit": "0" * 40, "command": "python -m aidalbench fingerprints --out <outside>",
+             **_counts(data)}
     entry.update(changes)
     p = use_test_pin()
     pinned = json.loads(p.read_text(encoding="utf-8"))
@@ -64,23 +80,49 @@ def pin(path, status="approved", **changes):
     p.write_text(json.dumps(pinned), encoding="utf-8")
 
 
-def under_test_pin(script):
+def unpin(path, kind="exports"):
+    """Take the file at `path` out of the tests' pin. The pin is one per process and keyed by the file's hash, so
+    without this a file made unpinned has the entry of any earlier test's file of the same bytes."""
+    p = use_test_pin()
+    pinned = json.loads(p.read_text(encoding="utf-8"))
+    pinned.get(kind, {}).pop(bf.sha256_file(path), None)
+    p.write_text(json.dumps(pinned), encoding="utf-8")
+
+
+def under_test_pin(script, stand_in=False):
     """The command line that runs `script` (benchmark_fingerprints.py or policy_gate.py) with the tests' pin in
-    place of the committed one: the subprocess tests' files are pinned there only."""
-    boot = ("import runpy, sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); "
+    place of the committed one: the subprocess tests' files are pinned there only. `stand_in`: the semantic
+    layer's model replaced by test_benchmark_semantic's stand-in (imported first: it sets no pin of its own)."""
+    model = ("import benchmark_semantic, test_benchmark_semantic as t; benchmark_semantic.NodeModel = t.StandInModel; "
+             if stand_in else "")
+    boot = ("import runpy, sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); " + model +
             "import benchmark_fingerprints as bf; bf.PIN_PATH = Path(sys.argv[2]); sys.argv = sys.argv[3:]; "
             "bf.main() if Path(sys.argv[0]).name == 'benchmark_fingerprints.py' "
             "else runpy.run_path(sys.argv[0], run_name='__main__')")  # run as a script, the module would be new
     return [sys.executable, "-c", boot, str(HERE), str(use_test_pin()), str(script)]
 
 
-def fingerprint_file(folder, texts=(BENCH_TEXT,), canary_text=CANARY, pinned="approved", **changes):
-    """A fingerprint file as Aidal-Benchmark writes one, built from synthetic texts, and pinned in the tests'
-    pin with status `pinned` (None: not pinned)."""
+def _short_digests(texts):
+    """The short-text part of an export for `texts`: whole-text digests by word count, and 4-word runs."""
+    whole, runs4 = {str(k): set() for k in range(1, 8)}, set()
+    for t in texts:
+        ws = bf.words(t)
+        if 1 <= len(ws) < 8:
+            whole[str(len(ws))].add(_digest(ws))
+            runs4.update(bf.runs(ws, 4))
+    return {"whole": {k: sorted(v) for k, v in whole.items()}, "runs": sorted(runs4)}
+
+
+def fingerprint_file(folder, texts=(BENCH_TEXT,), canary_text=CANARY, pinned="approved", paraphrase_texts=(), **changes):
+    """A fingerprint file as Aidal-Benchmark writes one (format /2), built from synthetic texts (long and short) and
+    synthetic paraphrase canaries, and pinned in the tests' pin with status `pinned` (None: not pinned)."""
     runs = sorted({d for t in texts for d in bf.runs(bf.words(t))})
     cw = bf.words(canary_text)
-    data = {"format": "aidal-benchmark-fingerprints/1", "n": 8, "unicode_version": unicodedata.unidata_version,
-            "runs": runs,
+    data = {"format": "aidal-benchmark-fingerprints/2", "n": 8, "short_n": 4,
+            "unicode_version": unicodedata.unidata_version, "runs": runs, "short": _short_digests(texts),
+            "paraphrases": {"rules": "synthetic-test-rules/1", "texts": len(texts), "variants": len(paraphrase_texts),
+                            "runs": sorted({d for t in paraphrase_texts for d in bf.runs(bf.words(t))}),
+                            "short": _short_digests(paraphrase_texts)},
             "canary": {"words": len(cw), "sha256": _digest(cw)},
             "self_check": {"text": VECTOR_TEXT, "runs": VECTOR_RUNS},
             "sources": {"files": 1, "texts": len(texts), "texts_under_n_words": 0, "prompts": 0, "splits": ["dev"]},
@@ -90,6 +132,8 @@ def fingerprint_file(folder, texts=(BENCH_TEXT,), canary_text=CANARY, pinned="ap
     path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     if pinned:
         pin(path, pinned)
+    else:
+        unpin(path)
     return path
 
 
@@ -138,7 +182,8 @@ class Load(unittest.TestCase):
         self.assertEqual(fp["runs"], set(bf.runs(bf.words(BENCH_TEXT))))
 
     def test_a_file_that_breaks_the_format_is_refused(self):
-        cases = {"format": {"format": "aidal-benchmark-fingerprints/2"}, "n": {"n": 10},
+        cases = {"format": {"format": "aidal-benchmark-fingerprints/3"}, "n": {"n": 10}, "short_n": {"short_n": 3},
+                 "format 1": {"format": "aidal-benchmark-fingerprints/1"},
                  "empty": {"runs": []}, "not hex": {"runs": ["xyz"]},
                  "self check": {"self_check": {"text": VECTOR_TEXT, "runs": VECTOR_RUNS[:-1]}},
                  "other vector": {"self_check": {"text": "eight words of some other text right here now",
@@ -296,6 +341,28 @@ class FableReviewOfDbc6821(unittest.TestCase):
         self.assertIn("git", str(e.exception))
         bf.load(fp)  # the control
 
+    def test_a_path_into_this_repository_by_a_bind_mount_is_refused(self):
+        # break test of a714e75, H15: require_private judged "inside this repository" by path, so this repository's
+        # model folder bind-mounted elsewhere (as in a container) took a private file inside the repository
+        if not shutil.which("unshare") or not shutil.which("mount"):
+            self.skipTest("no unshare or mount here: a bind mount needs a user and mount namespace (Linux)")
+        mnt = Path(self.tmp) / "elsewhere" / "mnt"
+        mnt.mkdir(parents=True)
+        child = ("import sys; sys.path.insert(0, sys.argv[1]); from pathlib import Path; import benchmark_fingerprints "
+                 "as bf\nfor p in sys.argv[2:]:\n    try:\n        bf.require_private(p, 'a test file', must_exist=False)"
+                 "\n        print('accepted')\n    except SystemExit:\n        print('refused')")
+        try:  # the mount is this namespace's only, and ends with it; nothing is written
+            got = subprocess.run(["unshare", "-rm", "sh", "-c", 'mount --bind "$1" "$2" && shift 2 && exec "$@"', "sh",
+                                  str(HERE), str(mnt), sys.executable, "-B", "-c", child, str(HERE),
+                                  str(mnt / "queue.json"), str(HERE / "queue.json"), str(Path(self.tmp) / "queue.json")],
+                                 capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.SubprocessError) as e:
+            self.skipTest(f"no user and mount namespace here ({e})")
+        if got.returncode != 0 or not got.stdout.strip():
+            self.skipTest(f"no user and mount namespace or bind mount here ({got.stderr.strip()[-200:]})")
+        # through the mount; the direct path (the control); a private folder (the control)
+        self.assertEqual(got.stdout.split(), ["refused", "refused", "accepted"])
+
     def test_benchmark_text_under_any_key_of_a_record_is_found(self):
         # benchmark review (7): prompts under a "prompt" or "messages" key were not scanned
         fp = bf.load(fingerprint_file(self.tmp))
@@ -339,6 +406,17 @@ class GptReviewOf7c8041e(unittest.TestCase):
             with self.subTest(status=status), self.assertRaises(SystemExit) as e:
                 bf.load(fingerprint_file(self.tmp, pinned=status))
             self.assertIn("benchmark-fingerprints.lock.json", str(e.exception))
+
+    def test_a_file_made_unpinned_is_not_pinned_by_an_earlier_entry(self):
+        # break test of a714e75, random order: the tests' pin is one per process and keyed by the file's hash, so a
+        # file made with pinned=None loaded when an earlier test had pinned the same bytes as approved
+        approved = fingerprint_file(self.tmp)
+        (self.tmp / "unpinned").mkdir()
+        path = fingerprint_file(self.tmp / "unpinned", pinned=None)
+        self.assertEqual(path.read_bytes(), approved.read_bytes())
+        with self.assertRaises(SystemExit) as e:
+            bf.load(path)
+        self.assertIn("not pinned", str(e.exception))
 
     def test_runs_changed_under_the_same_bank_hash_are_refused(self):
         path = fingerprint_file(self.tmp)
@@ -391,7 +469,7 @@ class GptReviewOf7c8041e(unittest.TestCase):
 
 
 class GptReviewOf2fcfc0c(unittest.TestCase):
-    COMMITTED = "b4fedfb4aec07cda47a230f368a5aba1671009b36fcf68835821cb861915b067"  # Aidal-Benchmark f061374's export
+    COMMITTED = "10723d358613015be7de35c8ea94a4b52412c0a8844df358152f433b01e0bbb4"  # Aidal-Benchmark fdbebcf's export
 
     def test_the_production_pin_is_the_committed_file_and_holds_the_export_as_pending(self):
         # GPT's review of 2fcfc0c: every other test reads its own pin, so a loader pointed at the wrong pin file passed
@@ -401,7 +479,7 @@ class GptReviewOf2fcfc0c(unittest.TestCase):
                               "print(bf.PIN_PATH.name, e['status'], e['benchmark_commit'])", str(HERE), self.COMMITTED],
                              capture_output=True, text=True)
         self.assertEqual(got.stdout.split(), ["benchmark-fingerprints.lock.json", "pending",
-                                              "f0613748105ba3f84b9ae87597a90a6f68c981c2"], got.stderr)
+                                              "fdbebcfb5ff27b9a3be1158c962432ab97839246"], got.stderr)
 
     def test_a_canary_word_count_that_is_a_boolean_is_refused(self):
         # the same review (N1): isinstance(True, int) holds, so words: true passed the canary's shape check
@@ -410,6 +488,153 @@ class GptReviewOf2fcfc0c(unittest.TestCase):
             with self.assertRaises(SystemExit) as e:
                 bf.load(path)
             self.assertIn("canary", str(e.exception))
+
+
+SHORT_TEXT = "Ring the Quayside desk now"  # a synthetic short benchmark text (5 words)
+LONG_TEXT = ("The harbour office keeps every spare valve for the Quayside clinic until the end of the month "
+             "and then sends it back")  # a synthetic long one (22 words)
+PARAPHRASE = "the quayside surgery is going to ring you about the repayment ahead of friday noon"  # a synthetic canary
+CLEAN = ["An ordinary record about apples, pears and the price of fruit at a market in the north of the county.",
+         "User: what time does the museum open? Assistant: It opens at nine on weekdays and ten at the weekend.",
+         "The ship left the harbour at dawn, and the crew sang as the town grew small behind them."]
+
+
+def records(folder, rows):
+    """A corpus of the records `rows` (dicts, given an id each)."""
+    path = Path(folder) / "corpus.records.jsonl"
+    path.write_text("".join(json.dumps({"id": f"test:{i}", "source": "test:toy", **r}) + "\n"
+                            for i, r in enumerate(rows)), encoding="utf-8")
+    return path
+
+
+class OwnerRequestOf27December(unittest.TestCase):
+    """The owner's request of 27 December 2026: the gate caught exact 8-word runs of one string only, so a text
+    under 8 words, a text split across two fields and a paraphrase passed. Adversarial regression tests of the
+    exact layers, with invented texts (the semantic layer's are in test_benchmark_semantic.py)."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.path = fingerprint_file(self.tmp, texts=(BENCH_TEXT, LONG_TEXT, SHORT_TEXT), paraphrase_texts=(PARAPHRASE,))
+        self.fp = bf.load(self.path)
+
+    def scan(self, rows):
+        return bf.scan(records(self.tmp, rows), self.fp)
+
+    def test_the_short_vector_is_the_shared_one(self):
+        ws = bf.words(bf.SHORT_VECTOR_TEXT)
+        self.assertEqual(ws, ["refund", "the", "strasse", "café", "s", "file"])
+        self.assertEqual(_digest(ws), bf.SHORT_VECTOR_WHOLE)
+        self.assertEqual(bf.runs(ws, 4), list(bf.SHORT_VECTOR_RUNS))
+        doc = (HERE / "BENCHMARK_FINGERPRINTS.md").read_text(encoding="utf-8")
+        for d in (bf.SHORT_VECTOR_TEXT, bf.SHORT_VECTOR_WHOLE) + bf.SHORT_VECTOR_RUNS:
+            self.assertIn(d, doc)
+
+    def test_a_text_split_across_two_fields_is_found(self):
+        # each half is under 8 words, so no string alone held a run
+        ws = BENCH_TEXT.split()
+        got = self.scan([{"text": "fine", "messages": [{"role": "user", "content": " ".join(ws[:6])},
+                                                       {"role": "assistant", "content": " ".join(ws[6:])}]}])
+        self.assertEqual([m["line"] for m in got["matches"]], [1])
+        self.assertEqual(got["matches"][0]["runs"], 6)
+
+    def test_a_short_text_whole_in_a_record_refuses_or_is_queued_by_its_length(self):
+        pool = iter(f"{a}{b}" for a in ("quay", "harb", "valv", "ledg", "zebr") for b in ("ing", "ed", "ster", "ly",
+                                                                                         "ness", "ward", "ish"))
+        made = {k: " ".join(next(pool) for _ in range(k)) for k in range(bf.WHOLE_REVIEW, 8)}  # no word shared
+        fp = bf.load(fingerprint_file(self.tmp, texts=(BENCH_TEXT, *made.values())))
+        for k, text in made.items():
+            with self.subTest(words=k):
+                got = bf.scan(records(self.tmp, [{"text": f"Then she said: {text.upper()}! And left."}]), fp)
+                if k >= bf.WHOLE_REFUSE:
+                    self.assertEqual([m["line"] for m in got["matches"]], [1])
+                    self.assertEqual(got["matches"][0]["whole"], 1)
+                else:
+                    self.assertEqual(got["matches"], [])
+                    self.assertEqual([(m["line"], m["layer"]) for m in got["review"]], [(1, "short")])
+                    self.assertGreaterEqual(got["review"][0]["whole"], 1)
+
+    def test_a_short_text_split_across_two_fields_is_found_whole(self):
+        got = self.scan([{"text": "fine", "messages": [{"role": "user", "content": "Ring the"},
+                                                       {"role": "assistant", "content": "Quayside desk now."}]}])
+        entries = got["matches"] + got["review"]
+        self.assertEqual([m["line"] for m in entries], [1])
+        self.assertGreaterEqual(entries[0].get("whole", 0), 1)
+
+    def test_a_4_word_run_of_a_short_text_is_queued_not_refused(self):
+        got = self.scan([{"text": "Please ring the Quayside desk tomorrow instead."}])
+        self.assertEqual(got["matches"], [])
+        self.assertEqual([(m["line"], m["runs4"], m["whole"]) for m in got["review"]], [(1, 1, 0)])
+
+    def test_a_short_text_under_the_review_length_is_not_looked_for(self):
+        fp = bf.load(fingerprint_file(self.tmp, texts=(BENCH_TEXT, "quayside desk")))
+        got = bf.scan(records(self.tmp, [{"text": "the quayside desk is shut"}]), fp)
+        self.assertEqual((got["matches"], got["review"]), ([], []))
+        self.assertGreater(bf.WHOLE_REVIEW, 2)
+
+    def test_a_paraphrase_canary_copied_into_a_record_is_refused(self):
+        got = self.scan([{"text": "From the archive: " + PARAPHRASE.capitalize() + "."}])
+        self.assertEqual([m["line"] for m in got["matches"]], [1])
+        self.assertEqual(got["matches"][0]["runs"], 0)  # none of the benchmark text's own runs
+        self.assertEqual(got["matches"][0]["paraphrase_runs"], len(bf.runs(bf.words(PARAPHRASE))))
+
+    def test_a_negated_long_text_is_found_by_its_unchanged_runs(self):
+        ws = LONG_TEXT.split()
+        negated = " ".join(ws[:11] + ["not"] + ws[11:])
+        got = self.scan([{"text": "Notes. " + negated + "."}])
+        self.assertEqual([m["line"] for m in got["matches"]], [1])
+        self.assertEqual(got["matches"][0]["runs"], len(bf.runs(bf.words(LONG_TEXT))) - 7)  # the 7 runs across it
+
+    def test_a_quoted_text_inside_other_text_is_found(self):
+        got = self.scan([{"text": CLEAN[2] + ' He read out "' + LONG_TEXT + '" and the crew laughed. ' + CLEAN[0]}])
+        self.assertEqual([m["line"] for m in got["matches"]], [1])
+        self.assertEqual(got["matches"][0]["runs"], len(bf.runs(bf.words(LONG_TEXT))))
+
+    def test_a_clean_corpus_passes_every_exact_layer(self):
+        got = self.scan([{"text": t} for t in CLEAN] + [{"text": "fine", "messages": [
+            {"role": "user", "content": CLEAN[0]}, {"role": "assistant", "content": CLEAN[1]}]}])
+        self.assertEqual((got["records"], got["matches"], got["review"]), (4, [], []))
+
+    def test_matches_and_review_entries_hold_no_text(self):
+        got = self.scan([{"text": "x " + LONG_TEXT}, {"text": "Please ring the Quayside desk tomorrow instead."}])
+        self.assertEqual((len(got["matches"]), len(got["review"])), (1, 1))
+        dumped = json.dumps(got).casefold()
+        for word in ("quayside", "harbour", "valve", "ring the"):
+            self.assertNotIn(word, dumped)
+
+    def test_check_returns_the_record_and_the_review_entries(self):
+        c = records(self.tmp, [{"text": t} for t in CLEAN] + [{"text": "Please ring the Quayside desk tomorrow."}])
+        record, queue = bf.check(c, self.path)
+        self.assertEqual((record["format"], record["matches"], record["review"]), (bf.FORMAT, 0, 1))
+        self.assertEqual((record["whole_refuse"], record["whole_review"]), (bf.WHOLE_REFUSE, bf.WHOLE_REVIEW))
+        self.assertEqual([(m["line"], m["layer"]) for m in queue], [(4, "short")])
+        self.assertEqual(record["short"], {"whole": 1, "runs": 2})
+        self.assertEqual(record["paraphrases"]["runs"], len(bf.runs(bf.words(PARAPHRASE))))
+
+    def test_the_command_lists_review_entries_and_exits_0_without_a_match(self):
+        c = records(self.tmp, [{"text": "Please ring the Quayside desk tomorrow."}])
+        got = subprocess.run([*under_test_pin(HERE / "benchmark_fingerprints.py"), "--fingerprints", str(self.path),
+                              str(c)], capture_output=True, text=True)
+        self.assertEqual(got.returncode, 0, got.stderr)
+        self.assertIn("1 more for review", got.stdout)
+        self.assertIn('"layer": "short"', got.stdout)
+        self.assertNotIn("quayside", got.stdout.casefold())
+
+    def test_a_pin_that_misdescribes_the_short_or_paraphrase_digests_is_refused(self):
+        for change in ({"short": {"whole": 99, "runs": 0}}, {"paraphrases": {"rules": "other"}}, {"format": None}):
+            path = fingerprint_file(self.tmp, texts=(BENCH_TEXT, SHORT_TEXT), paraphrase_texts=(PARAPHRASE,), pinned=None)
+            pin(path, **change)
+            with self.subTest(change=change), self.assertRaises(SystemExit) as e:
+                bf.load(path)
+            self.assertIn("pin", str(e.exception))
+
+    def test_malformed_short_or_paraphrase_digests_are_refused(self):
+        for change in ({"short": None}, {"short": {"whole": {}, "runs": []}}, {"short": {"whole": {"1": ["x"]}}},
+                       {"paraphrases": None}, {"paraphrases": {"rules": "r", "texts": -1, "variants": 0, "runs": [],
+                                                                "short": _short_digests(())}},
+                       {"paraphrases": {"rules": "r", "texts": True, "variants": 0, "runs": [], "short": _short_digests(())}}):
+            with self.subTest(change=change), self.assertRaises(SystemExit):
+                bf.load(fingerprint_file(self.tmp, **change))
 
 
 if __name__ == "__main__":
