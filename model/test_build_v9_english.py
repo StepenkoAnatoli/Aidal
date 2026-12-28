@@ -34,14 +34,25 @@ class WindowsTextWrites:
     `root` with no newline argument has each "\n" written as "\r\n", as Python does where os.linesep is "\r\n"
     (the open() documentation: newline=None translates "\n" to os.linesep on output). It covers io.open and the
     builtin open, which pathlib's open and write_text go through, and counts the writes it changed. It stands in for
-    that translation alone, not for Windows's paths or file locking."""
+    that translation alone, not for Windows's paths or file locking. A file opened by its descriptor (os.fdopen on
+    tempfile.mkstemp's) is translated where /proc/self/fd names the descriptor's file, as on Linux, where CI runs
+    (break test of 9c9c127, H13); elsewhere (macOS, Windows) such a write is not translated, so a change to it
+    passes there. A text write that reaches neither of the two opens (a TextIOWrapper made on a raw file) is not
+    translated anywhere."""
 
     def __init__(self, root):
         self.root, self.changed, self.real = str(Path(root).resolve()), 0, io.open
 
+    def under_root(self, file):
+        if isinstance(file, int):  # a descriptor: the file /proc names for it, where there is one
+            link = f"/proc/self/fd/{file}"
+            if not os.path.exists(link):
+                return False
+            file = os.readlink(link)
+        return isinstance(file, (str, os.PathLike)) and str(Path(file).resolve()).startswith(self.root)
+
     def open(self, file, mode="r", buffering=-1, encoding=None, errors=None, newline=None, closefd=True, opener=None):
-        if (newline is None and "b" not in mode and any(c in mode for c in "wax+") and isinstance(file, (str, os.PathLike))
-                and str(Path(file).resolve()).startswith(self.root)):
+        if newline is None and "b" not in mode and any(c in mode for c in "wax+") and self.under_root(file):
             newline = "\r\n"
             self.changed += 1
         return self.real(file, mode, buffering, encoding, errors, newline, closefd, opener)
@@ -1754,6 +1765,22 @@ class SamplerTests(unittest.TestCase):
         self.assertEqual((w.changed, crlf_files(tmp)), (0, []))
         self.assertEqual(windows["files"], linux["files"])
         self.assertEqual((tmp / "windows/arms.json").read_bytes(), (tmp / "linux/arms.json").read_bytes())
+
+    def test_the_windows_stand_in_translates_a_text_write_through_a_file_descriptor(self):
+        # break test of 9c9c127, H13: the stand-in translated opens by path only, so a _write_records writing its text
+        # through os.fdopen on a mkstemp descriptor passed the test above, though Windows would write it CRLF
+        tmp, elsewhere = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
+        self.addCleanup(remove_scratch, tmp)
+        self.addCleanup(remove_scratch, elsewhere)
+        with WindowsTextWrites(tmp) as w:
+            names = []
+            for folder in (tmp, elsewhere):
+                fd, name = tempfile.mkstemp(dir=folder)
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    f.write("zib\n")
+                names.append(name)
+        self.assertEqual(w.changed, 1)
+        self.assertEqual([Path(n).read_bytes() for n in names], [b"zib\r\n", b"zib\n"])  # under root only
 
     def test_the_sample_files_and_their_report(self):
         tmp = Path(tempfile.mkdtemp())
