@@ -384,9 +384,10 @@ BLOCK_SCALAR = re.compile(rf"(?:(?:^|\s)-|:)\s+{PROPERTIES}[|>][1-9+-]{{0,2}}$|^
 SPACE = ("", " ", "\t")
 
 
-def yaml_without_comments(text):
+def yaml_without_comments(text, decoded=False):
     """(text, structure, unreadable) for a workflow. text has its comments removed: a # starts one only outside
-    quotes and outside a block scalar. structure is text with the part of a line inside a multi-line quoted scalar,
+    quotes and outside a block scalar; with decoded, each '' inside a single-quoted scalar is the one ' YAML reads
+    there. structure is text with the part of a line inside a multi-line quoted scalar,
     and each line of a block scalar, blanked, so that only keys are read there. A quote starts a scalar only where
     a node starts (a line's start; after a ": ", "- " or "? "; in a flow collection after its bracket or a comma);
     elsewhere it is a plain scalar's text, as YAML reads it. A quoted scalar is followed across lines; a block
@@ -419,7 +420,7 @@ def yaml_without_comments(text):
                     kept, i = kept + line[i:i + 2], i + 2
                     continue
                 if ch == quote and quote == "'" and after == "'":
-                    kept, i = kept + "''", i + 2
+                    kept, i = kept + ("'" if decoded else "''"), i + 2
                     continue
                 if ch == quote:
                     quote, node = None, False
@@ -626,9 +627,10 @@ def workflow_problems(name, text, action=False):
     if re.search(r"\b(?:pull_request_target|workflow_run)\b", body):
         problems.append(f"{name}: a pull_request_target or workflow_run trigger runs with the base repository's secrets")
     # A secret, to the }} that ends its expression: secrets in any case (secret names are case-insensitive, E-20), or
-    # github.token, the GITHUB_TOKEN secret under another name (E-03).
+    # github.token, the GITHUB_TOKEN secret under another name (E-03); read with each '' in a single-quoted string as
+    # the one ' YAML decodes it to.
     if re.search(r"\$\{\{(?:'[^']*'|[^'}]|\}(?!\}))*?\b(?:secrets\b|github\s*(?:\.\s*token\b|\[\s*'token'\s*\]))"
-                 r"|\bsecrets:\s*inherit\b", body, re.I):
+                 r"|\bsecrets:\s*inherit\b", yaml_without_comments(text, decoded=True)[0], re.I):
         problems.append(f"{name}: uses a secret")
     if not action and not re.search(r"^permissions:", structure, re.M):
         problems.append(f"{name}: no top-level permissions, so the token gets the repository's default")
@@ -1106,6 +1108,18 @@ class WorkflowTests(unittest.TestCase):
                 steps = checkout + f"      - run: gh pr view\n        env:\n          GH_TOKEN: ${{{{ {expression} }}}}\n"
                 self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), ["planted: uses a secret"])
         steps = checkout + "      - run: echo ${{ github.repository }} needs no token\n"
+        self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), [])
+
+    def test_a_secret_in_a_single_quoted_string_is_read_as_yaml_decodes_it(self):
+        # Codex's review of 62ded94 (5079937539): YAML reads '' in a single-quoted string as one ' (Ruby's Psych 5.1.2
+        # with libyaml 0.2.5 reads these values as ${{ github['token'] }} and ${{ format('}}', secrets.HF_TOKEN) }}),
+        # but the check read the '' as written, so both passed.
+        checkout = "      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n"
+        for value in ("'${{ github[''token''] }}'", "'${{ format(''}}'', secrets.HF_TOKEN) }}'"):
+            with self.subTest(value):
+                steps = checkout + f"      - run: gh pr view\n        env:\n          GH_TOKEN: {value}\n"
+                self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), ["planted: uses a secret"])
+        steps = checkout + "      - run: 'echo ${{ github.sha }} isn''t a token'\n"
         self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), [])
 
     def test_a_checkout_in_another_case_and_inputs_that_differ_only_in_case_are_found(self):
