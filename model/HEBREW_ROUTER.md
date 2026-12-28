@@ -86,7 +86,9 @@ the "seed 1" sample the rules file names, and their ids are not recorded. The mo
 match abstains. Keywords match by code point, with no folding: two keywords (one of `iot`'s, one of `music`'s) hold an
 apostrophe written as U+0027, which does not match a geresh written as U+05F3 or U+2019. Folding those forms (and
 U+2018, U+0060, U+00B4, U+02BC) to U+0027 would match 2 more train utterances (both `iot`) and no more dev utterances,
-and would change no dev route (counted for the break test of 58ca942). On he-IL dev
+and would change no dev route (counted for the break test of 58ca942). The result's `rules_sha256` names the rules
+file, not the scorer: that is `hebrew_router_baseline.py`'s `PREFIXES`, `stems`, `matches`, `route` and `evaluate` as
+committed in ee4ccfc, unchanged since. On he-IL dev
 ([`hebrew/keyword_baseline_dev.json`](hebrew/keyword_baseline_dev.json); how it was made is in section 5):
 
 | Measure, 2,033 dev utterances, 18 scenarios | Value |

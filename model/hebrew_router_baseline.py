@@ -12,6 +12,8 @@ score it, and its loader (load_rows) keeps no test utterance text: every line of
 read its split, and a test line's text is dropped there. Scenario level only (18 labels), not the 60 intents.
 
   python3 model/hebrew_router_baseline.py --massive DIR/1.1 > model/hebrew/keyword_baseline_dev.json
+      rules_sha256 there names the rules file, not the scorer (PREFIXES, stems, matches, route and
+      evaluate here); the committed result was scored by them as committed in ee4ccfc
   python3 model/hebrew_router_baseline.py --massive DIR/1.1 --labels > model/hebrew/labels.json
       utterances per intent and split, and per product under model/hebrew/product_map.json (labels only)
 
