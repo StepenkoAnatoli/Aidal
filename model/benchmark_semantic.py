@@ -8,10 +8,11 @@ The benchmark is private, and this repository may hold none of its text, its par
 embeddings. Aidal-Benchmark writes its texts to a private file (`python -m aidalbench fingerprints --out FP
 --semantic-texts TEXTS`); `embed` turns them into a private embeddings file, which the owner pins by hash in
 benchmark-fingerprints.lock.json with the model, the weights' hash, the counts and the calibrated threshold.
-`scan` embeds every window of every corpus record with the same model and writes a report: the records whose
-best cosine against any benchmark vector is at or above the threshold, by line number, ID hash, score and the
-benchmark text's ID (a hash prefix): no text. policy_gate.py run-file reads the report, and the run file records
-its hash, the threshold, the model and the count flagged.
+`check_corpus` embeds every window of every corpus record with the same model and lists the records whose best
+cosine against any benchmark vector is at or above the pin's threshold, by line number, ID hash, score and the
+benchmark text's ID (a hash prefix): no text. policy_gate.py run-file runs it itself (Codex's review of 71ca7bf:
+a report file read from disk could be written by hand), and the run file records the threshold, the model and
+the count flagged. `scan` writes the same list to a report, for calibration and by hand; run-file reads none.
 
 The model is multilingual-e5-small, int8, through Transformers.js (benchmark_embed.cjs, as
 general/bakeoff.cjs ran it), read from a local folder and hashed. Standard library only on this side.
@@ -116,13 +117,14 @@ class NodeModel:
     """benchmark_embed.cjs as a child process: embed(texts) gives unit vectors (bytes of float32), best(texts) each
     text's best cosine against an embeddings file's vectors and the index of that vector."""
 
-    def __init__(self, models, embeddings=None, model=MODEL, dtype=DTYPE, threads=None):
+    def __init__(self, models, embeddings=None, model=MODEL, dtype=DTYPE, threads=None, expect_sha256=None):
         node = shutil.which("node")
         if not node:
             raise SystemExit("Stop: the semantic layer needs Node.js (benchmark_embed.cjs).")
         cmd = [node, str(HERE / "benchmark_embed.cjs"), "score" if embeddings else "embed", "--models", str(models),
                "--model", model, "--dtype", dtype] + (["--embeddings", str(embeddings)] if embeddings else []) \
-            + (["--threads", str(threads)] if threads else [])
+            + (["--threads", str(threads)] if threads else []) \
+            + (["--embeddings-sha256", expect_sha256] if expect_sha256 else [])
         self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
 
     def _ask(self, texts):
@@ -274,49 +276,42 @@ def scan(corpus, emb, emb_sha256, scorer, threshold, weights, scores_out=None):
             "threshold": threshold, "flagged": flagged}
 
 
-def check_report(path, corpus_sha256, bank_sha256):
-    """For policy_gate.py run-file: the run file's record of the semantic scan at `path` and its review-queue
-    entries, or a stop. The report must be of this corpus, made with an embeddings file the pin approves, of the
-    benchmark bank the fingerprint export names, with the pin's model, weights, windowing and threshold."""
-    try:
-        raw = Path(path).read_bytes()
-        report = json.loads(raw.decode("utf-8"))
-    except (OSError, ValueError) as e:
-        raise SystemExit(f"Stop: the semantic scan report cannot be read ({e}).")
+def check_corpus(corpus, embeddings, models, corpus_sha256, bank_sha256, threads=None):
+    """For policy_gate.py run-file: the semantic scan of `corpus`, run here at the threshold of the embeddings
+    file's pin, and its review-queue entries; or a stop. The embeddings file must be one the pin approves and
+    describes, made from the bank the fingerprint export names, and the model in `models` the one it was made
+    with; benchmark_embed.cjs checks it reads the bytes hashed here."""
+    emb, _, emb_sha256 = load_embeddings(embeddings)
+    entry = bf.pinned_embeddings(emb_sha256)
     problems = []
-    if not isinstance(report, dict) or report.get("format") != SCAN_FORMAT:
-        raise SystemExit(f"Stop: {path} is not a semantic scan report ({SCAN_FORMAT}).")
-    if report.get("corpus_sha256") != corpus_sha256:
-        problems.append("it is the scan of another corpus (its corpus hash is not this corpus's)")
-    entry = bf.pinned_embeddings(report.get("embeddings_sha256"))
     if entry is None:
-        problems.append(f"its embeddings file is not pinned in {bf.PIN_PATH.name}")
+        problems.append(f"it is not pinned in {bf.PIN_PATH.name}")
     elif entry.get("status") != "approved":
-        problems.append(f"its embeddings file's pin in {bf.PIN_PATH.name} is {entry.get('status')!r}, not approved")
+        problems.append(f"its pin in {bf.PIN_PATH.name} is {entry.get('status')!r}, not approved")
     else:
-        for key in ("model", "dtype", "weights_sha256", "window", "min_words", "bank_sha256", "threshold"):
-            if report.get(key) != entry.get(key):
-                problems.append(f"its {key} is not its embeddings pin's")
-        if not (isinstance(entry.get("threshold"), (int, float)) and 0 < entry["threshold"] <= 1):
-            problems.append("its embeddings pin names no threshold")
-    if report.get("bank_sha256") != bank_sha256:
-        problems.append("its embeddings were made from another benchmark bank than the fingerprint export's")
-    flagged = report.get("flagged")
-    shape = {"line": int, "id_sha256": str, "score": (int, float), "bench": str, "where": str, "windows": int}
-    if not (isinstance(flagged, list) and all(isinstance(m, dict) and set(m) == set(shape)
-                                              and all(isinstance(m[k], t) for k, t in shape.items()) for m in flagged)):
-        problems.append("its flagged records are not line, ID hash, score, benchmark ID, where and windows")
-    elif any(m["score"] < (report.get("threshold") or 0) for m in flagged):
-        problems.append("it flags a record below its threshold")
-    if not (type(report.get("records")) is int and type(report.get("windows")) is int and report["records"] > 0):
-        problems.append("its counts of records and windows")
+        problems += [f"its pin's {k} is not the file's" for k in DESCRIBED if entry.get(k) != emb[k]]
+        t = entry.get("threshold")
+        if not (isinstance(t, (int, float)) and not isinstance(t, bool) and 0 < t <= 1):
+            problems.append("its pin names no threshold")
+    if emb["bank_sha256"] != bank_sha256:
+        problems.append("it was made from another benchmark bank than the fingerprint export's")
+    weights = weights_sha256(models)
+    if weights != emb["weights_sha256"]:
+        problems.append("the model in the models folder is not the one it was made with (weights hash)")
     if problems:
-        raise SystemExit(f"Stop: the semantic scan report {path} cannot be used: " + "; ".join(problems) + ".")
-    record = {"report_sha256": hashlib.sha256(raw).hexdigest(), "embeddings_sha256": report["embeddings_sha256"],
+        raise SystemExit(f"Stop: the benchmark embeddings file {embeddings} cannot be used: " + "; ".join(problems) + ".")
+    model = NodeModel(models, embeddings=embeddings, threads=threads, expect_sha256=emb_sha256)
+    try:
+        report = scan(corpus, emb, emb_sha256, model, entry["threshold"], weights)
+    finally:
+        model.close()
+    if report["corpus_sha256"] != corpus_sha256:
+        raise SystemExit("Stop: the corpus changed while it was checked; check it again.")
+    record = {"embeddings_sha256": emb_sha256,
               **{k: report[k] for k in ("model", "dtype", "weights_sha256", "window", "min_words", "threshold",
                                         "corpus_sha256", "records", "windows")},
-              "flagged": len(flagged)}
-    return record, [{"layer": "semantic", **m} for m in flagged]
+              "flagged": len(report["flagged"])}
+    return record, [{"layer": "semantic", **m} for m in report["flagged"]]
 
 
 def _write(data, out):
@@ -345,8 +340,8 @@ def main():
     s = sub.add_parser("scan", help="score every window of a corpus against the benchmark's embeddings")
     s.add_argument("--embeddings", required=True)
     s.add_argument("--models", required=True)
-    s.add_argument("--out", required=True, help="the report run-file --semantic-scan reads")
-    s.add_argument("--threshold", type=float, help="calibration only: not the pin's, so run-file refuses the report")
+    s.add_argument("--out", required=True, help="the report (calibration and by hand: run-file scans itself)")
+    s.add_argument("--threshold", type=float, help="calibration only (default: the pin's)")
     s.add_argument("--scores-out", help="calibration only: each record's best score, by line")
     s.add_argument("--threads", type=int, help="the model's CPU threads (default: the runtime's)")
     s.add_argument("corpus")
@@ -380,7 +375,7 @@ def main():
         if not isinstance(threshold, (int, float)):
             raise SystemExit(f"Stop: the embeddings file's pin in {bf.PIN_PATH.name} names no threshold; calibrate "
                              "(BENCHMARK_FINGERPRINTS.md) or pass --threshold for a calibration run.")
-    model = NodeModel(a.models, embeddings=a.embeddings, threads=a.threads)
+    model = NodeModel(a.models, embeddings=a.embeddings, threads=a.threads, expect_sha256=emb_sha256)
     report = scan(a.corpus, emb, emb_sha256, model, threshold, weights, scores_out=a.scores_out)
     model.close()
     _write(report, a.out)

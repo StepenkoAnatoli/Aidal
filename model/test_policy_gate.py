@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 import policy_gate
 from test_benchmark_fingerprints import BENCH_TEXT, fingerprint_file, under_test_pin
-from test_benchmark_semantic import bench_checks
+from test_benchmark_semantic import StandInModel, bench_checks, stand_in_model
 
 HERE = Path(__file__).resolve().parent
 LAUNCHERS = ("modal_v7.py", "modal_v8.py", "modal_v8b.py")
@@ -67,6 +67,10 @@ class approved_toy_run:
             raise
 
     def _made(self):
+        with stand_in_model():
+            return self._make()
+
+    def _make(self):
         checks = bench_checks(self.tmp, self.corpus, self.benchmark_fingerprints)  # synthetic benchmark text
         plan = policy_gate.run_plan(self.run, self.corpus, self.tokenizer_from, self.finetune_from,
                                     config=self.config, token_cap=self.token_cap, parent_split=self.parent_split,
@@ -344,6 +348,7 @@ class TrainingConfigTests(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
         self.corpus = write_records(self.tmp / "corpus.records.jsonl")
+        self.enterContext(stand_in_model())
 
     def approved(self, **kw):
         with approved_toy_run(self.tmp, self.corpus, **kw) as run:
@@ -479,15 +484,15 @@ class TrainingConfigTests(unittest.TestCase):
                 "--optimiser", "adamw", "--lr", "0.0015", "--batch", "16", "--steps", "5000", "--mix", "80/20",
                 "--patience", "10", "--min-delta", "0.0", "--device", "cuda", "--token-cap", "20480000",
                 "--benchmark-fingerprints", str(fingerprint_file(self.tmp)),
-                "--semantic-scan", str(bench_checks(self.tmp, self.corpus)["semantic_scan"]),
-                "--review-out", str(self.tmp / "review-queue.json")]
-        out = subprocess.run([*under_test_pin(HERE / "policy_gate.py"), "run-file", *args], capture_output=True,
+                "--semantic-embeddings", str(bench_checks(self.tmp, self.corpus)["semantic_embeddings"]),
+                "--semantic-models", str(self.tmp / "models"), "--review-out", str(self.tmp / "review-queue.json")]
+        out = subprocess.run([*under_test_pin(HERE / "policy_gate.py", stand_in=True), "run-file", *args], capture_output=True,
                              text=True, env={**os.environ, "AIDAL_TRAINING_APPROVED": "test only"})
         self.assertNotEqual(out.returncode, 0)
         plan = re.search(r"plan_sha256 ([0-9a-f]{64})", out.stderr)
         self.assertTrue(plan, out.stderr)
         approval = f"test only, plan_sha256 {plan[1]}"
-        out = subprocess.run([*under_test_pin(HERE / "policy_gate.py"), "run-file", *args], capture_output=True,
+        out = subprocess.run([*under_test_pin(HERE / "policy_gate.py", stand_in=True), "run-file", *args], capture_output=True,
                              text=True, env={**os.environ, "AIDAL_TRAINING_APPROVED": approval})
         self.assertEqual(out.returncode, 0, out.stderr)
         run = json.loads(out.stdout)
@@ -500,7 +505,7 @@ class TrainingConfigTests(unittest.TestCase):
         for i in range(4, len(args), 2):  # leave out one option at a time
             short = args[:i] + args[i + 2:]
             with self.subTest(missing=args[i]):
-                out = subprocess.run([*under_test_pin(HERE / "policy_gate.py"), "run-file", *short],
+                out = subprocess.run([*under_test_pin(HERE / "policy_gate.py", stand_in=True), "run-file", *short],
                                      capture_output=True, text=True,
                                      env={**os.environ, "AIDAL_TRAINING_APPROVED": "test only"})
                 self.assertNotEqual(out.returncode, 0)
@@ -529,6 +534,7 @@ class BenchmarkFingerprintGateTests(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
         self.fp = fingerprint_file(self.tmp)
+        self.enterContext(stand_in_model())
 
     def run_file(self, corpus):
         checks = bench_checks(self.tmp, corpus, self.fp)
@@ -625,12 +631,28 @@ class BenchmarkReviewQueueTests(unittest.TestCase):
         self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
         self.fp = fingerprint_file(self.tmp, texts=(BENCH_TEXT, SHORT_TEXT))
         self.corpus = write_records(self.tmp / "corpus.records.jsonl", n=4)
+        self.enterContext(stand_in_model())
         lines = self.corpus.read_text(encoding="utf-8").splitlines()
         for i, text in ((1, "Please ring the Quayside desk tomorrow instead."), (3, attacks.paraphrase(BENCH_TEXT))):
             r = json.loads(lines[i])
             r["text"] += " " + text
             lines[i] = json.dumps(r)
         self.corpus.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    def test_a_scan_report_cannot_stand_in_for_the_scan(self):
+        # Codex's review of 71ca7bf (P1): run-file read a scan report and trusted what it declared, so a hand-written
+        # one (no windows, nothing flagged), or one made at a high threshold relabelled with the pinned one, passed
+        # with the planted record unflagged. The gate now takes no report: it runs the scan, at the pin's threshold.
+        import inspect
+        for f in (policy_gate.review, policy_gate.run_plan, policy_gate.run_file):
+            self.assertFalse({"semantic_scan", "semantic_scorer"} & set(inspect.signature(f).parameters), f.__name__)
+        checks = bench_checks(self.tmp, self.corpus, self.fp)
+        made = StandInModel.made
+        plan = policy_gate.run_plan("test", self.corpus, config=toy_config(), token_cap=10 ** 9, **checks)
+        self.assertEqual(StandInModel.made, made + 1)  # the model ran in the gate
+        got = plan["benchmark_review"]["semantic"]
+        self.assertEqual((got["flagged"], got["threshold"], got["records"]), (1, 0.5, 4))  # the planted record found
+        self.assertGreater(got["windows"], 0)
 
     def test_the_run_file_records_the_queue_it_writes(self):
         checks = bench_checks(self.tmp, self.corpus, self.fp)
@@ -691,11 +713,12 @@ class BenchmarkReviewQueueTests(unittest.TestCase):
                                      **{**checks, "review_out": out})
             self.assertFalse(out.exists())
 
-    def test_the_command_requires_the_semantic_scan_and_the_queue(self):
+    def test_the_command_runs_the_semantic_scan_and_writes_the_queue(self):
         out = subprocess.run([*under_test_pin(HERE / "policy_gate.py"), "run-file", "--help"],
                              capture_output=True, text=True)
-        self.assertIn("--semantic-scan", out.stdout)
-        self.assertIn("--review-out", out.stdout)
+        for flag in ("--semantic-embeddings", "--semantic-models", "--review-out"):
+            self.assertIn(flag, out.stdout)
+        self.assertNotIn("--semantic-scan", out.stdout)  # it reads no report: it scans
 
 
 class ArmBindingTests(unittest.TestCase):

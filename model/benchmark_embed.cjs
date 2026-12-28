@@ -5,7 +5,7 @@
 //
 //   npm install --no-save @huggingface/transformers@4
 //   node model/benchmark_embed.cjs embed --models DIR [--model ID] [--dtype q8]
-//   node model/benchmark_embed.cjs score --models DIR --embeddings FILE [--model ID] [--dtype q8]
+//   node model/benchmark_embed.cjs score --models DIR --embeddings FILE [--embeddings-sha256 HEX] [--model ID] [--dtype q8]
 //
 // The model is read from DIR/ID only (no download): benchmark_semantic.py hashes those files, so the weights it
 // records are the weights that ran. Protocol: one JSON line in per batch, {"texts": [...]}, one JSON line out:
@@ -13,6 +13,7 @@
 // [...]}, each window's best cosine against the embeddings file's vectors and that vector's index. No text is
 // written anywhere.
 'use strict';
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
@@ -23,7 +24,7 @@ function args(argv) {
   const out = { mode: argv[0], model: 'Xenova/multilingual-e5-small', dtype: 'q8' };
   for (let i = 1; i < argv.length; i += 2) {
     const key = argv[i].replace(/^--/, '');
-    if (!['models', 'model', 'dtype', 'embeddings', 'threads'].includes(key) || argv[i + 1] === undefined) {
+    if (!['models', 'model', 'dtype', 'embeddings', 'embeddings-sha256', 'threads'].includes(key) || argv[i + 1] === undefined) {
       throw new Error(`unknown or incomplete option ${argv[i]}`);
     }
     out[key] = argv[i + 1];
@@ -54,8 +55,13 @@ async function extractor({ models, model, dtype, threads }) {
   };
 }
 
-function readEmbeddings(file) {
-  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+function readEmbeddings(file, expect) {
+  // the bytes read here must be the ones benchmark_semantic.py hashed and checked against the pin
+  const raw = fs.readFileSync(file);
+  if (expect && crypto.createHash('sha256').update(raw).digest('hex') !== expect) {
+    throw new Error('the embeddings file is not the one benchmark_semantic.py checked (its hash differs)');
+  }
+  const data = JSON.parse(raw.toString('utf8'));
   const buf = Buffer.from(data.vectors, 'base64');
   const all = new Float32Array(buf.buffer, buf.byteOffset, buf.length / 4);
   if (all.length !== data.count * data.dim) throw new Error('the embeddings file holds a different number of vectors');
@@ -75,8 +81,8 @@ function best(v, { flat, dim, count }) {
 
 async function main() {
   const a = args(process.argv.slice(2));
+  const bench = a.mode === 'score' ? readEmbeddings(a.embeddings, a['embeddings-sha256']) : null;
   const embed = await extractor(a);
-  const bench = a.mode === 'score' ? readEmbeddings(a.embeddings) : null;
   if (bench && (await embed(['probe']))[0].length !== bench.dim) throw new Error('the model width is not the file\'s');
   const lines = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
   for await (const line of lines) {

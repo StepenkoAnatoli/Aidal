@@ -17,6 +17,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import benchmark_attacks as attacks
 import benchmark_fingerprints as bf
@@ -78,6 +79,37 @@ class StandIn:
         return out
 
 
+class StandInModel(StandIn):
+    """benchmark_semantic.NodeModel's stand-in in the tests' scans: the stand-in embedder, which, as
+    benchmark_embed.cjs does, reads the embeddings file only if its bytes are the ones the caller hashed."""
+    made = 0
+
+    def __init__(self, models, embeddings=None, threads=None, expect_sha256=None, **_):
+        if expect_sha256 is not None and bf.sha256_file(embeddings) != expect_sha256:
+            raise SystemExit("Stop: benchmark_embed.cjs stopped: the embeddings file is not the one checked.")
+        super().__init__(embeddings)
+        StandInModel.made += 1
+
+    def close(self):
+        pass
+
+
+def stand_in_model():
+    """policy_gate's semantic scan with the stand-in in the model's place, for a `with` block or enterContext."""
+    return patch.object(sem, "NodeModel", StandInModel)
+
+
+def models_folder(folder):
+    """A models folder of invented files in the model's place: its weights hash is what the tests' embeddings
+    files record."""
+    root = Path(folder) / "models"
+    for rel in sem.MODEL_FILES:
+        p = root / sem.MODEL / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(f"invented stand-in for {rel}\n", encoding="utf-8")
+    return root
+
+
 def pin_embeddings(path, status="approved", **changes):
     """Add the embeddings file at `path` to the tests' pin, as the owner would, with its threshold."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -98,8 +130,8 @@ def embeddings(folder, texts=(BENCH_TEXT, OTHER_BENCH, LONG_TEXT), pinned="appro
     texts_path = folder / "texts.json"
     texts_path.write_text(json.dumps(listed), encoding="utf-8")
     wins = sem.benchmark_windows(listed)
-    data = sem.embeddings_file(listed, bf.sha256_file(texts_path), "1" * 64, [pack(stand_in_vector(t)) for _, t in wins],
-                               [i for i, _ in wins], DIM)
+    data = sem.embeddings_file(listed, bf.sha256_file(texts_path), sem.weights_sha256(models_folder(folder)),
+                               [pack(stand_in_vector(t)) for _, t in wins], [i for i, _ in wins], DIM)
     data.update(changes)
     path = folder / "embeddings.json"
     path.write_text(json.dumps(data), encoding="utf-8")
@@ -108,22 +140,13 @@ def embeddings(folder, texts=(BENCH_TEXT, OTHER_BENCH, LONG_TEXT), pinned="appro
     return path
 
 
-def semantic_report(folder, corpus, emb=None, threshold=0.5):
-    """The report benchmark_semantic.py scan writes for `corpus`, made by the scan itself with the stand-in."""
-    emb = emb or embeddings(folder)
-    desc, _, emb_sha256 = sem.load_embeddings(emb)
-    report = sem.scan(corpus, desc, emb_sha256, StandIn(emb), threshold, desc["weights_sha256"])
-    path = Path(folder) / "semantic-scan.json"
-    path.write_text(json.dumps(report), encoding="utf-8")
-    return path
-
-
 def bench_checks(folder, corpus, fingerprints=None):
     """The benchmark checks' arguments of policy_gate.run_plan and run_file for `corpus`: a fingerprint file (one
-    of synthetic texts unless given), a semantic scan report made with the stand-in, and the review queue's path."""
+    of synthetic texts unless given), an embeddings file of invented texts and its models folder (the scan runs
+    in the gate: use it within stand_in_model()), and the review queue's path."""
     from test_benchmark_fingerprints import fingerprint_file
-    return {"benchmark_fingerprints": fingerprints or fingerprint_file(folder),
-            "semantic_scan": semantic_report(folder, corpus), "review_out": Path(folder) / "review-queue.json"}
+    return {"benchmark_fingerprints": fingerprints or fingerprint_file(folder), "semantic_embeddings": embeddings(folder),
+            "semantic_models": Path(folder) / "models", "review_out": Path(folder) / "review-queue.json"}
 
 
 class Windows(unittest.TestCase):
@@ -213,54 +236,74 @@ class AdversarialLeakage(unittest.TestCase):
 
 
 class ReportAndPin(unittest.TestCase):
-    """policy_gate.py run-file reads the report: of this corpus, with an embeddings file the pin approves, at the
-    pin's threshold and model; and the embeddings file itself is private."""
+    """policy_gate.py run-file runs the scan itself (check_corpus): with an embeddings file the pin approves and
+    describes, of the fingerprint export's bank, the model it was made with, at the pin's threshold; and the
+    embeddings file itself is private."""
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.corpus = records(self.tmp, [{"text": t} for t in CLEAN] + [{"text": attacks.paraphrase(BENCH_TEXT)}])
         self.emb = embeddings(self.tmp)
-        self.report = semantic_report(self.tmp, self.corpus, self.emb)
+        self.models = self.tmp / "models"
         self.sha = bf.sha256_file(self.corpus)
+        self.enterContext(stand_in_model())
 
-    def test_a_good_report_gives_the_record_and_the_queue(self):
-        record, queue = sem.check_report(self.report, self.sha, "0" * 64)
+    def check(self, emb=None, models=None, corpus_sha256=None, bank="0" * 64):
+        return sem.check_corpus(self.corpus, emb or self.emb, models or self.models, corpus_sha256 or self.sha, bank)
+
+    def test_the_scan_gives_the_record_and_the_queue(self):
+        made = StandInModel.made
+        record, queue = self.check()
+        self.assertEqual(StandInModel.made, made + 1)  # the model ran
         self.assertEqual((record["flagged"], record["threshold"], record["model"]), (1, 0.5, sem.MODEL))
-        self.assertEqual(record["report_sha256"], bf.sha256_file(self.report))
-        self.assertEqual([(m["layer"], m["line"]) for m in queue], [("semantic", 4)])
+        self.assertEqual((record["records"], record["corpus_sha256"]), (len(CLEAN) + 1, self.sha))
+        self.assertGreater(record["windows"], 0)
+        self.assertEqual([(m["layer"], m["line"]) for m in queue], [("semantic", len(CLEAN) + 1)])
 
-    def test_a_report_the_pin_does_not_back_is_refused(self):
-        def edit(**changes):
-            data = json.loads(self.report.read_text(encoding="utf-8"))
-            data.update(changes)
-            path = self.tmp / "edited.json"
-            path.write_text(json.dumps(data), encoding="utf-8")
-            return path
-        cases = {"another corpus": (self.report, "f" * 64, "0" * 64),
-                 "another bank": (self.report, self.sha, "1" * 64),
-                 "a lower threshold": (edit(threshold=0.3), self.sha, "0" * 64),
-                 "other weights": (edit(weights_sha256="2" * 64), self.sha, "0" * 64),
-                 "unpinned embeddings": (edit(embeddings_sha256="3" * 64), self.sha, "0" * 64),
-                 "a flag below the threshold": (edit(flagged=[{"line": 1, "id_sha256": "x", "score": 0.1, "bench": "b",
-                                                               "where": "joined", "windows": 1}]), self.sha, "0" * 64),
-                 "a flag with text": (edit(flagged=[{"line": 1, "id_sha256": "x", "score": 0.9, "bench": "b",
-                                                     "where": "joined", "windows": 1, "text": "x"}]), self.sha, "0" * 64),
-                 "another format": (edit(format="x"), self.sha, "0" * 64)}
+    def test_the_threshold_is_the_pins(self):
+        for threshold, flagged in ((0.09, 2), (0.5, 1)):  # the stand-in scores 0.0845, 0.1 and 1.0
+            pin_embeddings(self.emb, threshold=threshold)
+            with self.subTest(threshold):
+                record, _ = self.check()
+                self.assertEqual((record["threshold"], record["flagged"]), (threshold, flagged))
+
+    def test_a_scan_the_pin_does_not_back_is_refused(self):
+        other = self.tmp / "other"
+        other.mkdir()
+        (models_folder(other) / sem.MODEL / sem.MODEL_FILES[-1]).write_text("other weights\n", encoding="utf-8")
+        unpinned = self.tmp / "unpinned"
+        unpinned.mkdir()
+        cases = {"another corpus": dict(corpus_sha256="f" * 64), "another bank": dict(bank="1" * 64),
+                 "other weights": dict(models=other / "models"),
+                 "unpinned embeddings": dict(emb=embeddings(unpinned, texts=(BENCH_TEXT,), pinned=None))}
         for name, args in cases.items():
             with self.subTest(name), self.assertRaises(SystemExit):
-                sem.check_report(*args)
+                self.check(**args)
         for status in ("pending", "revoked"):
             pin_embeddings(self.emb, status)
             with self.subTest(status), self.assertRaises(SystemExit) as e:
-                sem.check_report(self.report, self.sha, "0" * 64)
+                self.check()
             self.assertIn(status, str(e.exception))
-        pin_embeddings(self.emb, threshold=0.6)
-        with self.assertRaises(SystemExit) as e:  # the pin's threshold changed: the report is not at it
-            sem.check_report(self.report, self.sha, "0" * 64)
-        self.assertIn("threshold", str(e.exception))
+        for key, value in (("count", 99), ("texts_sha256", "2" * 64), ("threshold", None)):
+            pin_embeddings(self.emb, **{key: value})
+            with self.subTest(key), self.assertRaises(SystemExit):
+                self.check()
         pin_embeddings(self.emb)
-        sem.check_report(self.report, self.sha, "0" * 64)  # the control
+        self.check()  # the control
+
+    def test_the_model_reads_only_the_embeddings_file_that_was_checked(self):
+        # benchmark_embed.cjs stops if the file's bytes are not the ones benchmark_semantic.py hashed
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("no Node.js")
+        cmd = [node, str(HERE / "benchmark_embed.cjs"), "score", "--models", str(self.tmp / "none"), "--embeddings",
+               str(self.emb), "--embeddings-sha256"]
+        got = subprocess.run(cmd + ["0" * 64], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        self.assertEqual(got.returncode, 2)
+        self.assertIn("not the one benchmark_semantic.py checked", got.stderr)
+        got = subprocess.run(cmd + [bf.sha256_file(self.emb)], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        self.assertNotIn("not the one benchmark_semantic.py checked", got.stderr)  # it got past the check
 
     def _folder(self, name):
         (self.tmp / name).mkdir()

@@ -80,10 +80,13 @@ def pin(path, status="approved", **changes):
     p.write_text(json.dumps(pinned), encoding="utf-8")
 
 
-def under_test_pin(script):
+def under_test_pin(script, stand_in=False):
     """The command line that runs `script` (benchmark_fingerprints.py or policy_gate.py) with the tests' pin in
-    place of the committed one: the subprocess tests' files are pinned there only."""
-    boot = ("import runpy, sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); "
+    place of the committed one: the subprocess tests' files are pinned there only. `stand_in`: the semantic
+    layer's model replaced by test_benchmark_semantic's stand-in (imported first: it sets no pin of its own)."""
+    model = ("import benchmark_semantic, test_benchmark_semantic as t; benchmark_semantic.NodeModel = t.StandInModel; "
+             if stand_in else "")
+    boot = ("import runpy, sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); " + model +
             "import benchmark_fingerprints as bf; bf.PIN_PATH = Path(sys.argv[2]); sys.argv = sys.argv[3:]; "
             "bf.main() if Path(sys.argv[0]).name == 'benchmark_fingerprints.py' "
             "else runpy.run_path(sys.argv[0], run_name='__main__')")  # run as a script, the module would be new

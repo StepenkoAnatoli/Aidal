@@ -26,7 +26,7 @@ The run file also records the benchmark fingerprint check (benchmark_fingerprint
 paraphrase canaries and its short texts whole, makes no run file if any record holds one, and records the
 fingerprint file's hash and the corpus it checked. It also writes the review queue (the owner's request of 27
 December 2026): records holding a 4-word run of a short benchmark text, and records the semantic layer flags
-(benchmark_semantic.py: a report of a scan made beforehand, read with --semantic-scan). They do not stop the
+(benchmark_semantic.py, run here with --semantic-embeddings and --semantic-models). They do not stop the
 run file: it records the queue's hash and counts, the threshold and the model, so the owner's approval covers
 them. train.py refuses a run file without these records, or with ones for another corpus. The fingerprint
 and embeddings files stay outside this repository; a run file made before a check existed must be made again.
@@ -41,7 +41,8 @@ the cap, the corpus hash or any other field then needs a new approval from the o
       --optimiser adamw --lr 0.0015 --batch 16 --steps 5000 --mix 80/20 --patience 10 --min-delta 0.0
       --device cpu --token-cap 20480000 --arm 80-20
       --benchmark-fingerprints <outside the repository>/fingerprints.json
-      --semantic-scan <semantic-scan.json> --review-out <review-queue.json>
+      --semantic-embeddings <outside the repository>/embeddings.json --semantic-models <folder>
+      --review-out <review-queue.json> [--semantic-threads 2]
       [--tokenizer-from <folder>] [--finetune-from <checkpoint>] [--parent-split <split.json>] --out approved-run.json
   The first call stops, names the plan's hash and writes the review queue; the owner reviews the queue and
   approves by quoting the hash, for example
@@ -214,7 +215,7 @@ def _arm_problems(arm, corpus_sha256, mix, v9):
 REVIEW_FORMAT = "aidal-benchmark-review/1"
 
 
-def review(corpus, benchmark_fingerprints, semantic_scan, review_out):
+def review(corpus, benchmark_fingerprints, semantic_embeddings, semantic_models, review_out, semantic_threads=None):
     """The benchmark checks of a corpus: the fingerprint check's record (no record, and no plan, if the corpus
     holds Aidal-Benchmark text), and the review queue's record. The queue, the short-text layer's entries and the
     semantic layer's, is written to `review_out` for the owner to read before approving; the plan records its
@@ -223,7 +224,10 @@ def review(corpus, benchmark_fingerprints, semantic_scan, review_out):
     # the queue names the records that hold benchmark text and digest prefixes of it: private, like the export
     review_out = fingerprint_check.require_private(review_out, "the benchmark review queue", must_exist=False)
     record, short = fingerprint_check.check(corpus, benchmark_fingerprints)
-    sem_record, flagged = semantic.check_report(semantic_scan, record["corpus_sha256"], record["bank_sha256"])
+    # the scan runs here, at the pin's threshold (Codex's review of 71ca7bf: a report read from disk could be
+    # written by hand, or relabelled with the pinned threshold)
+    sem_record, flagged = semantic.check_corpus(corpus, semantic_embeddings, semantic_models, record["corpus_sha256"],
+                                                record["bank_sha256"], threads=semantic_threads)
     entries = sorted(short + flagged, key=lambda m: (m["line"], m["layer"]))
     queue = {"format": REVIEW_FORMAT, "corpus_sha256": record["corpus_sha256"], "entries": entries}
     data = (json.dumps(queue, indent=1, sort_keys=True) + "\n").encode("utf-8")
@@ -234,7 +238,7 @@ def review(corpus, benchmark_fingerprints, semantic_scan, review_out):
 
 
 def run_plan(run, corpus, tokenizer_from=None, finetune_from=None, *, config, token_cap, parent_split=None, arm=None,
-             benchmark_fingerprints, semantic_scan, review_out):
+             benchmark_fingerprints, semantic_embeddings, semantic_models, review_out, semantic_threads=None):
     """What the owner approves: the run's name and the hashes of the lock, the corpus, a reused tokenizer
     (None: train a new one from this corpus), a parent checkpoint (None: from scratch) and a parent split
     (train.py --parent-split, which decides which records train and which validate; None: none); the training
@@ -249,7 +253,8 @@ def run_plan(run, corpus, tokenizer_from=None, finetune_from=None, *, config, to
     problems = _arm_problems(arm, corpus_sha256, config["mix"], _has_v9(corpus))
     if problems:
         raise SystemExit("Stop: " + "; ".join(problems) + ".")
-    checked, queued = review(corpus, benchmark_fingerprints, semantic_scan, review_out)
+    checked, queued = review(corpus, benchmark_fingerprints, semantic_embeddings, semantic_models, review_out,
+                             semantic_threads)
     return {"run": run, "lock_sha256": sha256_file(LOCK_PATH), "arm": arm,
             "corpus_sha256": corpus_sha256, "tokenizer_sha256": _tokenizer(tokenizer_from),
             "parent_sha256": _parent(finetune_from), "parent_split_sha256": _parent(parent_split),
@@ -259,12 +264,13 @@ def run_plan(run, corpus, tokenizer_from=None, finetune_from=None, *, config, to
 
 
 def run_file(run, approval, corpus, tokenizer_from=None, finetune_from=None, *, config, token_cap, parent_split=None,
-             arm=None, benchmark_fingerprints, semantic_scan, review_out):
+             arm=None, benchmark_fingerprints, semantic_embeddings, semantic_models, review_out, semantic_threads=None):
     """The run file: the plan (run_plan), the owner's approval, which must quote the plan's hash, and that
     hash."""
     plan = run_plan(run, corpus, tokenizer_from, finetune_from, config=config, token_cap=token_cap,
                     parent_split=parent_split, arm=arm, benchmark_fingerprints=benchmark_fingerprints,
-                    semantic_scan=semantic_scan, review_out=review_out)
+                    semantic_embeddings=semantic_embeddings, semantic_models=semantic_models, review_out=review_out,
+                    semantic_threads=semantic_threads)
     h = plan_sha256(plan)
     if h not in (approval or ""):
         q = plan["benchmark_review"]
@@ -365,7 +371,7 @@ def require_approved_data(approval, corpus, tokenizer_from=None, finetune_from=N
     sem = queued.get("semantic") if isinstance(queued, dict) else None
     if not isinstance(sem, dict):
         problems.append("the run file records no benchmark review queue (made before the semantic and short-text "
-                        "layers existed; make it again with policy_gate.py run-file --semantic-scan --review-out)")
+                        "layers existed; make it again with policy_gate.py run-file)")
     elif (queued.get("corpus_sha256") != run.get("corpus_sha256") or sem.get("corpus_sha256") != run.get("corpus_sha256")
           or not (isinstance(queued.get("queue_sha256"), str) and fingerprint_check.HEX.fullmatch(queued["queue_sha256"]))
           or type(queued.get("entries")) is not int or type(sem.get("flagged")) is not int):
@@ -446,8 +452,10 @@ def main():
                     "corpus with a v9 record, books or dialogue")
     rf.add_argument("--benchmark-fingerprints", required=True,
                     help="the file `python -m aidalbench fingerprints` wrote, outside this repository")
-    rf.add_argument("--semantic-scan", required=True,
-                    help="the report benchmark_semantic.py scan wrote for this corpus")
+    rf.add_argument("--semantic-embeddings", required=True,
+                    help="the benchmark embeddings file benchmark_semantic.py embed wrote, outside this repository")
+    rf.add_argument("--semantic-models", required=True, help="the folder holding the model the embeddings were made with")
+    rf.add_argument("--semantic-threads", type=int, help="the model's CPU threads (default: the runtime's)")
     rf.add_argument("--review-out", required=True,
                     help="write the review queue here (records to review by line and ID hash; no text)")
     rf.add_argument("--out", help="write the run file here as UTF-8 (default: print it)")
@@ -459,7 +467,8 @@ def main():
     text = json.dumps(run_file(args.run, approval, args.corpus, args.tokenizer_from, args.finetune_from,
                                config=config, token_cap=args.token_cap, parent_split=args.parent_split,
                                arm=args.arm, benchmark_fingerprints=args.benchmark_fingerprints,
-                               semantic_scan=args.semantic_scan, review_out=args.review_out), indent=2)
+                               semantic_embeddings=args.semantic_embeddings, semantic_models=args.semantic_models,
+                               review_out=args.review_out, semantic_threads=args.semantic_threads), indent=2)
     if args.out:
         Path(args.out).write_text(text + "\n", encoding="utf-8", newline="\n")
     else:
