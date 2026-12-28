@@ -31,8 +31,8 @@ import benchmark_attacks as attacks
 import benchmark_fingerprints as bf
 import benchmark_semantic as sem
 
-# e5's cosines are compressed: on a 300-record sample of the approved sources, every clean record scored 0.82 or
-# more against the benchmark, none 0.90 or more
+# e5's cosines are compressed: against the embeddings of Aidal-Benchmark fdbebcf (0659bf9c...), every approved record's
+# best score was 0.807 or more (median 0.8618), and 37 of the calibration's 30,414 clean records scored 0.90 or more
 THRESHOLDS = tuple(round(0.86 + 0.005 * i, 3) for i in range(21))  # 0.86 to 0.96
 BUDGET = 0.001  # the semantic layer may flag at most this share of the clean records at the chosen threshold
 MARGIN = 0.01  # a host's own best score is at least this far below the lowest threshold
