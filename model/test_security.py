@@ -96,6 +96,7 @@ def shell_sources(files, root=ROOT):
 
 
 TORCH_LOADS = {("torch", "load"), ("torch", "serialization", "load")}
+ALLOWLIST = {("torch", "serialization", "add_safe_globals"), ("torch", "serialization", "safe_globals")}
 # Each loader that can run code from the file it reads, and the keyword whose literal value makes a call read data
 # only (numpy.load reads no pickle while allow_pickle is also left out); None where no keyword does.
 LOADERS = {**dict.fromkeys(TORCH_LOADS | {("torch", "hub", "load_state_dict_from_url"),
@@ -103,7 +104,7 @@ LOADERS = {**dict.fromkeys(TORCH_LOADS | {("torch", "hub", "load_state_dict_from
            ("numpy", "load"): ("allow_pickle", False), **dict.fromkeys([
                ("pandas", "read_pickle"), ("torch", "hub", "load"), ("torch", "jit", "load"),
                ("torch", "package", "PackageImporter"), ("torch", "serialization", "_load"),
-               ("multiprocessing", "reduction", "ForkingPickler")])}
+               ("multiprocessing", "reduction", "ForkingPickler"), *ALLOWLIST])}
 PICKLE_FAMILY = {"pickle", "_pickle", "cPickle", "dill", "cloudpickle", "joblib", "shelve"}
 
 
@@ -162,6 +163,8 @@ def unsafe_loading(name, source, where=None):
     def unsafe(key, call=None):
         """What is unsafe in this use of a loader (a call, else any other use); None for a call that reads data only."""
         name, rule = "torch.load" if key in TORCH_LOADS else ".".join(key), LOADERS[key]
+        if rule is None and key in ALLOWLIST:
+            return f"{name}, which lets weights_only=True build more than tensors and plain data"
         if rule is None:
             return f"{name}, which can run code from the file it loads"
         if call is None:
@@ -617,7 +620,8 @@ class CheckpointLoadingTests(unittest.TestCase):
                  "import torch, functools\nf = functools.partial(torch.load, weights_only=False)": 1,
                  "import a\nx = a.torch.load(p)": 1,
                  "from torch.serialization import load as read": 1,
-                 "from torch.serialization import *\nload(p)": 2, "from torch import *\nx = 1": 1,
+                 # torch 2.8.0's torch.serialization.__all__ holds add_safe_globals and safe_globals too
+                 "from torch.serialization import *\nload(p)": 4, "from torch import *\nx = 1": 1,
                  "import torch\nx = torch.load(p, weights_only=True)\ny = torch.nn.Linear(2, 2).load_state_dict": 0}
         for src, n in cases.items():
             with self.subTest(src):
@@ -645,6 +649,21 @@ class CheckpointLoadingTests(unittest.TestCase):
                 self.assertEqual(len(unsafe_loading("planted", src)), n)
         self.assertEqual(unsafe_loading("planted", "import pandas as pd\npd.read_pickle(p)"),
                          ["planted:2: pandas.read_pickle, which can run code from the file it loads"])
+
+    def test_a_widened_weights_only_allowlist_is_found(self):
+        # Break test of 1da422d, H14: after add_safe_globals or inside safe_globals, torch 2.8.0's weights_only=True
+        # load called the allowlisted global from the file.
+        cases = {"import torch, os\ntorch.serialization.add_safe_globals([os.system])\n"
+                 "torch.load(p, weights_only=True)": 1,
+                 "import torch, builtins\nwith torch.serialization.safe_globals([builtins.eval]):\n"
+                 "    torch.load(p, weights_only=True)": 1,
+                 "from torch.serialization import add_safe_globals as allow\nallow([print])": 2}
+        for src, n in cases.items():
+            with self.subTest(src):
+                self.assertEqual(len(unsafe_loading("planted", src)), n)
+        self.assertEqual(unsafe_loading("planted", "import torch\ntorch.serialization.add_safe_globals([f])"),
+                         ["planted:2: torch.serialization.add_safe_globals, which lets weights_only=True build more "
+                          "than tensors and plain data"])
 
     def test_a_comment_or_a_string_in_shell_text_is_not_an_argument(self):
         # Codex's review of b7a3577: a commented-out weights_only=True line passed for the call around it.
