@@ -23,6 +23,7 @@ a direct one (Hebrew tokens over English tokens on the same ids). Standard libra
 """
 import argparse
 import hashlib
+import io
 import json
 import sys
 from pathlib import Path
@@ -75,16 +76,28 @@ def check_files(root, names=tuple(FILES)):
             raise SystemExit(f"Stop: {Path(root) / name} has sha256 {got}, not the recorded {FILES[name]}")
 
 
+def checked_bytes(root, name):
+    """A MASSIVE file's bytes, read once and refused unless they are the recorded ones: the bytes checked are the
+    bytes used."""
+    raw = (Path(root) / name).read_bytes()
+    got = hashlib.sha256(raw).hexdigest()
+    if got != FILES[name]:
+        raise SystemExit(f"Stop: {Path(root) / name} has sha256 {got}, not the recorded {FILES[name]}")
+    return raw
+
+
 def load_massive(root, check=True):
     """{locale: [row]} with id, partition, scenario, intent and utt, every split's text included: the fertility
     measurement reads the test split on purpose. The router reads MASSIVE through its own loader
     (hebrew_router_baseline.load_rows), which keeps no test text. Refuses files that are not the recorded ones."""
     root = Path(root)
     if check:
-        check_files(root)
+        check_files(root, ("LICENSE", "NOTICE.md"))
+    raw = {loc: checked_bytes(root, f"data/{loc}.jsonl") if check else (root / "data" / f"{loc}.jsonl").read_bytes()
+           for loc in LOCALES}  # each read once, in FILES order: the bytes checked are the bytes parsed
     out = {}
     for loc in LOCALES:
-        with open(root / "data" / f"{loc}.jsonl", encoding="utf-8") as f:
+        with io.TextIOWrapper(io.BytesIO(raw.pop(loc)), encoding="utf-8") as f:  # the lines open() would give
             out[loc] = [{k: r[k] for k in ("id", "partition", "scenario", "intent", "utt")}
                         for r in map(json.loads, filter(str.strip, f))]
     ids = {loc: [(r["id"], r["partition"], r["intent"]) for r in sorted(rows, key=lambda r: r["id"])]
@@ -99,10 +112,10 @@ def utterances(rows, split):
             if r["partition"] == split]
 
 
-def english_records(corpus):
-    """The v9 corpus's records as the counting tokenizer sees them (clean text), in sha256-of-id order, so
-    any prefix is a spread over every source and a smaller sample is part of a larger one."""
-    with open(corpus, encoding="utf-8") as f:
+def english_records(raw):
+    """The v9 corpus's records, from the corpus file's bytes, as the counting tokenizer sees them (clean text), in
+    sha256-of-id order, so any prefix is a spread over every source and a smaller sample is part of a larger one."""
+    with io.TextIOWrapper(io.BytesIO(raw), encoding="utf-8") as f:  # the lines open() would give
         rows = [json.loads(line) for line in f if line.strip()]
     rows.sort(key=lambda r: hashlib.sha256(r["id"].encode()).hexdigest())
     return [clean(r["text"]) for r in rows]
@@ -155,10 +168,12 @@ def candidates(massive, corpus, out, sizes=SIZES, shares=SHARES, full=(6000,)):
     data = load_massive(massive) if not isinstance(massive, dict) else massive
     hebrew = utterances(data["he-IL"], "train")
     he_chars = sum(map(len, hebrew))
-    english = english_records(corpus)
+    raw = Path(corpus).read_bytes()  # read once: corpus_sha256 is the hash of the text trained on
+    corpus_sha256, english = hashlib.sha256(raw).hexdigest(), english_records(raw)
+    del raw  # 170 MB for the v9 corpus, not kept through the training
     manifest = {"recipe": "build_v9_english.tokens() settings, sentencepiece " + _spm_version(),
                 "settings_except_vocab": {k: v for k, v in settings(0).items() if k != "vocab_size"},
-                "corpus_sha256": sha256(corpus), "hebrew": "MASSIVE 1.1 he-IL train split, every utterance once",
+                "corpus_sha256": corpus_sha256, "hebrew": "MASSIVE 1.1 he-IL train split, every utterance once",
                 "hebrew_utterances": len(hebrew), "hebrew_characters": he_chars,
                 "english": "v9 corpus records (clean text) in sha256-of-id order, the first that reach the share",
                 "tokenizers": {}}
