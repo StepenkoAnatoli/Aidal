@@ -575,6 +575,18 @@ class CheckpointLoadingTests(unittest.TestCase):
                                 encoding="utf-8")
             self.assertEqual(len(loading_problems([workflow], Path(tmp))), 1)
 
+    def test_each_kind_of_shell_file_and_a_tab_stripped_heredoc_are_read(self):
+        # Break test of 1da422d, H20: no planted .sh, .bash or .yaml file went through loading_problems, and no
+        # <<- heredoc was planted.
+        load = "python - <<'PY'\nimport torch as t\nt.load(p)\nPY\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            for suffix, text in ((".sh", load), (".bash", load), (".yaml", "run: python -c 'import torch; torch.load(p)'\n")):
+                with self.subTest(suffix):
+                    (Path(tmp) / f"x{suffix}").write_text(text, encoding="utf-8")
+                    self.assertEqual(len(loading_problems([Path(tmp) / f"x{suffix}"], Path(tmp))), 1)
+        self.assertEqual(unsafe_loading_in_shell("x.sh", "python - <<-PY\n\timport torch as t\n\tt.load(p)\n\tPY\n"),
+                         ["x.sh:3: torch.load without weights_only=True"])
+
 
 class CredentialTests(unittest.TestCase):
     def test_no_tracked_file_holds_a_credential(self):
@@ -602,6 +614,11 @@ class CredentialTests(unittest.TestCase):
         self.assertEqual(notebook_outputs("n", json.dumps({"cells": [
             {"cell_type": "code", "source": [], "outputs": [{"text": "Enter this code:"}]}]})), ["n cell 0: saved output"])
 
+    def test_every_github_token_prefix_and_an_unnamed_private_key_are_found(self):
+        # Break test of 1da422d, H20: only ghp_, github_pat_ and an OPENSSH key were planted.
+        text = "\n".join([planted("gh", c, "_", "F6" * 18) for c in "ousr"] + [planted("-----BEGIN ", "PRIVATE KEY-----")])
+        self.assertEqual([p.split(": ", 1)[1] for p in credentials("planted", text)], ["GitHub token"] * 4 + ["private key"])
+
 
 class WorkflowTests(unittest.TestCase):
     def test_ci_gives_pull_requests_no_secret_and_no_write_token(self):
@@ -615,6 +632,15 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(len(workflow_problems("planted", bad)), 5)
         good = "permissions:\n  contents: read  # write would fail\n"
         self.assertEqual(workflow_problems("planted", good), [])
+
+    def test_a_workflow_run_trigger_and_inherited_secrets_are_found(self):
+        # Break test of 1da422d, H20: only pull_request_target and ${{ secrets.X }} were planted.
+        text = self.workflow().replace("  pull_request:\n", "  workflow_run:\n    workflows: [x]\n")
+        self.assertEqual(workflow_problems("planted", text),
+                         ["planted: a pull_request_target or workflow_run trigger runs with the base repository's secrets"])
+        text = ("on: pull_request\npermissions: {contents: read}\njobs:\n  a:\n    uses: ./.github/workflows/r.yml\n"
+                "    secrets: inherit\n")
+        self.assertEqual(workflow_problems("planted", text), ["planted: uses a secret"])
 
     @staticmethod
     def workflow(permissions="permissions:\n  contents: read\n", steps=None, job=""):
