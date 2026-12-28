@@ -366,13 +366,22 @@ def taskmaster_dialogues(path, dropped=None):
         # join, which is why OASST2 is read as written (break test of d7ba0a9). A turn is read with the one before it,
         # which may ask for a phone or an address (break test of 4fe9b44, H3, H1)
         turns = [(who, clean(t)) for who, t in pairs if who in ("USER", "ASSISTANT", "SYSTEM")]
-        kinds, before = set(), ""
+        # the ask is read from the turn just before and from the other side's last run of turns, blank turns left
+        # out, as the record has them: an answer after "Sure.", an empty turn or a second agent turn still answers it
+        # (break test of 9c9c127, H5)
+        kinds, runs, last, prev = set(), {True: [], False: []}, None, ""
         for who, t in turns:
+            customer = who == "USER"
+            before = "\n".join([*runs[not customer], prev])
             kinds |= set(private_data(t, phone_asked=bool(PHONE_ASKED.search(before))))
             if who in ("USER", "ASSISTANT") and customer_address(t, agent=who == "ASSISTANT",
-                                                                 asked=who == "USER" and bool(PLACE_ASKED.search(before))):
+                                                                 asked=customer and bool(PLACE_ASKED.search(before))):
                 kinds.add("address")
-            before = t
+            if t:
+                if customer != last:  # this side speaks again: a new run
+                    runs[customer], last = [], customer
+                runs[customer].append(t)
+            prev = t
         kinds = sorted(kinds)
         if kinds:
             if dropped is not None:

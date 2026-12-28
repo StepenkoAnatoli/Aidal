@@ -1520,6 +1520,27 @@ class PrivacyFilterTests(unittest.TestCase):
         self.assertEqual(b.private_data("It's 555-1234."), [])
         self.assertEqual(b.private_data("It's 555-1234.", phone_asked=True), ["phone"])
 
+    def test_an_answer_after_a_blank_turn_or_a_second_turn_of_either_side_is_read_with_the_ask(self):
+        # break test of 9c9c127, H5: the ask was read from the one turn before, whoever spoke it, blank or not, so an
+        # answer after "Sure.", an empty turn or the agent's "No rush." was read with no ask
+        phone, place = "What phone number should I put the blorvat under?", "Where should the driver pick you up, Zub?"
+        cases = {}
+        for kind, ask, answer in (("phone", phone, "Zub, 555-0142."), ("address", place, "77 Zibber Lane, please.")):
+            for between, who in (("sure", "USER"), ("empty", "USER"), ("blank", "USER"), ("norush", "ASSISTANT")):
+                text = {"sure": "Sure, Zub.", "empty": "", "blank": "  ", "norush": "No rush, Zub."}[between]
+                cases[f"{kind}-{between}"] = [("ASSISTANT", ask), (who, text), ("USER", answer)]
+        cases["phone-again"] = [("USER", "Hi, Zub."), ("ASSISTANT", phone), ("ASSISTANT", "Zub, 555-0142.")]  # as before
+        cases["moved-on"] = [("ASSISTANT", phone), ("USER", "No, Zub."), ("ASSISTANT", "Anything else for the blorvat?"),
+                             ("USER", "Zub, 555-0142.")]  # the agent's last turn asks nothing
+        dropped = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "self-dialogs.json"
+            path.write_text(json.dumps([{"conversation_id": k, "utterances": [{"speaker": s, "text": t} for s, t in v]}
+                                        for k, v in cases.items()]))
+            kept = list(b.taskmaster_dialogues(path, dropped=dropped))
+        self.assertEqual([k[0] for k in kept], ["moved-on"])
+        self.assertEqual(dropped, [(k, [k.split("-")[0]]) for k in cases if k != "moved-on"])
+
     def test_a_number_asked_for_without_a_phone_word_or_named_after_it_is_a_phone(self):
         # break test of 9c9c127, H3: PHONE_ASKED needed a phone word, so "What name and number ...?" left the answer
         # kept, and a cue after the number in its own turn ("... is my cell") was never read
