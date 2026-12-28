@@ -43,27 +43,35 @@ def tracked_files(root=ROOT):
     return sorted(p for p in files if p.is_file())
 
 
+# The cell magics whose body IPython 9.0.0 hands to transform_cell, so that it runs as a cell of its own (E-10, E-16)
+RUNS_BODY = {"capture", "time", "timeit"}
+
+
 def notebook_cells(p, root=ROOT):
-    """(name, python, shell) for each code cell. IPython runs a ! line in a shell and a % line as a magic, and
-    hands a cell that starts with a %% magic to that magic: that text is read as shell text. The rest of a cell,
-    and a %% cell's body when it parses as Python, is read as Python. Blanked lines keep the line numbers."""
+    """(name, python, shell, unread) for each code cell. IPython runs a ! line in a shell and a % line as a magic,
+    and hands a cell that starts with a %% magic to that magic: a magic in RUNS_BODY runs its body as a cell, and so
+    it is read as one; any other's text is read as shell text, and its body as Python when it parses. The rest of a
+    cell is read as Python. unread names another magic whose body holds a loader call or a ! line, which this
+    check cannot follow. Blanked lines keep the line numbers."""
     name = p.relative_to(root).as_posix()
     for i, cell in enumerate(json.loads(p.read_text(encoding="utf-8"))["cells"]):
         if cell["cell_type"] != "code":
             continue
         lines = "".join(cell["source"]).split("\n")
         first = next((j for j, line in enumerate(lines) if line.strip()), 0)
-        if lines[first].lstrip().startswith("%%"):
+        magic = (lines[first].lstrip()[2:].split() or [""])[0] if lines[first].lstrip().startswith("%%") else None
+        if magic is not None and magic not in RUNS_BODY:
             body = "\n".join("" if j <= first else line for j, line in enumerate(lines))
+            unread = LOADER_CALL.search(body) or any(line.lstrip().startswith("!") for line in body.split("\n"))
             try:
                 ast.parse(body)
             except SyntaxError:
                 body = ""
-            yield f"{name} cell {i}", body, "\n".join(lines)
+            yield f"{name} cell {i}", body, "\n".join(lines), f"%%{magic}" if unread else None
         else:
             magic = [line.lstrip()[:1] in ("!", "%") for line in lines]
             yield (f"{name} cell {i}", "\n".join("" if m else line for m, line in zip(magic, lines)),
-                   "\n".join(line if m else "" for m, line in zip(magic, lines)))
+                   "\n".join(line if m else "" for m, line in zip(magic, lines)), None)
 
 
 def python_sources(files, root=ROOT):
@@ -73,7 +81,7 @@ def python_sources(files, root=ROOT):
         if p.suffix == ".py":
             yield p.relative_to(root).as_posix(), p.read_text(encoding="utf-8"), None
         elif p.suffix == ".ipynb":
-            cells = [(name, python) for name, python, _ in notebook_cells(p, root)]
+            cells = [(name, python) for name, python, _, _ in notebook_cells(p, root)]
             starts = list(itertools.accumulate([1] + [python.count("\n") + 1 for _, python in cells]))
 
             def where(n, cells=cells, starts=starts):
@@ -98,7 +106,7 @@ def shell_sources(files, root=ROOT):
             yield name, "\n".join(line if line.strip().startswith(SHELL_LINES[name]) else ""
                                   for line in p.read_text(encoding="utf-8").split("\n"))
         elif p.suffix == ".ipynb":
-            for name, _, shell in notebook_cells(p, root):
+            for name, _, shell, _ in notebook_cells(p, root):
                 yield name, shell
 
 
@@ -115,6 +123,7 @@ LOADERS = {**dict.fromkeys(TORCH_LOADS | {("torch", "hub", "load_state_dict_from
 PICKLE_FAMILY = {"pickle", "_pickle", "cPickle", "dill", "cloudpickle", "joblib", "shelve"}
 MODULES = {key[:i] for key in LOADERS for i in range(1, len(key))}  # the modules a loader is reached through
 DYNAMIC = {"__import__", "builtins.__import__", "importlib.import_module", "importlib.__import__", "sys.modules.get"}
+LOADER_CALL = re.compile(r"\b(?:%s)\s*\(" % "|".join(sorted({key[-1] for key in LOADERS})))
 
 
 def loader(dotted):
@@ -312,7 +321,9 @@ def loading_problems(files, root=ROOT):
     yaml = [f"{p.relative_to(root).as_posix()}:{row}: YAML this check cannot read ({what})"
             for p in files if p.suffix in (".yml", ".yaml")
             for row, what in dict.fromkeys(yaml_without_comments(p.read_text(encoding="utf-8"))[2])]
-    return list((Counter(python) | Counter(shell)).elements()) + yaml
+    magic = [f"{name}: a {unread} cell with a loader call or a ! line in its body, which this check cannot follow"
+             for p in files if p.suffix == ".ipynb" for name, _, _, unread in notebook_cells(p, root) if unread]
+    return list((Counter(python) | Counter(shell)).elements()) + yaml + magic
 
 
 CREDENTIALS = {
@@ -690,8 +701,9 @@ class CheckpointLoadingTests(unittest.TestCase):
         # Codex's review of abfb583: ! and % lines were blanked before the check, so their loads went unread.
         cells = {planted("!python -c 'import torch; torch.lo", 'ad("checkpoint.pt", weights_only=False)\''): 1,
                  planted('%time m = torch.lo', 'ad(p)'): 1,
-                 planted("%%bash\npython -c 'import torch; torch.lo", 'ad("c.pt")\''): 1,
-                 planted("%%script bash\n'python3' '-c' 'import torch; torch.lo", "ad(p)'"): 1,
+                 # 2 each: the shell reading's, and that of a cell magic outside RUNS_BODY with a loader call (H17)
+                 planted("%%bash\npython -c 'import torch; torch.lo", 'ad("c.pt")\''): 2,
+                 planted("%%script bash\n'python3' '-c' 'import torch; torch.lo", "ad(p)'"): 2,
                  planted("!python -c 'import pic", 'kle; print(pic', "kle)'"): 1,
                  planted('import torch\n!echo hi\nx = torch.lo', 'ad(p)'): 1,
                  "!pip install -q modal==1.7.1": 0,
@@ -853,6 +865,29 @@ class CheckpointLoadingTests(unittest.TestCase):
                          ["planted:2: torch used as a value, so a load through it goes unread"])
         self.assertEqual(unsafe_loading("planted", "x = __import__('torch')"),
                          ["planted:1: imports torch dynamically, so a load through it goes unread"])
+
+    def test_a_cell_magic_body_is_read_as_ipython_runs_it(self):
+        # Break test of 1da422d, H17: IPython 9.0.0 hands a %%capture, %%time or %%timeit body to transform_cell, whose
+        # static transformations "deal with things like ``%magic`` and ``!system`` commands" (E-10, E-16), so its !
+        # lines run as shell and the rest as Python. With a ! line the body did not parse and was dropped unread.
+        with tempfile.TemporaryDirectory() as tmp:
+            notebook = Path(tmp) / "n.ipynb"
+            for magic in ("%%capture", "%%time", "%%timeit -n 1"):
+                with self.subTest(magic):
+                    write_notebook(notebook, f"{magic}\nimport torch as t\n!echo hi\n" + planted("m = t.lo", "ad(p)"))
+                    self.assertEqual(loading_problems([notebook], Path(tmp)),
+                                     ["n.ipynb cell 0:4: torch.load without weights_only=True"])
+                    write_notebook(notebook, "import torch as t", f"{magic}\n!echo hi\n" + planted("m = t.lo", "ad(p)"))
+                    self.assertEqual(loading_problems([notebook], Path(tmp)),
+                                     ["n.ipynb cell 1:3: torch.load without weights_only=True"])
+            for body, n in {"%%writefile x.py\n!echo hi": 1, "%%html\n" + planted("<b>t.lo", "ad(p)</b>"): 1,
+                            "%%writefile notes.txt\nhello": 0}.items():
+                with self.subTest(body):
+                    write_notebook(notebook, body)
+                    magic = body.split()[0]
+                    self.assertEqual(loading_problems([notebook], Path(tmp)),
+                                     [f"n.ipynb cell 0: a {magic} cell with a loader call or a ! line in its body, "
+                                      "which this check cannot follow"] * n)
 
     def test_a_comment_or_a_string_in_shell_text_is_not_an_argument(self):
         # Codex's review of b7a3577: a commented-out weights_only=True line passed for the call around it.
