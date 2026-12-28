@@ -1,0 +1,20 @@
+ce_h10_train_fewer_fields	ce_h10_train_fewer_fields.py	1	0	TypeError: check_corpus() missing 1 required keyword-only argument: 'benchmark_commit'
+ce_h11_queue_path_after_scans	ce_h11_queue_path_after_scans.py	0	0	NOT REPRODUCED: the bad queue path was refused before the scans
+ce_h12_no_space_script	ce_h12_no_space_script.py	0	0	NOT REPRODUCED: text without spaces is windowed and scored
+ce_h13_lone_surrogate	ce_h13_lone_surrogate.py	1	0	TypeError: check_corpus() missing 1 required keyword-only argument: 'benchmark_commit'
+ce_h14_nan_vector	ce_h14_nan_vector.py	1	0	Stop: benchmark_embed.cjs stopped (exit 2); its message is above.
+ce_h15_bind_mount_path	ce_h15_bind_mount_path.py	0	0	NOT REPRODUCED: the path through the bind mount was refused
+ce_h1_cached_weights_run	ce_h1_cached_weights_run.py	0	0	NOT REPRODUCED: with the model only in the cache and invented files in DIR, embed failed (DIR was read)
+ce_h2_prompt_only_paraphrase	ce_h2_prompt_only_paraphrase.py	0	0	NOT REPRODUCED
+ce_h3_hash_binding_untested	ce_h3_hash_binding_untested.py	1	0	PROBE DEFECT: the child for HEAD failed
+ce_h4_bank_hash_not_export	ce_h4_bank_hash_not_export.py	1	0	Stop: the benchmark embeddings file <tmp> cannot be used: its pin names another benchmark commit than the fingerprint export's pin.
+ce_h5_batch_context	ce_h5_batch_context.py	0	0	NOT REPRODUCED: batch context changes a score by at most 0.00e+00
+ce_h6_queue_written_through_link	ce_h6_queue_written_through_link.py	0	0	NOT REPRODUCED: the queue was not written through the link
+ce_h7_code_not_pinned	ce_h7_code_not_pinned.py	0	0	NOT REPRODUCED
+ce_h8_link_test_unreached	ce_h8_link_test_unreached.py	0	0	NOT REPRODUCED: the test method fails the regression
+ce_h9_rounded_vs_raw	ce_h9_rounded_vs_raw.py	1	0	TypeError: check_corpus() missing 1 required keyword-only argument: 'benchmark_commit'
+ce_h10_adapted	ce_h10_adapted.py	0	0	NOT REPRODUCED: train.py refuses every pin edit run-file refuses
+ce_h13_adapted2	ce_h13_adapted2.py	0	0	NOT REPRODUCED: the lone surrogate was scanned
+ce_h14_adapted	ce_h14_adapted.py	1	0	Stop: benchmark_embed.cjs stopped (exit 2); its message is above.
+ce_h9_adapted2	ce_h9_adapted2.py	0	0	NOT REPRODUCED: calibration and run-file agree at the threshold
+h3_regressions	h3_regressions.py	0	0	B    test_the_scan_gives_the_record_and_the_queue: OK
