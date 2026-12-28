@@ -113,6 +113,8 @@ LOADERS = {**dict.fromkeys(TORCH_LOADS | {("torch", "hub", "load_state_dict_from
                ("torch", "package", "PackageImporter"), ("torch", "serialization", "_load"),
                ("multiprocessing", "reduction", "ForkingPickler"), *ALLOWLIST])}
 PICKLE_FAMILY = {"pickle", "_pickle", "cPickle", "dill", "cloudpickle", "joblib", "shelve"}
+MODULES = {key[:i] for key in LOADERS for i in range(1, len(key))}  # the modules a loader is reached through
+DYNAMIC = {"__import__", "builtins.__import__", "importlib.import_module", "importlib.__import__", "sys.modules.get"}
 
 
 def loader(dotted):
@@ -138,7 +140,10 @@ def passes_weights_only(call):
 def unsafe_loading(name, source, where=None):
     """A torch.load used other than in a call that passes weights_only=True (a literal True), and so each loader in
     LOADERS (one with no keyword in any use); an import of a loader by name, which other modules could call
-    unchecked; or an import of a pickle-family module. A name bound by several imports is read as each of them."""
+    unchecked; or an import of a pickle-family module. A name bound by several imports is read as each of them. A
+    module in MODULES used as a value (not the base of a lookup, a call or an operand of a comparison) is a problem,
+    as is a dynamic import or sys.modules lookup that names one or a pickle-family module, and a getattr of a
+    loader."""
     where = where or (lambda n: f"{name}:{n}")
     tree = ast.parse(source, name)
     alias, problems = {}, []
@@ -162,10 +167,12 @@ def unsafe_loading(name, source, where=None):
                 if m.split(".")[0] in PICKLE_FAMILY:
                     problems.append(f"{where(node.lineno)}: imports {m}, which can run code from the file it loads")
 
-    def loads(node):
+    def resolved(node):
         head, _, rest = dotted(node).partition(".")
-        found = [loader(".".join(filter(None, (target, rest)))) for target in alias.get(head, set()) | {head}]
-        return next(filter(None, found), None)
+        return [".".join(filter(None, (target, rest))) for target in alias.get(head, set()) | {head}]
+
+    def loads(node):
+        return next(filter(None, map(loader, resolved(node))), None)
 
     def unsafe(key, call=None):
         """What is unsafe in this use of a loader (a call, else any other use); None for a call that reads data only."""
@@ -192,6 +199,24 @@ def unsafe_loading(name, source, where=None):
         if isinstance(node, ast.Constant) and isinstance(node.value, (str, bytes)):  # code subprocess or exec can run
             text = node.value.decode("latin-1") if isinstance(node.value, bytes) else node.value
             problems += [f"{where(node.lineno)}: {p.split(': ', 1)[1]}" for p in unsafe_loading_in_shell("", text)]
+    skip = {id(x) for n in ast.walk(tree) for x in ([n.value] if isinstance(n, ast.Attribute) else [n.func]
+            if isinstance(n, ast.Call) else [n.left, *n.comparators] if isinstance(n, ast.Compare) else [])}
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Name, ast.Attribute)) and isinstance(node.ctx, ast.Load) and id(node) not in skip:
+            module = next((m for d in resolved(node) for m in MODULES if tuple(d.split("."))[-len(m):] == m), None)
+            if module:
+                problems.append(f"{where(node.lineno)}: {'.'.join(module)} used as a value, so a load through it "
+                                "goes unread")
+        if isinstance(node, ast.Call) and DYNAMIC & set(resolved(node.func)) or isinstance(node, ast.Subscript) \
+                and "sys.modules" in resolved(node.value):
+            arg = node.slice if isinstance(node, ast.Subscript) else (node.args or [None])[0]
+            if isinstance(arg, ast.Constant) and isinstance(arg.value, str) \
+                    and arg.value.split(".")[0] in {m[0] for m in MODULES} | PICKLE_FAMILY:
+                problems.append(f"{where(node.lineno)}: imports {arg.value} dynamically, so a load through it goes unread")
+        if isinstance(node, ast.Call) and {"getattr", "builtins.getattr"} & set(resolved(node.func)) \
+                and len(node.args) > 1 and isinstance(node.args[1], ast.Constant) and isinstance(node.args[1].value, str):
+            key = next(filter(None, (loader(f"{d}.{node.args[1].value}") for d in resolved(node.args[0]))), None)
+            problems += [f"{where(node.lineno)}: {unsafe(key)}"] if key else []
     return problems
 
 
@@ -782,6 +807,27 @@ class CheckpointLoadingTests(unittest.TestCase):
                            encoding="utf-8")
             self.assertEqual(loading_problems([doc], Path(tmp)),
                              ["model/RESCORE.md:3: torch.load without weights_only=True"])
+
+    def test_a_module_that_holds_a_loader_used_as_a_value_or_imported_by_name_is_found(self):
+        # Break test of 1da422d, H12: only imports were followed, so a load through a module bound by assignment, a
+        # parameter, a container, getattr, importlib, __import__ or sys.modules gave no problem.
+        cases = {"import torch\nt = torch\nt.load(p)": 1, "import torch\ns = torch.serialization\ns.load(p)": 1,
+                 "import torch\ndef f(m):\n    return m.load(p)\nf(torch)": 1,
+                 "import torch\nmods = {'t': torch}\nmods['t'].load(p)": 1, "import torch\ngetattr(torch, 'load')(p)": 2,
+                 "from torch import serialization\nx = serialization": 1, "import numpy as np\nxp = np": 1,
+                 "import torch, sentencepiece as spm\nok = torch and spm": 1,
+                 "import importlib\nimportlib.import_module('torch').load(p)": 1, "__import__('torch').load(p)": 1,
+                 "import sys, torch\nsys.modules['torch'].load(p)": 1, "pickle = __import__('pickle')\npickle.load(f)": 1,
+                 "import importlib\nimportlib.import_module('pickle').load(f)": 1,
+                 "import torch\nok = torch is not None\nx = torch.zeros(1)\ny = x.numpy()": 0,
+                 "import importlib\nos = importlib.import_module('os')\nh = __import__('hashlib')": 0}
+        for src, n in cases.items():
+            with self.subTest(src):
+                self.assertEqual(len(unsafe_loading("planted", src)), n)
+        self.assertEqual(unsafe_loading("planted", "import torch\nt = torch"),
+                         ["planted:2: torch used as a value, so a load through it goes unread"])
+        self.assertEqual(unsafe_loading("planted", "x = __import__('torch')"),
+                         ["planted:1: imports torch dynamically, so a load through it goes unread"])
 
     def test_a_comment_or_a_string_in_shell_text_is_not_an_argument(self):
         # Codex's review of b7a3577: a commented-out weights_only=True line passed for the call around it.

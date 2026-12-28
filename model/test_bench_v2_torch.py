@@ -21,7 +21,7 @@ def english_lessons():
     return "\n".join(p.read_text(encoding="utf-8") for p in files)
 
 
-@unittest.skipUnless(torch and spm, "needs torch and sentencepiece")
+@unittest.skipUnless(torch is not None and spm is not None, "needs torch and sentencepiece")
 class TorchTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
