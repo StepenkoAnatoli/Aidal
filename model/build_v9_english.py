@@ -166,20 +166,30 @@ NOT_PHONE = re.compile(rf"\d+\.\d+|(?:1[5-9]|20)\d\d\s*[{DASHES}]\s*(?:1[5-9]|20
                        r"(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])|\d{1,3}(?: \d{3})+")
 
 
-def _short_phone(text, m):
+# the turn before asks for a phone number: "What phone number should I put it under?", "What's the best number to
+# reach you?" (break test of 4fe9b44, H3: the answer "It's 555-1234" had no cue of its own)
+PHONE_ASKED = re.compile(r"\b(?:(?:tele|cell|smart)?phone|landline|mobile|cell|fax|whatsapp|call (?:you|u)|reach (?:you|u)|"
+                         r"(?:your|contact|callback|best|good) number)\b", re.I)
+
+
+def _short_phone(text, m, asked=False):
     """A 7- or 8-digit run counts as a phone number only after a word such as "call" or "mobile", or with a
-    leading + or (; with no separator, only after a word that names a phone (NAMED_PHONE); and never when it is a
-    year range, a date, a decimal or a number grouped in thousands."""
+    leading + or (, or in reply to a turn that asks for a phone (`asked`); with no separator, only after a word that
+    names a phone (NAMED_PHONE) or in such a reply; and never when it is a year range, a date, a decimal or a number
+    grouped in thousands."""
     hit, before = m.group(), text[max(0, m.start() - 40):m.start()]
     if NOT_PHONE.fullmatch(hit.strip("()")):
         return False
+    if asked:
+        return True
     if not re.search(rf"[ (){DASHES}._]", hit):
         return bool(NAMED_PHONE.search(before))
     return hit.startswith(("+", "(")) or bool(PHONE_CUE.search(before))
 
 
-def private_data(text):
-    """The kinds of personal data in `text` (sorted): email, phone, url, ip, id."""
+def private_data(text, phone_asked=False):
+    """The kinds of personal data in `text` (sorted): email, phone, url, ip, id. `phone_asked`: the text answers a
+    turn that asks for a phone number (PHONE_ASKED), so a 7- or 8-digit number in it is one."""
     found, rest = set(), str(text)
     for kind, pattern in PRIVATE:
         spans = []
@@ -189,7 +199,7 @@ def private_data(text):
             if kind == "ip" and ":" not in hit.replace("::", "") and not any(c.isdigit() for c in hit):
                 continue  # a::b is a name, not an address; with a single colon too it is one (Codex's review of ff27851)
             if kind == "phone":
-                if digits < 7 or re.fullmatch(r"\(?\d+\.\d+\)?", hit) or (digits < 9 and not _short_phone(rest, m)):
+                if digits < 7 or re.fullmatch(r"\(?\d+\.\d+\)?", hit) or (digits < 9 and not _short_phone(rest, m, phone_asked)):
                     continue  # a date, a score, a decimal, or a short number with nothing to say it is a phone
                 found.add("id" if digits >= 13 else "phone")  # 13 digits and more: a card or account number
             else:
@@ -305,10 +315,15 @@ def taskmaster_dialogues(path, dropped=None):
             continue
         # each turn as written, its line breaks kept, as for OASST2 (break test of d7ba0a9: clean() changes what the
         # filter sees), with each run of spaces, tabs and other blanks within a line read as one space, as clean()
-        # gives it (break test of 4fe9b44, H4)
+        # gives it (break test of 4fe9b44, H4); a turn is read with the one before it, which may ask for a phone (H3)
         turns = [(who, _line_view(t)) for who, t in pairs if who in ("USER", "ASSISTANT", "SYSTEM")]
-        kinds = {k for who, t in turns for k in private_data(t)}
-        kinds = sorted(kinds | ({"address"} if any(who == "USER" and customer_address(t) for who, t in turns) else set()))
+        kinds, before = set(), ""
+        for who, t in turns:
+            kinds |= set(private_data(t, phone_asked=bool(PHONE_ASKED.search(before))))
+            if who == "USER" and customer_address(t):
+                kinds.add("address")
+            before = t
+        kinds = sorted(kinds)
         if kinds:
             if dropped is not None:
                 dropped.append((did, kinds))
