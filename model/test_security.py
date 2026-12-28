@@ -231,7 +231,7 @@ def unsafe_loading_in_shell(name, text):
     that parses as Python is checked as Python, and one that does not, on a line that names python, is a problem.
     All of the text, and each body bash changes, is also searched by name for calls of torch.load and
     torch.serialization.load, each call read by call_passes_weights_only, and for imports of a pickle-family
-    module. A problem two readings find on one line counts once."""
+    module, and so is the text as the shell joins its words. A problem two readings find on one line counts once."""
     parsed, texts = Counter(), [(0, text)]
     for m in filter(None, (HEREDOC.match(text, at.start()) for at in re.finditer("<<", text))):
         delimiter = "".join("".join(part) for part in re.findall(r"\\(.)|'([^']*)'|\"([^\"]*)\"|(.)", m.group(2)))
@@ -255,6 +255,18 @@ def unsafe_loading_in_shell(name, text):
                           if not ok]
                          + [f"{name}:{first + part.count(chr(10), 0, m.start()) + 1}: imports {m.group(1)}, "
                             "which can run code from the file it loads" for m in SHELL_PICKLE.finditer(part)])
+
+    def names(part):
+        return Counter([(part.count("\n", 0, m.start()) + 1, "torch.load") for m in SHELL_LOAD.finditer(part)]
+                       + [(part.count("\n", 0, m.start()) + 1, f"imports {m.group(1)}")
+                          for m in SHELL_PICKLE.finditer(part)])
+    # A name the shell joins (the text without quotes and backslashes) that the text as written does not hold, and
+    # an expansion inside a torch.load name, are names this check cannot read.
+    split = names(re.sub(r"\$(?=['\"])|['\"]|\\(?=[^\n])", "", text)) - names(text)
+    split.update((text.count("\n", 0, m.start()) + 1, "torch.load")
+                 for m in re.finditer(r"\btorch\s*\.\s*(?:serialization\s*\.\s*)?[\w'\"\\]*\$", text))
+    named.update(f"{name}:{row}: {what} split by shell quoting or expansion, which this check cannot read"
+                 for (row, what), n in split.items() for _ in range(n))
     return list((parsed | named).elements())
 
 
@@ -726,6 +738,21 @@ class CheckpointLoadingTests(unittest.TestCase):
                                  [f"x.sh:{row}: torch.load without weights_only=True"])
         self.assertEqual(unsafe_loading_in_shell("x.sh", planted("python3 - <", "<PY\nimport torch\n$X(p)\nPY\n")),
                          ["x.sh:1: a Python heredoc this check cannot read"])
+
+    def test_a_name_the_shell_splits_or_expands_is_a_problem(self):
+        # Break test of 1da422d, H16: bash joins each of these into python3 -c 'import torch; torch.load(p)' (or
+        # import pickle), and the search by name found none.
+        cases = {planted("python3 -c 'import torch; torch.lo", "''ad(p)'"): "torch.load",
+                 planted('python3 -c "import torch; torch.l', '"oad"(p)"'): "torch.load",
+                 planted('L=load; python3 -c "import torch; torch.', '$L(p)"'): "torch.load",
+                 planted("python3 -c import\\ torch\\;\\ torch.lo", "\\ad\\(p\\)"): "torch.load",
+                 planted("python3 -c 'import pic", "''kle'"): "imports pickle"}
+        for text, what in cases.items():
+            with self.subTest(text):
+                self.assertEqual(unsafe_loading_in_shell("x.sh", text),
+                                 [f"x.sh:1: {what} split by shell quoting or expansion, which this check cannot read"])
+        safe = "python3 -c \"import torch; torch.load('c', weights_only=True)\""
+        self.assertEqual(unsafe_loading_in_shell("x.sh", safe), [])
 
     def test_a_comment_or_a_string_in_shell_text_is_not_an_argument(self):
         # Codex's review of b7a3577: a commented-out weights_only=True line passed for the call around it.
