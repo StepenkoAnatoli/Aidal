@@ -303,6 +303,10 @@ def yaml_without_comments(text):
             elif ch in " \t":
                 pass
             elif node:
+                if ch == "?" and after in SPACE:  # a key the uses and permissions rules cannot see
+                    unreadable.append((row, "an explicit key"))
+                elif re.match(r"(?:\*[^\s,\[\]{}]+|<<)[ \t]*:(?:[ \t]|$)", line[i:]):
+                    unreadable.append((row, "an alias or a merge key as a key"))
                 if ch in "&!":  # an anchor or a tag: the node it names starts after it
                     end = re.match(r"[^\s,\[\]{}]*" if flow else r"\S*", line[i:]).end()
                     if ch == "!" and line[i:i + end] != "!!str":
@@ -800,6 +804,19 @@ class WorkflowTests(unittest.TestCase):
         steps = checkout + "      - run: !!binary ZWNobyBoaQ==\n"
         self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)),
                          ["planted:12: YAML this check cannot read (a tag other than !!str)"])
+
+    def test_a_key_written_another_way_is_a_problem(self):
+        # Break test of 1da422d, H6: ? uses / : actions/checkout@v4 is a bare checkout to PyYAML and Ruby's Psych, and
+        # the uses rule never saw it; so are an alias used as the key and a step that merges another one in.
+        cases = {"      - ? uses\n        : actions/checkout@v4\n": (9, "an explicit key"),
+                 "      - {? uses : actions/checkout@v4}\n": (9, "an explicit key"),
+                 "      - name: &u uses\n      - *u : actions/checkout@v4\n": (10, "an alias or a merge key as a key"),
+                 "      - &c {uses: actions/checkout@v4, with: {persist-credentials: false}}\n      - <<: *c\n"
+                 "        with: {path: a}\n": (10, "an alias or a merge key as a key")}
+        for steps, (row, what) in cases.items():
+            with self.subTest(steps):
+                self.assertIn(f"planted:{row}: YAML this check cannot read ({what})",
+                              workflow_problems("planted", self.workflow(steps=steps)))
 
     def test_a_uses_value_the_check_cannot_read_is_a_problem(self):
         # Codex's review of b7a3577: uses: >- with actions/checkout@v4 on the next line was not seen as a checkout.
