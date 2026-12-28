@@ -1721,6 +1721,27 @@ class PrivacyFilterTests(unittest.TestCase):
             kept = list(b.taskmaster_dialogues(path, dropped=dropped))
         self.assertEqual((kept, dropped), ([], [("mine", ["address"])]))
 
+    def test_a_bare_address_answering_a_request_for_your_street_or_full_address_is_found(self):
+        # Codex's review of 4c24dda (5079939922): PLACE_ASKED's modifiers between "your" and "address" left out
+        # "street", so the answer to "What is your street address?" was kept, and so with "full"
+        asks = ["What is your street address?", "Zub, what's your street address for the blorvat?",
+                "Can I get your full street address?", "And your full address, Zub?"]
+        others = {"theatre": "What's the street address of the blorvat theatre?"}  # the business's, as "the address"
+        turn = lambda a: [{"speaker": "ASSISTANT", "text": a}, {"speaker": "USER", "text": "77 Zibber Lane."},
+                          {"speaker": "ASSISTANT", "text": "Thanks, Zub."}]
+        rows = [{"conversation_id": f"ask{i}", "utterances": turn(a)} for i, a in enumerate(asks)]
+        rows += [{"conversation_id": k, "utterances": turn(a)} for k, a in others.items()]
+        rows.append({"conversation_id": "agent", "utterances": [  # the customer asks for the business's address
+            {"speaker": "USER", "text": "What is your street address?"},
+            {"speaker": "ASSISTANT", "text": "We're at 12 Zibber Street."}, {"speaker": "USER", "text": "Thanks, Zub."}]})
+        dropped = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "self-dialogs.json"
+            path.write_text(json.dumps(rows))
+            kept = list(b.taskmaster_dialogues(path, dropped=dropped))
+        self.assertEqual([k[0] for k in kept], [*others, "agent"])
+        self.assertEqual(dropped, [(f"ask{i}", ["address"]) for i in range(len(asks))])
+
 
 class SourceSelectionTests(unittest.TestCase):
     def setUp(self):
