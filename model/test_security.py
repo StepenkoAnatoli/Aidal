@@ -565,6 +565,24 @@ def checkout_credentials(body, at):
     return found
 
 
+def with_keys(body):
+    """The keys of each with mapping: a one-line flow mapping's, or a block mapping's lines one level deeper."""
+    lines = body.split("\n")
+    for m in re.finditer(r"""(?<![\w-])(["']?)with\1[ \t]*:""", body):
+        row, column = body.count("\n", 0, m.start()), m.start() - body.rfind("\n", 0, m.start()) - 1
+        rest, keys, child = body[m.end():].split("\n", 1)[0].strip(), [], None
+        for item in rest[1:rest.find("}")].split(",") if rest.startswith("{") else []:
+            keys.append(unquote(item.partition(":")[0].strip()))
+        for line in [] if rest else lines[row + 1:]:
+            indent = len(line) - len(line.lstrip())
+            if line.strip() and indent <= column:
+                break
+            child = indent if child is None and line.strip() else child
+            if line.strip() and indent == child:
+                keys.append(unquote(line.strip().partition(":")[0].strip()))
+        yield keys
+
+
 def uses_values(body):
     """(offset of the uses key, its value) for each uses key: the rest of its line, cut at a flow mapping's , or }
     or a flow sequence's ], with its quotes removed."""
@@ -598,11 +616,13 @@ def workflow_problems(name, text, action=False):
     uses = list(uses_values(structure))
     if any(not ACTION.fullmatch(value) for _, value in uses):
         problems.append(f"{name}: a uses value this check cannot read")
-    for at, value in uses:
-        found = checkout_credentials(structure, at) if value.startswith("actions/checkout@") else ["false"]
+    for at, value in uses:  # owner and repository in any case: whether GitHub ignores case is not established
+        found = checkout_credentials(structure, at) if value.lower().startswith("actions/checkout@") else ["false"]
         if not found or any(v != "false" for v in found):
             problems.append(f"{name}: a checkout step without persist-credentials: false keeps the token on disk")
             break
+    if any(len({k.upper() for k in keys}) < len(set(keys)) for keys in with_keys(structure)):  # INPUT_<UPPER> (E-01)
+        problems.append(f"{name}: two inputs of one with differ only in case, so they set one INPUT_ variable")
     return problems + [f"{name}:{row}: YAML this check cannot read ({what})" for row, what in dict.fromkeys(unreadable)]
 
 
@@ -1013,6 +1033,21 @@ class WorkflowTests(unittest.TestCase):
                 self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), ["planted: uses a secret"])
         steps = checkout + "      - run: echo ${{ github.repository }} needs no token\n"
         self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), [])
+
+    def test_a_checkout_in_another_case_and_inputs_that_differ_only_in_case_are_found(self):
+        # Break test of 1da422d, H9: an input "is prefixed with INPUT_ and converted to upper case" (GitHub's workflow
+        # syntax reference, E-01; its metadata syntax reference, E-04), so two keys that differ only in case name one
+        # variable. Whether uses is read without regard to case is not established, so Actions/Checkout counts.
+        keep = "planted: a checkout step without persist-credentials: false keeps the token on disk"
+        twice = "planted: two inputs of one with differ only in case, so they set one INPUT_ variable"
+        cases = {"      - uses: Actions/Checkout@v4\n": [keep],
+                 "      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n"
+                 "          PERSIST-CREDENTIALS: true\n": [twice],
+                 "      - {uses: actions/checkout@v4, with: {persist-credentials: false, Persist-Credentials: true}}\n":
+                 [twice]}
+        for steps, expected in cases.items():
+            with self.subTest(steps):
+                self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), expected)
 
     @staticmethod
     def workflow(permissions="permissions:\n  contents: read\n", steps=None, job=""):
