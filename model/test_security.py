@@ -349,7 +349,9 @@ EXPANDED_IMPORT = re.compile(rf"\bimport\s+(?:[\w.]+(?:\s+as\s+\w+)?\s*,\s*)*[\w
 def call_passes_weights_only(text):
     """Whether the call that text starts with passes weights_only=True. Python's tokenizer finds where the call
     ends, so a bracket, comment or string is not taken for an argument, and the call is then parsed; None for a
-    call that either step cannot read."""
+    call that either step cannot read, and for one whose text holds a $ or a backtick: the shell may expand it into
+    anything, even inside a Python comment, such as a newline and a ) that end the call before weights_only=True
+    (break test of 6a9df8e, H15)."""
     depth = 0
     try:
         for token in tokenize.generate_tokens(io.StringIO(text).readline):
@@ -360,6 +362,8 @@ def call_passes_weights_only(text):
                 if depth == 0:
                     lines = text.split("\n")[:token.end[0]]
                     lines[-1] = lines[-1][:token.end[1]]
+                    if re.search(r"[$`]", "\n".join(lines)):
+                        return None
                     call = ast.parse("\n".join(lines), mode="eval").body
                     return isinstance(call, ast.Call) and passes_weights_only(call)
     except (tokenize.TokenError, SyntaxError):
@@ -1127,6 +1131,18 @@ class CheckpointLoadingTests(unittest.TestCase):
         for text, expected in cases.items():
             with self.subTest(text):
                 self.assertEqual(unsafe_loading_in_shell("x.sh", text), expected)
+
+    def test_an_expansion_inside_a_shell_call_makes_it_unreadable(self):
+        # Break test of 6a9df8e, H15: with X a newline and "); f(", bash 5.2.21 hands python3 torch.load(p, #\n); f(
+        # weights_only=True) for the call below (seen), but the check read #$X as a Python comment, so it passed.
+        unread = "x.sh:3: a torch.load call this check cannot read"
+        for expansion in ("$X", "${X}", "`echo x`", "$(echo x)"):
+            with self.subTest(expansion):
+                text = planted('X="\n); f("\npython3 -c "import torch; torch.lo', f"ad(p, #{expansion}\n",
+                               'weights_only=True)"')
+                self.assertEqual(unsafe_loading_in_shell("x.sh", text), [unread])
+        text = planted('X="\n); f("\npython3 -c "import torch; torch.lo', 'ad(p, #\nweights_only=True)"; echo $X')
+        self.assertEqual(unsafe_loading_in_shell("x.sh", text), [])
 
     def test_an_ansi_c_quoted_string_with_an_escape_is_a_problem(self):
         # Break test of 6a9df8e, H8: bash 5.2.21 hands python3 torch.load(p) for torch.lo\x61d(p) in a $'...' string,
