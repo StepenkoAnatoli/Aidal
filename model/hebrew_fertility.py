@@ -25,6 +25,7 @@ import argparse
 import hashlib
 import io
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -136,11 +137,29 @@ def english_sample(lines, chars):
     return out
 
 
+def remove_own(path, made):
+    """Remove the training text at path if the path still names the file this run made (made: that file's os.fstat,
+    taken while it is open, so that no other file can have its st_dev and st_ino). Otherwise leave what is there and
+    stop, as train_or_failed stops at every failure but the vocabulary size: this run's text was removed during the
+    training, and another run's can be there now (break test of 11be2f7, T2). If the path names nothing, there is
+    nothing to remove. The check and the removal are two calls: a file put at the path between them is removed."""
+    try:
+        now = os.stat(path)
+    except FileNotFoundError:
+        return
+    if (now.st_dev, now.st_ino) != (made.st_dev, made.st_ino):
+        raise SystemExit(f"Stop: {path} is not the file this run wrote: that one was removed during the training, and "
+                         "another file, perhaps another run's text, is there now. It is left as it is, and this run "
+                         "stops")
+    path.unlink()
+
+
 def train(lines, prefix, vocab):
     import sentencepiece as spm
     text = Path(f"{prefix}.input.txt")
+    data = ("\n".join(lines) + "\n").encode("utf-8")  # the bytes written, and hashed (break test of 11be2f7, T2)
     try:  # made here or refused, so that a second run training this candidate in this folder cannot rewrite or
-        f = open(text, "x", encoding="utf-8")  # remove it (break test of 204506d, R4)
+        f = open(text, "xb")  # remove it (break test of 204506d, R4)
     except FileExistsError:
         raise SystemExit(f"Stop: {text} exists: another run is training {Path(prefix).name} in this folder, or a run "
                          "that was killed left it (it holds MASSIVE he-IL train); remove it if no other run uses the "
@@ -148,14 +167,16 @@ def train(lines, prefix, vocab):
     try:  # the training text holds MASSIVE text: it is removed whether the training succeeds or fails, but not if
         # the process is killed (SIGKILL, as the OOM killer sends, or SIGTERM with no handler); the next run of this
         # candidate in the folder then stops at it (break test of 204506d, R3)
-        with f:
-            f.write("\n".join(lines) + "\n")
+        f.write(data)
+        f.flush()  # all of it in the file before the trainer reads it; f stays open until the text is removed
+        digest = hashlib.sha256(data).hexdigest()  # of the bytes written, not of the file the path names after the
+        del data  # training, which can be another run's (break test of 11be2f7, T2); not kept through the training
         spm.SentencePieceTrainer.train(input=str(text), model_prefix=str(prefix), minloglevel=2, **settings(vocab))
-        digest = sha256(text)
         sp = spm.SentencePieceProcessor(model_file=f"{prefix}.model")  # while the text is held, so that no other run
         # of this candidate can have started
     finally:
-        text.unlink(missing_ok=True)
+        with f:  # closed after the check: while it is open, no other file can have its st_dev and st_ino
+            remove_own(text, os.fstat(f.fileno()))
     return {"model": f"{Path(prefix).name}.model", "vocab_size": sp.get_piece_size(), "vocab_sha256": vocab_sha256(sp),
             "training_text_sha256": digest}
 

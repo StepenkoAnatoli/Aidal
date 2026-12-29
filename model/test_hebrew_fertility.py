@@ -139,6 +139,32 @@ class HebrewFertilityTests(unittest.TestCase):
         self.assertEqual((rec["training_text_sha256"], rec["vocab_sha256"]), (given, mine[0]))
         self.assertEqual(left, ["x.model", "x.vocab"])
 
+    def test_the_run_hashes_and_removes_its_own_training_text(self):
+        # break test of 11be2f7, T2: the text was hashed, and removed, by its path after the run had closed it: a
+        # file rewritten at the path during the training was hashed as this run's text, and a file another run made
+        # there after this run's was removed (on a refusal's advice) was removed while that run trained on it
+        real, lines = spm.SentencePieceTrainer.train, english_lines(300)
+        own = hashlib.sha256(("\n".join(lines) + "\n").encode("utf-8")).hexdigest()
+
+        def rewrite(*a, **k):  # the same file, other bytes: the record keeps the hash of the bytes this run wrote
+            real(*a, **k)
+            Path(k["input"]).write_text("other\n", encoding="utf-8")
+
+        def replace(*a, **k):  # another file at the path once this run's is removed: it is left, and the run stops
+            real(*a, **k)
+            Path(k["input"]).unlink()
+            Path(k["input"]).write_text("other\n", encoding="utf-8")
+        with self.subTest("the same file, rewritten"), tempfile.TemporaryDirectory() as tmp, \
+                patch.object(spm.SentencePieceTrainer, "train", rewrite):
+            rec = hf.train(lines, Path(tmp) / "x", 400)
+            self.assertEqual(rec["training_text_sha256"], own)
+            self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), ["x.model", "x.vocab"])
+        with self.subTest("another file at the path"), tempfile.TemporaryDirectory() as tmp, \
+                patch.object(spm.SentencePieceTrainer, "train", replace):
+            with self.assertRaisesRegex(SystemExit, "is not the file this run wrote"):
+                hf.train(lines, Path(tmp) / "x", 400)
+            self.assertEqual((Path(tmp) / "x.input.txt").read_text(encoding="utf-8"), "other\n")
+
     def test_a_failed_training_leaves_no_training_text(self):
         # break test of 58ca942, H10: a vocabulary larger than the text supports is recorded as failed, for the
         # full-corpus candidate too, and the training text (English plus he-IL train) is not left in --out
