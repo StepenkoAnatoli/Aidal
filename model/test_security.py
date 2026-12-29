@@ -276,7 +276,8 @@ def unsafe_loading_in_shell(name, text):
     that parses as Python is checked as Python, and one that does not, on a line that names python, is a problem.
     All of the text, and each body bash changes, is also searched by name for calls of torch.load and
     torch.serialization.load, each call read by call_passes_weights_only, and for imports of a pickle-family
-    module, and so is the text as the shell joins its words. A problem two readings find on one line counts once."""
+    module, and so is the text as the shell joins its words and, at a \\-newline (quoted or not), its lines. A problem
+    two readings find on one line counts once."""
     parsed, texts = Counter(), [(0, text)]
     for m in filter(None, (HEREDOC.match(text, at.start()) for at in re.finditer("<<", text))):
         delimiter = "".join("".join(part) for part in re.findall(r"\\(.)|'([^']*)'|\"([^\"]*)\"|(.)", m.group(2)))
@@ -301,15 +302,24 @@ def unsafe_loading_in_shell(name, text):
                          + [f"{name}:{first + part.count(chr(10), 0, m.start()) + 1}: imports {m.group(1)}, "
                             "which can run code from the file it loads" for m in SHELL_PICKLE.finditer(part)])
 
-    def names(part):
-        return Counter([(part.count("\n", 0, m.start()) + 1, "torch.load") for m in SHELL_LOAD.finditer(part)]
-                       + [(part.count("\n", 0, m.start()) + 1, f"imports {m.group(1)}")
-                          for m in SHELL_PICKLE.finditer(part)])
-    # A name the shell joins (the text without quotes and backslashes) that the text as written does not hold, and
-    # an expansion inside a torch.load name, are names this check cannot read.
-    split = names(re.sub(r"\$(?=['\"])|['\"]|\\(?=[^\n])", "", text)) - names(text)
-    split.update((text.count("\n", 0, m.start()) + 1, "torch.load")
-                 for m in re.finditer(r"\btorch\s*\.\s*(?:serialization\s*\.\s*)?[\w'\"\\]*\$", text))
+    def names(part, row=None):
+        row = row or (lambda at: part.count("\n", 0, at) + 1)
+        return Counter([(row(m.start()), "torch.load") for m in SHELL_LOAD.finditer(part)]
+                       + [(row(m.start()), f"imports {m.group(1)}") for m in SHELL_PICKLE.finditer(part)])
+
+    def continued(part):
+        """part without its \\-newlines, as the shell joins lines, and the row of part that an offset in it is on."""
+        cuts = [m.start() - 2 * i for i, m in enumerate(re.finditer(r"\\\n", part))]
+        part = part.replace("\\\n", "")
+        return part, lambda at: part.count("\n", 0, at) + 1 + bisect.bisect_right(cuts, at)
+    # A name the shell joins (the text without quotes, backslashes and \-newlines, each name on the row it starts on)
+    # that neither the text as written nor a heredoc body bash changes holds, and an expansion inside a torch.load
+    # name, are names this check cannot read.
+    found = Counter((first + row, what) for first, part in texts for row, what in names(part).elements())
+    split = names(*continued(re.sub(r"\$(?=['\"])|['\"]|\\(?=[^\n])", "", text))) - found
+    part, row = continued(text)
+    split.update((row(m.start()), "torch.load")
+                 for m in re.finditer(r"\btorch\s*\.\s*(?:serialization\s*\.\s*)?[\w'\"\\]*\$", part))
     named.update(f"{name}:{row}: {what} split by shell quoting or expansion, which this check cannot read"
                  for (row, what), n in split.items() for _ in range(n))
     return list((parsed | named).elements())
@@ -863,6 +873,22 @@ class CheckpointLoadingTests(unittest.TestCase):
                 self.assertEqual(unsafe_loading_in_shell("x.sh", text),
                                  [f"x.sh:1: {what} split by shell quoting or expansion, which this check cannot read"])
         safe = "python3 -c \"import torch; torch.load('c', weights_only=True)\""
+        self.assertEqual(unsafe_loading_in_shell("x.sh", safe), [])
+
+    def test_a_name_split_by_a_line_continuation_is_a_problem_on_the_line_it_starts(self):
+        # Codex's review of 62ded94 (5079937546): bash 5.2.21 removes a \-newline outside single quotes, so it hands
+        # python3 import torch; torch.load(p) from the first three (seen with printf), and the check found none. The
+        # fourth is split by quoting alone after a continuation: its row must stay the one the name is on.
+        cases = {planted("python3 -c 'import torch; torch.lo'\\\n'", "ad(p)'"): 1,
+                 planted("echo hi\npython3 -c 'import torch; torch.lo'\\\n'", "ad(p)'\necho done"): 2,
+                 planted('L=load; python3 -c "import torch; torch.\\\n', '$L(p)"'): 1,
+                 planted("python3 -c \\\n  'import torch; torch.lo''", "ad(p)'"): 2}
+        for text, row in cases.items():
+            with self.subTest(text):
+                self.assertEqual(unsafe_loading_in_shell("x.sh", text),
+                                 [f"x.sh:{row}: torch.load split by shell quoting or expansion, which this check "
+                                  "cannot read"])
+        safe = "python3 -c \\\n  \"import torch; torch.load('c', weights_only=True)\"\necho \\\n  done"
         self.assertEqual(unsafe_loading_in_shell("x.sh", safe), [])
 
     def test_a_markdown_line_a_test_runs_through_bash_is_read(self):
