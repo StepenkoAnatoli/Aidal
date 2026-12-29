@@ -143,8 +143,8 @@ class HebrewFertilityTests(unittest.TestCase):
             hf.train(english_lines(250), Path(tmp) / "o", 420)
             other = (Path(tmp) / "o.model").read_bytes()
 
-        def removed_then_replaced(path, made):  # that run's model lands at the path once the text is gone
-            remove_own(path, made)
+        def removed_then_replaced(path, made, *failure):  # that run's model lands at the path once the text is gone
+            remove_own(path, made, *failure)  # failure: break test of b087881, T1
             (path.parent / "x.model").write_bytes(other)
         lines = english_lines(300)
         with tempfile.TemporaryDirectory() as tmp, patch.object(spm.SentencePieceTrainer, "train", first), \
@@ -158,6 +158,35 @@ class HebrewFertilityTests(unittest.TestCase):
         self.assertEqual((rec["training_text_sha256"], rec["vocab_sha256"]), (given, mine[0]))
         self.assertNotEqual(replaced, mine[0])  # the other model did land there: a load after the removal records it
         self.assertEqual(left, ["x.model", "x.vocab"])
+
+    def test_a_text_removed_during_the_training_stops_the_run(self):
+        # break test of b087881, T1: a training text removed during the training was taken as nothing to remove, and
+        # the run recorded the model at the path, which another run of the candidate, started once the text was gone,
+        # had trained there in the meantime
+        real, calls, other = spm.SentencePieceTrainer.train, [], []
+        with self.subTest("removed, then another run"), tempfile.TemporaryDirectory() as tmp:
+            def removed(*a, **k):  # this run's text removed (as the refusal's advice allows), then another run
+                calls.append(k["input"])
+                real(*a, **k)
+                if len(calls) == 1:
+                    Path(k["input"]).unlink()
+                    other.append(hf.train(english_lines(250), Path(tmp) / "x", 420))
+            with patch.object(spm.SentencePieceTrainer, "train", removed), \
+                    self.assertRaisesRegex(SystemExit, "was removed during the training"):
+                hf.train(english_lines(300), Path(tmp) / "x", 400)
+            left = sorted(p.name for p in Path(tmp).iterdir())
+            kept = hf.vocab_sha256(spm.SentencePieceProcessor(model_file=str(Path(tmp) / "x.model")))
+            self.assertEqual(len(other), 1)  # the other run trained, and returned its record
+            self.assertEqual((left, kept), (["x.model", "x.vocab"], other[0]["vocab_sha256"]))  # the other run's
+
+        def removed_then_failed(*a, **k):
+            Path(k["input"]).unlink()
+            raise RuntimeError("Internal: a made-up trainer error")
+        with self.subTest("removed, then the training fails"), tempfile.TemporaryDirectory() as tmp, \
+                patch.object(spm.SentencePieceTrainer, "train", removed_then_failed):
+            with self.assertRaisesRegex(SystemExit, "was removed during the training") as stop:
+                hf.train(english_lines(300), Path(tmp) / "x", 400)
+            self.assertIsInstance(stop.exception.__cause__, RuntimeError)  # the training's error, kept as the cause
 
     def test_the_run_hashes_and_removes_its_own_training_text(self):
         # break test of 11be2f7, T2: the text was hashed, and removed, by its path after the run had closed it: a

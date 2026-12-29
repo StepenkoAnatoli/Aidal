@@ -137,20 +137,24 @@ def english_sample(lines, chars):
     return out
 
 
-def remove_own(path, made):
+def remove_own(path, made, failure=None):
     """Remove the training text at path if the path still names the file this run made (made: that file's os.fstat,
     taken while it is open, so that no other file can have its st_dev and st_ino). Otherwise leave what is there and
     stop, as train_or_failed stops at every failure but the vocabulary size: this run's text was removed during the
-    training, and another run's can be there now (break test of 11be2f7, T2). If the path names nothing, there is
-    nothing to remove. The check and the removal are two calls: a file put at the path between them is removed."""
+    training, and another run's can be there now (break test of 11be2f7, T2). If the path names nothing, this run's
+    text was removed during the training too, and another run of this candidate may have trained in this folder
+    since: the run stops as well, and its model is not recorded (break test of b087881, T1). failure is the error on
+    its way when train()'s finally calls this: a stop keeps it as its cause. The check and the removal are two calls:
+    a file put at the path between them is removed."""
     try:
         now = os.stat(path)
-    except FileNotFoundError:
-        return
+    except FileNotFoundError:  # break test of b087881, T1
+        raise SystemExit(f"Stop: {path} was removed during the training: another run may have trained this candidate "
+                         "in this folder since, so this run's model is not recorded, and this run stops") from failure
     if (now.st_dev, now.st_ino) != (made.st_dev, made.st_ino):
         raise SystemExit(f"Stop: {path} is not the file this run wrote: that one was removed during the training, and "
                          "another file, perhaps another run's text, is there now. It is left as it is, and this run "
-                         "stops")
+                         "stops") from failure
     path.unlink()
 
 
@@ -165,6 +169,7 @@ def train(lines, prefix, vocab):
                          "that was killed left it (it may hold MASSIVE he-IL train: a mix-* or v9-plus-* candidate's "
                          "does, an en-only-* candidate's does not); remove it if no other run uses the "
                          "folder") from None
+    failure = None  # the error on its way, if any: the cause of a stop in the finally (break test of b087881, T1)
     try:  # the training text may hold MASSIVE text (a mix-* or v9-plus-* candidate's holds he-IL train, an en-only-*
         # candidate's does not; break test of 11be2f7, T3): it is removed whether the training succeeds or fails, but
         # not if the process ends without running Python's finally: if it is killed (SIGKILL, as the OOM killer
@@ -178,9 +183,12 @@ def train(lines, prefix, vocab):
         spm.SentencePieceTrainer.train(input=str(text), model_prefix=str(prefix), minloglevel=2, **settings(vocab))
         sp = spm.SentencePieceProcessor(model_file=f"{prefix}.model")  # while the text is held, so that no other run
         # of this candidate can have started
+    except BaseException as e:
+        failure = e
+        raise
     finally:
         with f:  # closed after the check: while it is open, no other file can have its st_dev and st_ino
-            remove_own(text, os.fstat(f.fileno()))
+            remove_own(text, os.fstat(f.fileno()), failure)
     return {"model": f"{Path(prefix).name}.model", "vocab_size": sp.get_piece_size(), "vocab_sha256": vocab_sha256(sp),
             "training_text_sha256": digest}
 
