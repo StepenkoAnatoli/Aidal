@@ -353,21 +353,26 @@ def _turns(pairs):
 
 
 def taskmaster_dialogues(path, dropped=None):
-    """(conversation id, text) from a Taskmaster-1 file; turns with no speaker are left out. An id the file
+    """(conversation id, text) from a Taskmaster-1 file, or from a list of them read together, each id then
+    <file stem>:<id> (break test of 4a22ae3, H5); turns with no speaker are left out. An id the file
     gives to several dialogues (woz-dialogs.json at the pinned commit has one used six times) is numbered
     #1, #2... in file order, so every record keeps an id of its own. A dialogue with personal data
     (private_data) in any turn it keeps, or a customer turn giving the customer's own street address
     (customer_address, kind "address"), is left out and, when `dropped` is a list, added to it as (id, kinds):
     the owner's decision of 24 December 2026, after the Fable security review found Taskmaster-1 approved
     with no privacy filter, and GPT's review of b11aa03 for the addresses. A numbered copy or near-copy of such a
-    dialogue in the same file (one unit with it by _holdout_units, the holdout's rule) is left out with it, kind
-    "copy": its copy of the data may be in a form no rule reads (break test of 9c9c127, H6)."""
-    rows = json.loads(Path(path).read_text(encoding="utf-8"))
-    uses, seen, found = collections.Counter(d["conversation_id"] for d in rows), collections.Counter(), []
-    for d in rows:
+    dialogue among the files read (one unit with it by _holdout_units, the holdout's rule, which joins both
+    Taskmaster-1 files) is left out with it, kind "copy": its copy of the data may be in a form no rule reads (break
+    test of 9c9c127, H6)."""
+    several = isinstance(path, (list, tuple))
+    rows = [(Path(p).stem, d) for p in (path if several else [path])
+            for d in json.loads(Path(p).read_text(encoding="utf-8"))]
+    uses, seen, found = collections.Counter((f, d["conversation_id"]) for f, d in rows), collections.Counter(), []
+    for f, d in rows:
         cid = d["conversation_id"]
-        seen[cid] += 1
-        did = f"{cid}#{seen[cid]}" if uses[cid] > 1 else cid
+        seen[f, cid] += 1
+        did = f"{cid}#{seen[f, cid]}" if uses[f, cid] > 1 else cid
+        did = f"{f}:{did}" if several else did
         pairs = [(u.get("speaker"), u.get("text", "")) for u in d["utterances"]]
         text = _turns(pairs)
         if not text:
@@ -793,14 +798,17 @@ def build(raw, out, exclude=None, sources=None):
             continue
         folder, repo, _ = CLONES[source]
         short = source.removesuffix("-v9")
-        for name in sorted(lock[source]["files"]):
-            gone = []
-            for did, text in (parse(raw / folder / name, dropped=gone) if source == "taskmaster1-v9"
-                              else parse(raw / folder / name)):
+        names = sorted(lock[source]["files"])
+        if source == "taskmaster1-v9":  # its files read together, so the copy rule joins them as the holdout's units
+            gone = []                   # do (break test of 4a22ae3, H5); each id is then <file stem>:<id>
+            both = [(*sid.split(":", 1), text) for sid, text in parse([raw / folder / n for n in names], dropped=gone)]
+            private += [(f"{short}:{sid}", kinds) for sid, kinds in gone]
+        for name in names:
+            for did, text in ([(did, text) for f, did, text in both if f == Path(name).stem]
+                              if source == "taskmaster1-v9" else parse(raw / folder / name)):
                 key = f"{short}:{Path(name).stem}:{did}"
                 records.append(dict(id=key, source=source, group=key, repeat=1,
                                     source_refs=[f"{repo}@{lock[source]['revision']}/{name}"], text=text + "\n<|end|>"))
-            private += [(f"{short}:{Path(name).stem}:{did}", kinds) for did, kinds in gone]
     for name in (sorted(lock["gutenberg-v9"]["files"], key=lambda s: int(s.split(".")[0]))
                  if "gutenberg-v9" in sources else ()):
         records.extend(book_records(name.split(".")[0], gutenberg_body((raw / "gutenberg" / name).read_text(encoding="utf-8", errors="replace"))))

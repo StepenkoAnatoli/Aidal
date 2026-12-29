@@ -1759,6 +1759,39 @@ class PrivacyFilterTests(unittest.TestCase):
         self.assertEqual(dropped, [("echo", ["address"])])
         self.assertTrue(kept[0][1].split("\n")[1].startswith("Agent: "))  # a SYSTEM turn trains as the agent's
 
+    def test_a_copy_in_the_other_taskmaster_file_of_a_dropped_dialogue_is_dropped_with_it(self):
+        # break test of 4a22ae3, H5: the copy rule joined dialogues within one file only, though the holdout's units
+        # join both files, so a near-copy in woz-dialogs.json of a dialogue dropped in self-dialogs.json was kept
+        t = BuildTests("test_the_corpus_has_only_the_pinned_sources_and_no_duplicates")
+        t.setUp()
+        self.addCleanup(remove_scratch, t.tmp)
+        story = ("I would like two frindles with extra zib and a side of zab for the long ride home tonight, and the "
+                 "frindles should be warm when they get to the zibber depot.")
+        agent = "Will do, the frindles are ready at four and the driver knows the way to the depot."
+
+        def dialogue(cid, tail):
+            return {"conversation_id": cid, "utterances": [{"speaker": "USER", "text": f"{story} {tail}"},
+                                                           {"speaker": "ASSISTANT", "text": agent}]}
+
+        other = {"conversation_id": "dlg-w", "utterances": [
+            {"speaker": "USER", "text": "Two large pizzas for pickup, please."},
+            {"speaker": "ASSISTANT", "text": "Sure, what toppings would you like?"}]}
+        files = {"self-dialogs.json": [dialogue("dlg-y", "Book it under 555-143-2614."), other],
+                 "woz-dialogs.json": [dialogue("dlg-z", "Book it under five five five, one four three, two six one "
+                                                        "four.")]}  # a form no rule reads
+        for name, rows in files.items():
+            tm = t.raw / "taskmaster1/TM-1-2019" / name
+            tm.write_text(json.dumps(rows), encoding="utf-8")
+            t.lock["datasets"]["taskmaster1-v9"]["files"][f"TM-1-2019/{name}"] = policy_gate.sha256_file(tm)
+        t.lock_path.write_text(json.dumps(t.lock), encoding="utf-8")
+        counts = t.build()
+        self.assertEqual([d for d in counts["privacy_dropped"] if d["id"].startswith("taskmaster1:")],
+                         [{"id": "taskmaster1:self-dialogs:dlg-y", "categories": ["phone"]},
+                          {"id": "taskmaster1:woz-dialogs:dlg-z", "categories": ["copy"]}])
+        rows = [json.loads(l) for l in (t.tmp / "out/corpus.records.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([(r["id"], r["source_refs"][0].rsplit("/", 1)[1]) for r in rows if r["source"] == "taskmaster1-v9"],
+                         [("taskmaster1:self-dialogs:dlg-w", "self-dialogs.json")])
+
 
 class SourceSelectionTests(unittest.TestCase):
     def setUp(self):
