@@ -660,6 +660,27 @@ class LockReadOnceTests(unittest.TestCase):
             with patch.object(Path, "read_text", swapped):
                 policy_gate.require_approved_data(run.approval, corpus, run="test")  # the approved lock's bytes count
 
+    def test_the_corpus_is_hashed_and_scanned_from_one_read(self):
+        # break test of 4a22ae3, H9: the gate hashed the corpus, then opened it again for the source scan, so a corpus
+        # replaced between the two passed with a pending source's records, and its hash still matched what train.py's
+        # prepare() compares
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(__import__("shutil").rmtree, tmp, True)
+        corpus = write_records(tmp / "corpus.records.jsonl", source="test:pending")
+        clean = write_records(tmp / "clean.records.jsonl").read_bytes()
+        with approved_toy_run(tmp, corpus, statuses={"test:toy": "approved", "test:pending": "pending"}) as run:
+            real = policy_gate.sha256_file
+
+            def swapping(path):  # another writer puts approved records in place right after the corpus is hashed
+                h = real(path)
+                if Path(path) == corpus:
+                    corpus.write_bytes(clean)
+                return h
+
+            with patch.object(policy_gate, "sha256_file", swapping), self.assertRaises(SystemExit) as e:
+                policy_gate.require_approved_data(run.approval, corpus, run="test")
+            self.assertIn("'test:pending' (pending)", str(e.exception))
+
 
 class RunFileEncodingTests(unittest.TestCase):
     """Fable's correctness review of 1678f36 (4): `run-file ... > approved-run.json` in Windows PowerShell writes

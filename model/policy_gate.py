@@ -38,6 +38,7 @@ the cap, the corpus hash or any other field then needs a new approval from the o
 """
 import datetime
 import hashlib
+import io
 import re
 import json
 import os
@@ -256,14 +257,17 @@ def require_approved_data(approval, corpus, tokenizer_from=None, finetune_from=N
     lock_bytes = LOCK_PATH.read_bytes()  # one read: hashed and parsed (GPT's review of 7de46fe)
     if hashlib.sha256(lock_bytes).hexdigest() != run.get("lock_sha256"):
         problems.append("datasets.lock.json is not the one the run was approved with")
-    if Path(corpus).suffix != ".jsonl":
+    # the corpus is hashed and scanned from one read (break test of 4a22ae3, H9: hashed, then opened again for the
+    # scan, a corpus replaced in between passed with the sources of other bytes than the hashed ones)
+    corpus_bytes = Path(corpus).read_bytes() if Path(corpus).suffix == ".jsonl" else None
+    if corpus_bytes is None:
         problems.append("the corpus is legacy text with no recorded sources; train on a JSONL corpus of records")
-    elif sha256_file(corpus) != run.get("corpus_sha256"):
+    elif hashlib.sha256(corpus_bytes).hexdigest() != run.get("corpus_sha256"):
         problems.append("the corpus is not the one the run file names")
     else:
         lock = json.loads(lock_bytes.decode("utf-8")).get("datasets", {})
         sources = {}
-        with open(corpus, encoding="utf-8") as f:
+        with io.TextIOWrapper(io.BytesIO(corpus_bytes), encoding="utf-8") as f:  # read as open() reads the file
             for line in f:
                 if line.strip():
                     source = json.loads(line).get("source")
