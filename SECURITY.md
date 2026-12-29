@@ -164,7 +164,7 @@ Wrong customer, an action nobody asked for, extra or missing fields.
   token, the owner's GitHub login. No code in this repository reads a token; the tools' own clients do.
 - **Now:** `model/test_security.py`, `CredentialTests`, fails if a tracked file holds a GitHub, Hugging
   Face or Modal token or a private key, if a tracked file has a credential file's name (`.modal.toml`,
-  `.env`, `.netrc`, `.git-credentials`, SSH keys, `.pem`, Hugging Face's `token` files), or if a notebook keeps
+  `.env`, `.netrc`, `.git-credentials`, SSH keys, `.pem` in any case, Hugging Face's `token` files), or if a notebook keeps
   outputs (`model/Modal.ipynb`'s sign-in cell prints a link and a code). On 28 December 2026 the same
   patterns found nothing in the 366 commits reachable from the 42 branches and 37 pull request heads on
   GitHub, none of the 26 committed versions of a notebook held outputs, and no credential file name was

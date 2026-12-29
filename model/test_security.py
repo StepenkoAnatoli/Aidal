@@ -516,13 +516,17 @@ CREDENTIAL_FILES = {".modal.toml",  # Modal's token file (modal 1.7.1, modal/con
 
 
 def file_text(path):
-    """A file's text, decoded by its byte order mark (UTF-8, 16 or 32), else as UTF-8 with replacements."""
+    """A file's text, decoded by its byte order mark (UTF-8, 16 or 32), else as UTF-8 with replacements. A file with
+    no mark that holds a NUL byte, as UTF-16 or 32 text does, is also read as UTF-16 and 32 in each byte order, each
+    reading after the one before on a line of its own, so a later reading's lines count on from there (break test
+    of 6a9df8e, H21)."""
     data = path.read_bytes()
     for bom, encoding in ((codecs.BOM_UTF32_LE, "utf-32"), (codecs.BOM_UTF32_BE, "utf-32"), (codecs.BOM_UTF8, "utf-8-sig"),
                           (codecs.BOM_UTF16_LE, "utf-16"), (codecs.BOM_UTF16_BE, "utf-16")):
         if data.startswith(bom):
             return data.decode(encoding, "replace")
-    return data.decode("utf-8", "replace")
+    encodings = ("utf-8", "utf-16-le", "utf-16-be", "utf-32-le", "utf-32-be") if b"\0" in data else ("utf-8",)
+    return "\n".join(data.decode(encoding, "replace") for encoding in encodings)
 
 
 def credentials(name, text):
@@ -533,7 +537,7 @@ def credentials(name, text):
 
 
 def credential_file(path):
-    return path.name in CREDENTIAL_FILES or path.suffix == ".pem"
+    return path.name in CREDENTIAL_FILES or path.suffix.lower() == ".pem"  # KEY.PEM too (break test of 6a9df8e, H21)
 
 
 def notebook_outputs(name, text):
@@ -1449,6 +1453,22 @@ class CredentialTests(unittest.TestCase):
         with self.subTest("after _"):
             self.assertEqual(credentials("planted", text),
                              ["planted:1: GitHub token", "planted:2: Hugging Face token", "planted:3: Modal token"])
+
+
+    def test_a_pem_name_in_any_case_and_utf_16_or_32_without_a_bom_are_found(self):
+        # Break test of 6a9df8e, H21: KEY.PEM was not a credential file, and a token in UTF-16 or 32 with no byte
+        # order mark was read as UTF-8 only, so its NUL bytes hid it.
+        self.assertEqual([n for n in ("KEY.PEM", "key.Pem", "key.pem") if not credential_file(Path(n))], [])
+        line = planted("HF_TOKEN=h", "f_", "C3" * 17) + "\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            for encoding in ("utf-16-le", "utf-16-be", "utf-32-le", "utf-32-be", "utf-8"):
+                with self.subTest(encoding):
+                    (Path(tmp) / "notes.txt").write_bytes(line.encode(encoding))
+                    found = credentials("notes.txt", file_text(Path(tmp) / "notes.txt"))
+                    self.assertEqual([p.split(": ", 1)[1] for p in found], ["Hugging Face token"])
+            (Path(tmp) / "image.bin").write_bytes(b"\x89PNG\0\0\0" + line.encode("utf-8") + b"\0\xff")
+            self.assertEqual(credentials("image.bin", file_text(Path(tmp) / "image.bin")),
+                             ["image.bin:1: Hugging Face token"])
 
 
 class WorkflowTests(unittest.TestCase):
