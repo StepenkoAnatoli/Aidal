@@ -106,13 +106,22 @@ def notebook_cells(p, root=ROOT):
                 body, unread = "", unread or f"a %%{magic} cell whose body does not parse as Python"
             yield f"{name} cell {i}", body, "\n".join(lines), unread and f"{unread}, which this check cannot follow"
         else:
-            python, shell, unread = list(lines), [""] * len(lines), None
-            for j, line in enumerate(lines):
-                if line.lstrip()[:1] in ("!", "%"):
+            python, shell, unread, j = list(lines), [""] * len(lines), None, 0
+            while j < len(lines):
+                k = j
+                if lines[j].lstrip()[:1] in ("!", "%"):
+                    # A ! or % line runs on over each line it ends with a backslash directly before the line end,
+                    # which IPython 9.0.0 joins with one space (the external facts of the break test of 6a9df8e,
+                    # E-12; break test of 6a9df8e, H9). The joined line is read on the first one's row.
+                    while lines[k].endswith("\\") and k + 1 < len(lines):
+                        k += 1
+                    line = " ".join([part[:-1] for part in lines[j:k]] + [lines[k]])
                     statement = magic_statement(line, j == first)
                     if statement is None and unread is None:
                         unread = f"a {line.split()[0]} line whose options or statement this check cannot read"
-                    python[j], shell[j] = statement or "", line
+                    python[j:k + 1] = [statement or ""] + [""] * (k - j)
+                    shell[j:k + 1] = [line] + [""] * (k - j)
+                j = k + 1
             yield f"{name} cell {i}", "\n".join(python), "\n".join(shell), unread
 
 
@@ -1169,6 +1178,23 @@ class CheckpointLoadingTests(unittest.TestCase):
             notebook = Path(tmp) / "n.ipynb"
             for cells, expected in cases.items():
                 with self.subTest(cells[1]):
+                    write_notebook(notebook, *cells)
+                    self.assertEqual(loading_problems([notebook], Path(tmp)), expected)
+
+    def test_a_shell_or_magic_line_continued_with_a_backslash_is_read_joined(self):
+        # Break test of 6a9df8e, H9: IPython 9.0.0 joins a ! or % line that ends in a backslash with the next line,
+        # with one space (the external facts of the break test of 6a9df8e, E-12), but the next line was read as
+        # Python, so a load that sh and bash run there passed (seen with a stand-in python3).
+        load = "torch.load without weights_only=True"
+        cases = {(planted("!echo hi \\\nx=1#;python3 -c \"import torch; torch.lo", "ad('c.pt')\""),):
+                 [f"n.ipynb cell 0:1: {load}"],
+                 ("import torch as t", "%time m = \\\n    t.load(p)"): [f"n.ipynb cell 1:1: {load}"],
+                 ("import torch as t", "!echo a \\ \nm = t.load(p)"): [f"n.ipynb cell 1:2: {load}"],
+                 ("!python3 train.py \\\n    --resume c.pt \\\n    --steps 1",): []}
+        with tempfile.TemporaryDirectory() as tmp:
+            notebook = Path(tmp) / "n.ipynb"
+            for cells, expected in cases.items():
+                with self.subTest(cells[-1]):
                     write_notebook(notebook, *cells)
                     self.assertEqual(loading_problems([notebook], Path(tmp)), expected)
 
