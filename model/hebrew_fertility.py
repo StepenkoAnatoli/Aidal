@@ -43,7 +43,7 @@ FILES = {"LICENSE": "c2e6ea015269147de02117ebdd91f30ef09831251f5345fa8365273b1db
 ARCHIVE_SHA256 = "4cba5faa11c71437928e17cb1b9b3d8b8e727e7ea363a3a9a8045e19c0491577"
 LETTERS = "".join(map(chr, range(0x05D0, 0x05EB)))  # the 27 Hebrew letters, final forms included
 SIZES = (6000, 8000, 12000, 16000)
-SHARES = (10, 25, 50)  # Hebrew per cent of the training characters
+SHARES = (10, 25, 50)  # he-IL utterances' per cent of the training characters (their spaces included)
 CTX = 256  # Aidal's context
 
 

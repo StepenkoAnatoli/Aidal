@@ -148,9 +148,10 @@ anything; and tuning on dev and reporting on dev is the easy leak (section 5).
 
 ### D. The Aidal model itself, after the Hebrew phase
 
-What it needs: a Hebrew tokenizer (on MASSIVE, 8,000 pieces with 25% Hebrew characters spell he-IL test at 1.349
-tokens per word against 7.015 now, and cost English 4.2% more tokens; HEBREW_FERTILITY.md), Hebrew pretraining data
-whose source POLICY.md leaves open, a v9-style run the owner approves, then a fine-tuned label output or head.
+What it needs: a Hebrew tokenizer (on MASSIVE, 8,000 pieces trained on text that is 25% he-IL utterances spell
+he-IL test at 1.349 tokens per word against 7.015 now, and cost English 4.2% more tokens; HEBREW_FERTILITY.md),
+Hebrew pretraining data whose source POLICY.md leaves open, a v9-style run the owner approves, then a fine-tuned
+label output or head.
 Context is not the limit: under that candidate tokenizer the longest he-IL test utterance is 116 tokens and the 95th
 percentile 15.
 

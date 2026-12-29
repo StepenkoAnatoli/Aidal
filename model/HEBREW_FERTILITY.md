@@ -69,8 +69,9 @@ across the languages; the same-ids ratio does.
    measured. `v9-count` is not v9-C's own tokenizer either, which does not exist yet.
 2. Candidates (`hebrew_fertility.py candidates`), each trained with exactly `tokens()`'s settings (a test trains both
    on the same text and compares the vocabulary hashes), vocabulary 6,000, 8,000, 12,000 or 16,000:
-   - `mix-heS-vN`: English records of the v9 corpus plus every he-IL train utterance once (326,685 characters), Hebrew
-     S% of the training characters. The English is the corpus's records in sha256-of-id order, as many as reach the
+   - `mix-heS-vN`: English records of the v9 corpus plus every he-IL train utterance once (326,685 characters,
+     spaces included, of which 271,470 are in the Hebrew Unicode block, counted for the break test of 204506d); the
+     he-IL utterances are S% of the training characters. The English is the corpus's records in sha256-of-id order, as many as reach the
      share: 1,058 records (2,941,680 characters) at 10%, 366 (980,841) at 25%, 115 (330,389) at 50%; each smaller
      sample is the start of the larger.
    - `en-only-heS-vN`: the same English records without the Hebrew, as the control for what Hebrew costs English.
