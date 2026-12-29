@@ -180,8 +180,9 @@ Wrong customer, an action nobody asked for, extra or missing fields.
   ever committed: `git clone --no-checkout https://github.com/StepenkoAnatoli/Aidal a && git -C a fetch
   origin '+refs/pull/*/head:refs/pull/*/head' '+refs/heads/*:refs/remotes/origin/*'`, then `credentials`
   over every blob, `notebook_outputs` over every notebook and `credential_file` over every path of every
-  commit `git -C a rev-list --all` lists (the break test of 1da422d, `ce_h27_counts.py . a`). GitHub's
-  secret scanning and push protection are on.
+  commit `git -C a rev-list --all` lists (the break test of 1da422d, `ce_h27_counts.py . a`; the script is
+  `break-test/2026-12-27-1da422d/ce_h27_counts.py` on the branch `break-test/counterexamples` at commit
+  `57b0e0d`, not in this tree). GitHub's secret scanning and push protection are on.
 - **Logs:** the sign-in cell prints only the modal.com link and the code line; the Modal launchers print
   the workspace name and, in `modal_v8.py` and `modal_v8b.py`, its billed and metered costs; `train.py`
   prints no environment value. That was read in the code, not tested.
@@ -211,7 +212,8 @@ Wrong customer, an action nobody asked for, extra or missing fields.
   referenced", E-20, and whether the context name is too is not established; or `github.token`, "functionally
   equivalent to the `GITHUB_TOKEN` secret", E-03, or the whole `github` context, as `toJSON(github)` reads it,
   which holds `github.token`; E-nn are the evidence rows in
-  `docs/research/2026-12-28-1da422d-break-test-external-facts/`, read 28 December 2026), a permission other
+  `docs/research/2026-12-28-1da422d-break-test-external-facts/`, read 28 December 2026, which is on the
+  branch `break-test/2026-12-27-1da422d` at commit `4629a66`, not in this tree), a permission other
   than `read`, `none` or `read-all` (quoted or not, in a flow or block mapping, top-level or a job's),
   a `uses` value that is not a one-line action reference, a step `shell` other than `bash` or `sh` (GitHub
   runs `shell: python` as Python: E-01 and E-02 of the external facts of the break test of 6a9df8e, kept in
