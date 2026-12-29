@@ -200,7 +200,8 @@ Wrong customer, an action nobody asked for, extra or missing fields.
   secret. `model/test_security.py`, `WorkflowTests`, fails if a workflow adds a `pull_request_target` or
   `workflow_run` trigger, a secret (`secrets` in any case: secret names "Are case insensitive when
   referenced", E-20, and whether the context name is too is not established; or `github.token`, "functionally
-  equivalent to the `GITHUB_TOKEN` secret", E-03; E-nn are the evidence rows in
+  equivalent to the `GITHUB_TOKEN` secret", E-03, or the whole `github` context, as `toJSON(github)` reads it,
+  which holds `github.token`; E-nn are the evidence rows in
   `docs/research/2026-12-28-1da422d-break-test-external-facts/`, read 28 December 2026), a permission other
   than `read`, `none` or `read-all` (quoted or not, in a flow or block mapping, top-level or a job's),
   a `uses` value that is not a one-line action reference, a step `shell` other than `bash` or `sh` (GitHub

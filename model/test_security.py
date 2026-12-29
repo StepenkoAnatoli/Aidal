@@ -702,9 +702,12 @@ def workflow_problems(name, text, action=False):
     if re.search(r"\b(?:pull_request_target|workflow_run)\b", body):
         problems.append(f"{name}: a pull_request_target or workflow_run trigger runs with the base repository's secrets")
     # A secret, to the }} that ends its expression: secrets in any case (secret names are case-insensitive, E-20), or
-    # github.token, the GITHUB_TOKEN secret under another name (E-03); read with each '' in a single-quoted string as
-    # the one ' YAML decodes it to.
-    if re.search(r"\$\{\{(?:'[^']*'|[^'}]|\}(?!\}))*?\b(?:secrets\b|github\s*(?:\.\s*token\b|\[\s*'token'\s*\]))"
+    # github.token, the GITHUB_TOKEN secret under another name (E-03), or the github context read whole, other than
+    # by a property or an index (toJSON(github), github.*), which "includes sensitive information such as
+    # github.token" in a job's steps (the external facts of the break test of 6a9df8e, E-03; break test of 6a9df8e,
+    # H3); read with each '' in a single-quoted string as the one ' YAML decodes it to.
+    if re.search(r"\$\{\{(?:'[^']*'|[^'}]|\}(?!\}))*?\b(?:secrets\b|github\s*(?:\.\s*token\b|\[\s*'token'\s*\])"
+                 r"|(?<![.\w-])github\b(?!\s*(?:\.\s*[\w-]|\[)))"
                  r"|\bsecrets:\s*inherit\b", yaml_without_comments(text, decoded=True)[0], re.I):
         problems.append(f"{name}: uses a secret")
     if not action and not re.search(r"^permissions:", structure, re.M):
@@ -1280,6 +1283,22 @@ class WorkflowTests(unittest.TestCase):
                 self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), ["planted: uses a secret"])
         steps = checkout + "      - run: echo ${{ github.repository }} needs no token\n"
         self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), [])
+
+    def test_the_github_context_read_whole_is_a_secret(self):
+        # Break test of 6a9df8e, H3: the whole github context "includes sensitive information such as github.token"
+        # (the external facts of the break test of 6a9df8e, E-03), but only github.token and github['token'] were
+        # looked for, so toJSON(github) passed.
+        checkout = "      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n"
+        for expression in ("toJson(github)", "toJSON(GitHub)", "join(github.*, ',')", "fromJSON(toJSON(github)).token",
+                           "format('{0}', github )", "github"):
+            with self.subTest(expression):
+                steps = checkout + f"      - run: echo \"$C\"\n        env:\n          C: ${{{{ {expression} }}}}\n"
+                self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), ["planted: uses a secret"])
+        for expression in ("github.event.pull_request.number", "github['sha']", "steps.github.outputs.x",
+                           "inputs.github-token", "'github'", "github . sha"):
+            with self.subTest(expression):
+                steps = checkout + f"      - run: echo \"$C\"\n        env:\n          C: ${{{{ {expression} }}}}\n"
+                self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), [])
 
     def test_a_secret_in_a_single_quoted_string_is_read_as_yaml_decodes_it(self):
         # Codex's review of 62ded94 (5079937539): YAML reads '' in a single-quoted string as one ' (Ruby's Psych 5.1.2
