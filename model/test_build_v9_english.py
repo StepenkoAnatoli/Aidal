@@ -1792,6 +1792,41 @@ class PrivacyFilterTests(unittest.TestCase):
         self.assertEqual([(r["id"], r["source_refs"][0].rsplit("/", 1)[1]) for r in rows if r["source"] == "taskmaster1-v9"],
                          [("taskmaster1:self-dialogs:dlg-w", "self-dialogs.json")])
 
+    def test_the_pickup_and_delivery_forms_the_break_test_of_4a22ae3_found_are_read(self):
+        # break test of 4a22ae3, H1: the address rule is a list of phrases, and common ways of giving a pickup point
+        # or delivery address (a vehicle "from" it, "a pickup at", "I'll be waiting at", "picking you up at", "your
+        # driver will arrive at") or of asking for one ("Where would you like to be picked up?", "your current
+        # location") were on no list, so the dialogue was kept
+        for text in ("Can I get an Uber from 77 Zibber Lane to the blorvat dome?", "A cab from 77 Zibber Lane, Zub.",
+                     "Please send a car to 77 Zibber Lane.", "I need a pickup at 77 Zibber Lane.",
+                     "Pick up from 77 Zibber Lane, please.", "Could you be picking me up at 77 Zibber Lane?",
+                     "We will be at 77 Zibber Lane.", "I\u2019ll be waiting at 77 Zibber Lane.",
+                     "Deliver our two blorvats to 77 Zibber Lane.", "Ship two blorvats to 77 Zibber Lane."):
+            with self.subTest(text=text):
+                self.assertTrue(b.customer_address(text))
+        for text in ("Okay Zub, picking you up at 77 Zibber Lane.", "Your car will arrive at 77 Zibber Lane.",
+                     "I have your pick-up at 77 Zibber Lane."):
+            with self.subTest(text=text):
+                self.assertTrue(b.customer_address(text, agent=True))
+        for ask in ("Where would you like to be picked up, Zub?", "What is your current location?",
+                    "And your shipping address?", "What's your mailing address for the blorvat?",
+                    "What is your pick up location?", "What address are you at?", "Where will you be?"):
+            with self.subTest(ask=ask):
+                self.assertTrue(b.PLACE_ASKED.search(ask))
+        for ask in ("What address are you going to?", "Where will you be going?", "What's your destination address?"):
+            with self.subTest(ask=ask):  # a destination, often a business
+                self.assertFalse(b.PLACE_ASKED.search(ask))
+        self.assertFalse(b.customer_address("The blorvat show will be at 12 Zibber Street."))  # a business's place
+        self.assertFalse(b.customer_address("The driver will arrive at the blorvat dome, 12 Zibber Street.", agent=True))
+        dropped = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "self-dialogs.json"
+            path.write_text(json.dumps([{"conversation_id": "picked", "utterances": [
+                {"speaker": "ASSISTANT", "text": "Where do you want to be picked up?"},
+                {"speaker": "USER", "text": "77 Zibber Lane."}, {"speaker": "ASSISTANT", "text": "Booked, Zub."}]}]))
+            kept = list(b.taskmaster_dialogues(path, dropped=dropped))
+        self.assertEqual((kept, dropped), ([], [("picked", ["address"])]))
+
 
 class SourceSelectionTests(unittest.TestCase):
     def setUp(self):

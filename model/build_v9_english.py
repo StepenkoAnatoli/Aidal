@@ -237,21 +237,28 @@ STREET = re.compile(r"\b\d{1,5}[A-Za-z]?\s+(?:[NSEW]\.?\s+)?(?:(?:St\.|Jr\.|(?:[
                     r"(?-i:Walk|Row|Plaza|Alley|Park|Point))\b", re.I)
 # the curly apostrophe as well as the straight one; "we live", "staying at", "our home", "ship it to" (break test of
 # 4fe9b44, H1); "currently/located at", "my pickup location", "sent to", "deliver the pizza to", "picked up at" (break
-# test of 9c9c127, H2); "deliver my/our order to" (Codex's review of 4c24dda)
+# test of 9c9c127, H2); "deliver my/our order to" (Codex's review of 4c24dda); "a pickup at", "pick up from", "picking
+# me up at", "I will be (waiting) at", and an object of one or two words, with or without "the", "my", "a" or the like,
+# for deliver or send ("deliver my large pizza to", "send a car to", "deliver two pizzas to") (break test of 4a22ae3, H1)
 OWN_PLACE = re.compile(r"\b(?:(?:i['\u2019]?m|i am|we are|we['\u2019]re) (?:currently |now |right now )?(?:located )?at|"
                        r"(?:my|our) (?:pickup |pick-up |delivery )?(?:home|house|address|apartment|place|location)|i live|"
                        r"we live|(?:i['\u2019]?m|i am|we['\u2019]re|we are) staying at|"
-                       r"(?:deliver(?:ed|y)?|send|sent|ship) (?:it |them |(?:the|my|our) \w+ )?to|pick (?:me|us) up (?:at|from)|"
-                       r"picked up (?:at|from)|from my|address is)\b", re.I)
+                       r"(?:deliver(?:ed|y)?|send|sent|ship) (?:it |them |(?:(?:the|my|our|a|an) )?(?:\w+ ){1,2})?to|"
+                       r"pick(?:ing)? (?:me|us) up (?:at|from)|picked up (?:at|from)|(?:a|my|our) pick[ -]?up (?:at|from)|"
+                       r"pick up from|(?:i|we)(?: will|['\u2019]ll) be (?:waiting )?at|from my|address is)\b", re.I)
 # a ride from the street itself: where the customer is (not "a ride from X to <street>", a destination, often a
-# business); and the customer's own words in the 30 characters after the street ("..., that's where I live")
-RIDE_FROM = re.compile(r"\bride from\s+$", re.I)
+# business), also an Uber, Lyft, cab, taxi or car from it (break test of 4a22ae3, H1); and the customer's own words in
+# the 30 characters after the street ("..., that's where I live")
+RIDE_FROM = re.compile(r"\b(?:ride|uber|lyft|cab|taxi|car) from\s+$", re.I)
 OWN_AFTER = re.compile(r"\b(?:(?:my|our) (?:pickup |pick-up |delivery )?(?:home|house|address|apartment|place|location)|"
                        r"where (?:i|we) (?:live|am|are|stay)|i live|we live)\b", re.I)
 # the agent's turn gives the customer's address back: "the car will pick you up at ...", "deliver it to your home at ...";
 # "your delivery/pickup address", "deliver the order to", "sending the driver to", "meet you at" (break test of
-# 9c9c127, H4). "send/ship it to" with no "you/your" stays unread: it can be the business's own place (a return)
-YOUR_PLACE = re.compile(r"\b(?:pick (?:you|u) up (?:at|from)|your (?:delivery |pickup |pick-up )?(?:home|house|address|apartment|"
+# 9c9c127, H4). "send/ship it to" with no "you/your" stays unread: it can be the business's own place (a return).
+# "picking you up at", "your pickup at", "your driver/car will arrive/be at" (break test of 4a22ae3, H1)
+YOUR_PLACE = re.compile(r"\b(?:pick(?:ing)? (?:you|u) up (?:at|from)|your pick[ -]?up (?:at|from)|"
+                        r"your (?:driver|car|cab|taxi|ride|uber|lyft) (?:will |should |is going to )?(?:arrive|be(?: waiting)?) at|"
+                        r"your (?:delivery |pickup |pick-up )?(?:home|house|address|apartment|"
                         r"place|location)|(?:deliver(?:ed|y)?|send|ship) (?:it )?to (?:you|your)|you['\u2019]?re at|you are at|"
                         r"you live|deliver(?:ed|ing|y)? (?:it |them |the \w+ |your \w+ )?to|"
                         r"send(?:ing)? (?:the|a|your) (?:driver|car|cab|taxi) to|meet (?:you|u) at)\b", re.I)
@@ -259,10 +266,14 @@ YOUR_PLACE = re.compile(r"\b(?:pick (?:you|u) up (?:at|from)|your (?:delivery |p
 # the like, which asks for a destination, often a business. Since the break test of 9c9c127 (H1) also "where ...
 # delivered/sent/shipping" and "what address ... send" within 30 characters, and "the delivery/home address"; not
 # "delivers" (a business that delivers), "the address" alone or "the pickup location", which can be the shop's; "your
-# street address", "your full address" (Codex's review of 4c24dda), not "the street address", the same as "the address"
-PLACE_ASKED = re.compile(r"\b(?:pick (?:you|u) up|where (?:are|r) (?:you|u)(?=\s*(?:[?.!]|$|now\b|right now|currently|located|at\b|"
-                         r"staying|living|calling from|being picked|leaving|departing|coming from|starting))|"
-                         r"your (?:full )?(?:home |delivery |pickup |pick-up |street )?"
+# street address", "your full address" (Codex's review of 4c24dda), not "the street address", the same as "the address".
+# Since the break test of 4a22ae3 (H1) "be picked up", "where will you be", "what address are you at", and "your" with
+# up to two words before "address" or "location" ("your current location", "your shipping address", "your pick up
+# location"), but not a destination's ("your destination address", "your drop-off location")
+PLACE_ASKED = re.compile(r"\b(?:pick (?:you|u) up|be picked up|(?:where (?:are|r) (?:you|u)|where will (?:you|u) be)"
+                         r"(?=\s*(?:[?.!]|$|now\b|right now|currently|located|at\b|staying|living|calling from|being picked|"
+                         r"leaving|departing|coming from|starting|waiting))|what address (?:are|r) (?:you|u) at|"
+                         r"your (?:(?!destination\b|drop[ -]?off\b|dropoff\b)[\w-]+ ){0,2}"
                          r"(?:address|location)|the (?:home|delivery) (?:address|location)|"
                          r"(?:where|what address)\b[^?.!\n]{0,30}?\b(?:deliver(?:ed|ing)?|send(?:ing)?|sent|ship(?:ped|ping)?)|"
                          r"where do you live)\b", re.I)

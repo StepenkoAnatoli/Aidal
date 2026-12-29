@@ -10,21 +10,21 @@
     "oasst2-v9": 4324,
     "abcd-v9": 10042,
     "gutenberg-v9": 21197,
-    "taskmaster1-v9": 10790,
+    "taskmaster1-v9": 10741,
     "multiwoz22-v9": 10417
   },
   "words": {
     "oasst2-v9": 809419,
     "abcd-v9": 1703193,
     "gutenberg-v9": 20258405,
-    "taskmaster1-v9": 2170377,
+    "taskmaster1-v9": 2160010,
     "multiwoz22-v9": 2043166
   },
   "characters": {
     "oasst2-v9": 4861950,
     "abcd-v9": 9458292,
     "gutenberg-v9": 115714533,
-    "taskmaster1-v9": 12169250,
+    "taskmaster1-v9": 12112465,
     "multiwoz22-v9": 11359673
   },
   "duplicates_dropped": 24,
@@ -1847,6 +1847,12 @@
       ]
     },
     {
+      "id": "taskmaster1:self-dialogs:dlg-1363740f-cf1a-48ea-948a-25bb0395f037",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:self-dialogs:dlg-136f95ec-e309-4246-a6d9-2b4e8beaba7f",
       "categories": [
         "phone"
@@ -2470,6 +2476,7 @@
     {
       "id": "taskmaster1:self-dialogs:dlg-2982b327-78a2-4007-a231-ac7fa22bcd2b",
       "categories": [
+        "address",
         "phone"
       ]
     },
@@ -2486,6 +2493,12 @@
       ]
     },
     {
+      "id": "taskmaster1:self-dialogs:dlg-29f49162-b6ba-4888-8cad-31c0ca815f65",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:self-dialogs:dlg-2a3ec669-bc9a-492f-929c-437fe6c0710b",
       "categories": [
         "email",
@@ -2496,6 +2509,12 @@
       "id": "taskmaster1:self-dialogs:dlg-2a818e2c-b6e8-4a6d-990c-3dae5eeba36f",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:self-dialogs:dlg-2a95f675-683a-4907-bd5a-8ce2c222076e",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -2616,6 +2635,12 @@
       "id": "taskmaster1:self-dialogs:dlg-2e121cfb-d64a-43a8-b9ca-9a43175287fe",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:self-dialogs:dlg-2e346491-856b-44c4-8249-901ab1097bdb",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -2855,6 +2880,12 @@
       ]
     },
     {
+      "id": "taskmaster1:self-dialogs:dlg-36c5726c-e3c7-4049-9173-617b27f2a0c1",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:self-dialogs:dlg-36d59fcd-5a62-4932-a142-16790a464eba",
       "categories": [
         "phone"
@@ -2954,6 +2985,12 @@
       "id": "taskmaster1:self-dialogs:dlg-39bd34f1-c475-4d5c-8dcf-2236a5e3a990",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:self-dialogs:dlg-3a3af7fb-fc54-455f-bef0-8ca47ac2892b",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -3143,6 +3180,12 @@
       "id": "taskmaster1:self-dialogs:dlg-413ec85f-33b4-41a4-ac04-5a3a495e5fa9",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:self-dialogs:dlg-413f91fc-c63b-4857-bd8a-c0dad41653b7",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -3784,6 +3827,12 @@
       ]
     },
     {
+      "id": "taskmaster1:self-dialogs:dlg-5367cbac-c8cb-420c-bd13-31889fca1916",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:self-dialogs:dlg-53cfb4bd-089b-4d88-9497-e928a7d4eb8c",
       "categories": [
         "phone"
@@ -4115,6 +4164,12 @@
       ]
     },
     {
+      "id": "taskmaster1:self-dialogs:dlg-5ea9be9b-40ca-405d-b3d6-9fed7f451fad",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:self-dialogs:dlg-5ebd9336-bb8c-47bf-bee8-a3c3ca50501a",
       "categories": [
         "address"
@@ -4241,6 +4296,12 @@
       ]
     },
     {
+      "id": "taskmaster1:self-dialogs:dlg-63bbaa36-12aa-463e-bab3-68417b3efd9f",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:self-dialogs:dlg-6426f59f-c090-4245-b010-9456a5857c29",
       "categories": [
         "phone"
@@ -4310,6 +4371,12 @@
       "id": "taskmaster1:self-dialogs:dlg-65dec7b0-4b73-438f-ad68-8385964e1325",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:self-dialogs:dlg-663a5d58-7cf7-4f8f-a4e2-74bce7c2f055",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -4805,6 +4872,12 @@
       ]
     },
     {
+      "id": "taskmaster1:self-dialogs:dlg-765bbca0-fc73-4512-a7ab-83ad99485ff4",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:self-dialogs:dlg-77023983-32be-426d-b120-5d36cbb268ba",
       "categories": [
         "phone"
@@ -5082,6 +5155,12 @@
       ]
     },
     {
+      "id": "taskmaster1:self-dialogs:dlg-80f08f2c-e834-4830-8a36-dab005b361fa",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:self-dialogs:dlg-8176888b-8ffc-40ba-9ba1-ea343f1ac3ec",
       "categories": [
         "phone"
@@ -5097,6 +5176,12 @@
       "id": "taskmaster1:self-dialogs:dlg-822072fe-a016-4780-9777-51239db20ae1",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:self-dialogs:dlg-8277feb2-06c1-46c8-b206-a22a01ada4d6",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -5639,6 +5724,12 @@
       "id": "taskmaster1:self-dialogs:dlg-930955d6-69a1-4720-b6bf-abcd3ae6fd3a",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:self-dialogs:dlg-934b13e3-a4a1-48dc-a3b8-e9f08cebded3",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -6429,6 +6520,12 @@
       ]
     },
     {
+      "id": "taskmaster1:self-dialogs:dlg-aca22ef2-048a-4844-94d1-3f8f29f5afc1",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:self-dialogs:dlg-acb65264-60e2-4db3-8728-c09186a91504",
       "categories": [
         "copy"
@@ -6496,6 +6593,12 @@
     },
     {
       "id": "taskmaster1:self-dialogs:dlg-afd9829f-298c-445b-9db6-e7a2e204e4ee",
+      "categories": [
+        "address"
+      ]
+    },
+    {
+      "id": "taskmaster1:self-dialogs:dlg-b01012c0-a7ec-4e92-bd1d-f7286ab553ed",
       "categories": [
         "address"
       ]
@@ -6674,6 +6777,12 @@
       "id": "taskmaster1:self-dialogs:dlg-b4913f71-8305-440c-a5b8-d07646d2bf69",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:self-dialogs:dlg-b498a271-8561-4ae0-aa21-53d8de3b436e",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -6960,6 +7069,12 @@
       ]
     },
     {
+      "id": "taskmaster1:self-dialogs:dlg-bfc8c0b8-b260-47db-abae-eb91ec7fa578",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:self-dialogs:dlg-c00fb02b-546d-4de5-9499-72e69f786cb3",
       "categories": [
         "address"
@@ -7077,6 +7192,12 @@
       "id": "taskmaster1:self-dialogs:dlg-c3fb3180-1a7e-419c-a0ec-02fb6fa3f5ba",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:self-dialogs:dlg-c4007dda-2d33-4641-ace9-826e9c829cc3",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -7580,6 +7701,12 @@
       ]
     },
     {
+      "id": "taskmaster1:self-dialogs:dlg-d5d28514-2755-4634-a587-add7ca0ed30a",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:self-dialogs:dlg-d5f06e28-ec8f-40f9-b2b3-1907e3622054",
       "categories": [
         "address"
@@ -7643,6 +7770,12 @@
       "id": "taskmaster1:self-dialogs:dlg-d8e1d807-1782-406e-91a2-4336e64bbf8b",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:self-dialogs:dlg-d917301b-475c-4a70-9436-a7b0f9c87ea2",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -8839,6 +8972,12 @@
       ]
     },
     {
+      "id": "taskmaster1:self-dialogs:dlg-ffae82f1-4dd3-42e2-8e82-ce5c6114bbff",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-0018566e-5d1f-4ea2-9416-2e19da7d8a91",
       "categories": [
         "id",
@@ -9056,6 +9195,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-061c05de-77c8-4fc4-b125-54a041dd6c6c",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-06401821-22fb-4c2e-aaa5-7204e614daef",
       "categories": [
         "url"
@@ -9264,6 +9409,12 @@
       "id": "taskmaster1:woz-dialogs:dlg-0d1742c2-c850-4d96-81be-9d8ef3fee224",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:woz-dialogs:dlg-0d1f95bd-c14d-410f-a492-dd49374c5122",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -9679,6 +9830,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-1b968616-8ad4-4433-9568-65a3a35b7241",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-1bc2fd97-df78-47ee-ad1b-ff1c43f64898",
       "categories": [
         "phone"
@@ -10042,6 +10199,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-28f6abf9-2d4d-456d-a4b0-75c030993c88",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-2913b2e6-3edc-4ccd-b18e-bfb53d21ff2a",
       "categories": [
         "phone"
@@ -10207,6 +10370,12 @@
       "id": "taskmaster1:woz-dialogs:dlg-2c70a1f5-4601-426b-bec4-9d8f1bfb737c",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:woz-dialogs:dlg-2c9dc037-58f2-412f-8e7d-80ee22ed8a01",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -10864,6 +11033,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-487831cc-080f-47a3-a222-8ce7b7b1cb5d",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-487b33b7-56dc-4344-bdcc-196fca65837e",
       "categories": [
         "id",
@@ -10883,6 +11058,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-49a9c8c7-190f-4b62-aa19-f569dd524e11",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-49c00675-ac80-44e6-88d7-384ba5a2205b",
       "categories": [
         "phone"
@@ -10892,6 +11073,12 @@
       "id": "taskmaster1:woz-dialogs:dlg-49d49087-3c72-4cce-9f57-1a3d1faaae9a",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:woz-dialogs:dlg-4a039b76-16c3-4b1a-9109-33e21538697f",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -10985,6 +11172,12 @@
       "id": "taskmaster1:woz-dialogs:dlg-4c9822d0-f2e8-4612-850d-8b4f93d62a17",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:woz-dialogs:dlg-4cb3c022-27da-4597-be5f-4772dd07b453",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -11227,6 +11420,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-5543011b-c925-49d7-bee6-674fb67cddec",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-557af425-db3d-4333-9be5-a2544b1985bc",
       "categories": [
         "phone"
@@ -11427,6 +11626,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-5c397b33-6f74-46a2-b973-4053c6f915f3",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-5c54e838-9350-4756-bedb-5cebeab5876e",
       "categories": [
         "phone"
@@ -11457,7 +11662,19 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-5ddba5e3-9017-4e9d-930c-2c5ab5090f44",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-5e2205b0-3545-44b7-b4ae-de2ea4506821",
+      "categories": [
+        "address"
+      ]
+    },
+    {
+      "id": "taskmaster1:woz-dialogs:dlg-5e92efe0-a655-4051-9f8e-50e97d8711bb",
       "categories": [
         "address"
       ]
@@ -11676,6 +11893,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-66b11c78-dc86-4efe-9733-159c22e8afcf",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-670c39da-5f7f-4720-b944-fe6c468360bd",
       "categories": [
         "phone"
@@ -11890,6 +12113,12 @@
       "id": "taskmaster1:woz-dialogs:dlg-6ed336a9-731d-43b2-a96c-06e6169605cc",
       "categories": [
         "id"
+      ]
+    },
+    {
+      "id": "taskmaster1:woz-dialogs:dlg-6f23f5bb-279f-424b-8317-0f0bb5179ea8",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -12836,6 +13065,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-8cb2f56e-3b4b-4b57-af6a-4673d472274c",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-8d546a58-b971-428d-ad20-b79b5e34a2fa",
       "categories": [
         "phone"
@@ -12988,6 +13223,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-96a0161b-3f82-4af6-897d-9da7c2bcd949",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-96e066f5-6bc1-47cd-855d-27bb2bb40a49",
       "categories": [
         "phone"
@@ -13033,6 +13274,12 @@
       "id": "taskmaster1:woz-dialogs:dlg-989d6e58-a9b7-45e3-832a-aadba08a084e",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:woz-dialogs:dlg-98b4c6f4-ab77-4c48-8183-24e285cb10a4",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -13660,6 +13907,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-af293f80-2323-4953-95a5-45915005fe97",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-af3e0312-2111-4004-87b7-c80fdd318ad8",
       "categories": [
         "address"
@@ -13794,6 +14047,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-b44db7e4-89dc-46e8-8b73-eefa715b87e7",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-b48696ad-829f-4d2c-ab5b-8940d0bb0cf0",
       "categories": [
         "address"
@@ -13876,6 +14135,12 @@
       "id": "taskmaster1:woz-dialogs:dlg-b73be521-ac6f-4f9c-b103-09fa1d4f5af7",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:woz-dialogs:dlg-b74aa1e8-d395-49af-b1b3-31473b2734a8",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -13974,6 +14239,12 @@
       "id": "taskmaster1:woz-dialogs:dlg-ba94c806-bef9-4541-b3f4-9f89987ad860",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:woz-dialogs:dlg-baaf2795-b615-4d66-9eb2-92af3bac851b",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -14115,6 +14386,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-c051b785-61d8-4300-8fa6-55db6e79899c",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-c09fa46c-aa73-4e8b-9309-fef6ab6be5b1",
       "categories": [
         "phone"
@@ -14214,6 +14491,12 @@
       "id": "taskmaster1:woz-dialogs:dlg-c4332d59-72b3-4700-80d9-2e60b9c319dd",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:woz-dialogs:dlg-c4856974-a64e-46e4-94cd-85000bc67619",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -14674,6 +14957,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-d789fd75-b752-4a3d-8b75-1e08c4504caa",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-d7dbb82b-0596-43a6-894f-366ff58ce025",
       "categories": [
         "phone"
@@ -14894,6 +15183,12 @@
       "id": "taskmaster1:woz-dialogs:dlg-e1d70b2c-3f4b-4496-90b6-eeddc0a9c42b",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:woz-dialogs:dlg-e2462e69-4bb4-41f6-9c26-8e5038e4bb26",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -15712,15 +16007,15 @@
       ]
     }
   ],
-  "corpus_sha256": "f8d2dcc12ab7e14265d020cbb7d123118701ce91a931ab517dc643a456e27cf6",
+  "corpus_sha256": "b34ca9fcdfd1fa2d53080fc81802d749d295cd60e9121fe21e3bd71acebc6364",
   "lock_sha256": "5958692df77bc5016b96851856b4ebf9d19d66767a9383806afaf4a6c3285240",
   "tokens": {
-    "oasst2-v9": 1405717,
-    "abcd-v9": 2438610,
-    "gutenberg-v9": 31941571,
-    "taskmaster1-v9": 3284367,
-    "multiwoz22-v9": 2844507,
-    "total": 41914772,
+    "oasst2-v9": 1405723,
+    "abcd-v9": 2438612,
+    "gutenberg-v9": 31941568,
+    "taskmaster1-v9": 3268564,
+    "multiwoz22-v9": 2844509,
+    "total": 41898976,
     "tokenizer": {
       "sentencepiece": "0.2.1",
       "settings": {
@@ -15735,8 +16030,8 @@
         "shuffle_input_sentence": false,
         "max_sentence_length": 65536
       },
-      "vocab_sha256": "f3f0b8272c4069ceefdd784b257bb21622adde9006546e0b0b41bf3823b7a33f",
-      "corpus_sha256": "f8d2dcc12ab7e14265d020cbb7d123118701ce91a931ab517dc643a456e27cf6",
+      "vocab_sha256": "b904d0d94929c37f9cb4a58bb4cf20f980f600bf7664b1306306c87b5e92cc78",
+      "corpus_sha256": "b34ca9fcdfd1fa2d53080fc81802d749d295cd60e9121fe21e3bd71acebc6364",
       "note": "trained on this corpus for counting only, not v9-C's tokenizer; the vocabulary hash, not the model file's (which records its own path), identifies it"
     }
   }
