@@ -167,8 +167,10 @@ def train(lines, prefix, vocab):
                          "folder") from None
     try:  # the training text may hold MASSIVE text (a mix-* or v9-plus-* candidate's holds he-IL train, an en-only-*
         # candidate's does not; break test of 11be2f7, T3): it is removed whether the training succeeds or fails, but
-        # not if the process is killed (SIGKILL, as the OOM killer sends, or SIGTERM with no handler); the next run of
-        # this candidate in the folder then stops at it (break test of 204506d, R3)
+        # not if the process ends without running Python's finally: if it is killed (SIGKILL, as the OOM killer
+        # sends, or SIGTERM with no handler), or if SentencePiece aborts natively on an uncaught C++ exception (as
+        # under a memory or thread limit; break test of 11be2f7, T4). The next run of this candidate in the folder
+        # then stops at it (break test of 204506d, R3)
         f.write(data)
         f.flush()  # all of it in the file before the trainer reads it; f stays open until the text is removed
         digest = hashlib.sha256(data).hexdigest()  # of the bytes written, not of the file the path names after the
