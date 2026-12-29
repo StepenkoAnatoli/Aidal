@@ -310,7 +310,10 @@ def unsafe_loading(name, source, where=None, imported=None):
     for node in ast.walk(tree):
         if isinstance(node, (ast.Name, ast.Attribute)) and id(node) not in called:
             problems += [f"{where(node.lineno)}: {unsafe(key)}" for key in loads(node)]
-        if isinstance(node, ast.Constant) and isinstance(node.value, (str, bytes)):  # code subprocess or exec can run
+        # A string constant may be code that subprocess or exec runs, so each is read as shell text too. Only a
+        # constant is: a string built at run time (joined with +, str.join or a format) is not read (break test of
+        # 6a9df8e, H24; SECURITY.md, threat 5, says so).
+        if isinstance(node, ast.Constant) and isinstance(node.value, (str, bytes)):
             text = node.value.decode("latin-1") if isinstance(node.value, bytes) else node.value
             problems += [f"{where(node.lineno)}: {p.split(': ', 1)[1]}" for p in unsafe_loading_in_shell("", text)]
     skip = {id(x) for n in ast.walk(tree) for x in ([n.value] if isinstance(n, ast.Attribute) else [n.func]

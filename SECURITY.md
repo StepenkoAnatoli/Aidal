@@ -163,7 +163,9 @@ Wrong customer, an action nobody asked for, extra or missing fields.
   again (`_run_checkpoint`), so the checkpoints folder must not change during a check. `model/vast_v7.sh` and
   `model/Aidal.ipynb` use the platform's own torch, but both are records of old runs that refuse to train
   now: the notebook stops at its pinned commit, which has no `policy_gate.py`, and both run `v7.py`, which
-  stops in `policy_gate.refuse_historical`.
+  stops in `policy_gate.refuse_historical`. Each string constant in a tracked Python file is read as shell
+  text too, since `subprocess` or `exec` may run it, but Python code built at run time (a string joined with
+  `+`, `str.join` or a format) is not read.
 
 ### 6. Secrets in the repository or in logs
 
