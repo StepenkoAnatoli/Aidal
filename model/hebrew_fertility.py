@@ -257,9 +257,11 @@ def fertility(sp, texts):
 
 def measure(data, tokenizers):
     """tokenizers: {name: (model path, record)}. The vocabulary size and hash are the model file's; a file whose
-    hash is not its record's is refused. The hash covers the pieces and their scores, not the normalizer: a file with
-    the recorded pieces and another normalization rule is measured under the record (break test of 204506d, R10;
-    test_same_recipe_as_the_v9_counting_tokenizer checks the rule the candidates are trained with)."""
+    hash is not its record's is refused. The hash covers the pieces and their scores, not the normalizer, the trainer
+    spec or the piece types: a file with the recorded pieces and scores and another normalization rule, trainer spec
+    (treat_whitespace_as_suffix, for one) or piece type (a piece made USER_DEFINED, for one) is measured under the
+    record (break test of 204506d, R10, and of 11be2f7, T6; test_same_recipe_as_the_v9_counting_tokenizer checks the
+    trainer options the candidates are trained with)."""
     import sentencepiece as spm
     out = {}
     for name, (path, rec) in tokenizers.items():
