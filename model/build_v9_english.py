@@ -395,14 +395,18 @@ def taskmaster_dialogues(path, dropped=None):
         turns = [(who, clean(t)) for who, t in pairs if who in ("USER", "ASSISTANT", "SYSTEM")]
         # the ask is read from the turn just before and from the other side's last run of turns, blank turns left
         # out, as the record has them: an answer after "Sure.", an empty turn or a second agent turn still answers it
-        # (break test of 9c9c127, H5)
-        kinds, runs, last, prev = set(), {True: [], False: []}, None, ""
+        # (break test of 9c9c127, H5); and from that side's runs before it, back to the last one with a "?": an ask
+        # is carried across a run that asks nothing ("Sure, take your time."; break test of 4a22ae3, H3)
+        kinds, runs, last, prev = set(), {True: [], False: []}, None, ""  # each side's runs of turns, in order
         for who, t in turns:
             customer = who == "USER"
-            before = "\n".join([*runs[not customer], prev])
+            asker, back = runs[not customer], len(runs[not customer]) - 1
+            while back > 0 and "?" not in " ".join(asker[back]):
+                back -= 1
+            before = "\n".join([*(x for run in asker[max(back, 0):] for x in run), prev])
             # the turn alone and, where it goes on its side's run, joined with that run: a cue in one turn and its
             # value in the next train on adjacent lines ("I live at" / "77 Zibber Lane"; break test of 4a22ae3, H2)
-            for view in ([t, " ".join([*runs[customer], t])] if t and last == customer else [t]):
+            for view in ([t, " ".join([*runs[customer][-1], t])] if t and last == customer else [t]):
                 kinds |= set(private_data(view, phone_asked=bool(PHONE_ASKED.search(before))))
                 # a SYSTEM turn trains as "Agent:", so the address rule reads it as the agent's (break test of
                 # 4a22ae3, H7)
@@ -411,8 +415,9 @@ def taskmaster_dialogues(path, dropped=None):
                     kinds.add("address")
             if t:
                 if customer != last:  # this side speaks again: a new run
-                    runs[customer], last = [], customer
-                runs[customer].append(t)
+                    runs[customer].append([])
+                    last = customer
+                runs[customer][-1].append(t)
             prev = t
         found.append((did, text, sorted(kinds)))
     hit = {did for did, _, kinds in found if kinds}

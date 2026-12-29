@@ -5,15 +5,15 @@
   ],
   "records": {
     "gutenberg-v9": 21197,
-    "taskmaster1-v9": 10727
+    "taskmaster1-v9": 10719
   },
   "words": {
     "gutenberg-v9": 20258405,
-    "taskmaster1-v9": 2156476
+    "taskmaster1-v9": 2154817
   },
   "characters": {
     "gutenberg-v9": 115714533,
-    "taskmaster1-v9": 12092292
+    "taskmaster1-v9": 12083488
   },
   "duplicates_dropped": 4,
   "excluded_benchmark_overlap": [
@@ -4098,6 +4098,12 @@
       ]
     },
     {
+      "id": "taskmaster1:self-dialogs:dlg-889c14e5-6bb6-4164-8021-4dc716d6cb54",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:self-dialogs:dlg-88c5b3df-3a64-48a0-b504-9d7a8b955a77",
       "categories": [
         "phone"
@@ -4258,6 +4264,12 @@
       "id": "taskmaster1:self-dialogs:dlg-8d3b6c89-1392-4fe6-b879-302192326f02",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:self-dialogs:dlg-8d92db3a-d955-4394-a4d3-ade8dfebad29",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -5289,6 +5301,12 @@
       ]
     },
     {
+      "id": "taskmaster1:self-dialogs:dlg-af94d059-4c69-4313-8eb6-b21abda11de8",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:self-dialogs:dlg-afadfdd6-9b8a-46cf-b49b-c7ea4f57c545",
       "categories": [
         "id"
@@ -5787,6 +5805,18 @@
       "id": "taskmaster1:self-dialogs:dlg-bf141730-3916-4c0f-b4b9-6808743735b8",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:self-dialogs:dlg-bf9bd3f4-4dce-419b-be6a-785815cdd9d3",
+      "categories": [
+        "address"
+      ]
+    },
+    {
+      "id": "taskmaster1:self-dialogs:dlg-bfbfc2c9-e405-4d87-9f88-61548309308d",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -7103,6 +7133,12 @@
     },
     {
       "id": "taskmaster1:self-dialogs:dlg-ec7e1187-7a5c-451f-8ca8-ba349b192cc8",
+      "categories": [
+        "address"
+      ]
+    },
+    {
+      "id": "taskmaster1:self-dialogs:dlg-ec86b812-12cf-438d-b276-68b2a7946fdc",
       "categories": [
         "address"
       ]
@@ -13868,6 +13904,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-db118edc-327b-47b8-bc40-3eed03519478",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-db2b2453-5e4d-424c-8158-2b336ffadb00",
       "categories": [
         "phone"
@@ -14362,6 +14404,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-edc34307-7327-4d74-a914-0842e5edc50f",
+      "categories": [
+        "address"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-ee0ad6ac-4407-4c5d-961c-0787efcaac8a",
       "categories": [
         "phone"
@@ -14817,15 +14865,15 @@
       ]
     }
   ],
-  "corpus_sha256": "282d09fc5f91995e13e8e7ec88093895e5e5857e77c9f80ae9694d1009e4ae29",
+  "corpus_sha256": "e69df8149da5ebf31d2aac4b0dac35c88f1ce2f49b17f74a5ea10928e1babfc9",
   "lock_sha256": "5958692df77bc5016b96851856b4ebf9d19d66767a9383806afaf4a6c3285240",
   "tokens": {
     "oasst2-v9": 0,
     "abcd-v9": 0,
-    "gutenberg-v9": 31752308,
-    "taskmaster1-v9": 3290400,
+    "gutenberg-v9": 31751684,
+    "taskmaster1-v9": 3287877,
     "multiwoz22-v9": 0,
-    "total": 35042708,
+    "total": 35039561,
     "tokenizer": {
       "sentencepiece": "0.2.1",
       "settings": {
@@ -14840,8 +14888,8 @@
         "shuffle_input_sentence": false,
         "max_sentence_length": 65536
       },
-      "vocab_sha256": "c226d93eed400f5961f02d539a9c8ba17a4c3676e00357b2f92ddc76dc5b1785",
-      "corpus_sha256": "282d09fc5f91995e13e8e7ec88093895e5e5857e77c9f80ae9694d1009e4ae29",
+      "vocab_sha256": "ab9500e970426d39f65d37010a4b62265862980d936a36761fa8048a6ad8c65b",
+      "corpus_sha256": "e69df8149da5ebf31d2aac4b0dac35c88f1ce2f49b17f74a5ea10928e1babfc9",
       "note": "trained on this corpus for counting only, not v9-C's tokenizer; the vocabulary hash, not the model file's (which records its own path), identifies it"
     }
   }

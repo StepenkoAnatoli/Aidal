@@ -1848,6 +1848,27 @@ class PrivacyFilterTests(unittest.TestCase):
         self.assertEqual([k[0] for k in kept], ["table"])
         self.assertEqual(dropped, [(k, kinds) for k, (_, kinds) in cases.items()])
 
+    def test_an_ask_is_carried_across_the_asker_s_runs_that_ask_nothing(self):
+        # break test of 4a22ae3, H3: the ask was read from the other side's last run only, so an answer after a filler
+        # pair ("Hold on." / "Sure, take your time.") was read with no ask
+        cases = {"address": [("ASSISTANT", "Where should the frindle van pick you up?"), ("USER", "Hold on, Zub."),
+                             ("ASSISTANT", "Sure, take your time."), ("USER", "77 Zibber Lane.")],
+                 "phone": [("ASSISTANT", "What phone number should the blorvat go under?"), ("USER", "One moment."),
+                           ("ASSISTANT", "No problem."), ("USER", "555-0142.")],
+                 "phone-twice": [("ASSISTANT", "What number can we reach you at, Zub?"), ("USER", "Wait."),
+                                 ("ASSISTANT", "Okay."), ("USER", "Still looking for it."), ("ASSISTANT", "Fine."),
+                                 ("USER", "555-0177.")]}
+        others = {"moved-on": [("ASSISTANT", "What's the best number for the frindle order?"), ("USER", "Later."),
+                               ("ASSISTANT", "Anything else for the frindle?"), ("USER", "555-0199.")]}
+        dropped = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "self-dialogs.json"
+            path.write_text(json.dumps([{"conversation_id": k, "utterances": [{"speaker": s, "text": t} for s, t in v]}
+                                        for k, v in {**cases, **others}.items()]))
+            kept = list(b.taskmaster_dialogues(path, dropped=dropped))
+        self.assertEqual([k[0] for k in kept], ["moved-on"])  # the agent's last run asks something else
+        self.assertEqual(dropped, [(k, [k.split("-")[0]]) for k in cases])
+
 
 class SourceSelectionTests(unittest.TestCase):
     def setUp(self):
