@@ -153,7 +153,14 @@ Wrong customer, an action nobody asked for, extra or missing fields.
   loading. `generate.load` checks the tokenizer's
   hash against the one the checkpoint records, when it records one, before SentencePiece reads it.
 - **Gaps:** no checkpoint is compared with an expected hash before it is loaded: rescoring records the
-  hashes after downloading, and the owner compares them by hand (RESCORE.md). `model/vast_v7.sh` and
+  hashes after downloading, and the owner compares them by hand (RESCORE.md). `generate.load` checks the
+  tokenizer's SHA-256 against the checkpoint's recorded `tokenizer_sha256`, when the checkpoint records one,
+  by reading the tokenizer through its path; SentencePiece then opens that path separately, so a file replaced
+  between the two is loaded unchecked, and a checkpoint without `tokenizer_sha256` gets no tokenizer check
+  (break test of 6a9df8e, H22). `model/generate.py` is frozen with benchmark v1, so closing this needs a new
+  loader version, not a change to the frozen file. `model/rescore_check.py` has the same interval: it checks
+  the files' hashes against `files.sha256`, then opens the tokenizer and loads the checkpoint by their paths
+  again (`_run_checkpoint`), so the checkpoints folder must not change during a check. `model/vast_v7.sh` and
   `model/Aidal.ipynb` use the platform's own torch, but both are records of old runs that refuse to train
   now: the notebook stops at its pinned commit, which has no `policy_gate.py`, and both run `v7.py`, which
   stops in `policy_gate.refuse_historical`.

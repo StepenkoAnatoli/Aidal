@@ -189,13 +189,17 @@ def main():
     sp_meta = os.path.join(args.out, "tokenizer-meta.json")
     train_hash = split_manifest["train_sha256"]
     if args.tokenizer_from:
-        import shutil
         source = os.path.join(args.tokenizer_from, "tokenizer.model")
-        source_hash = file_sha256(source)
+        with open(source, "rb") as f:  # read once, so the bytes copied are the bytes checked (break test of 6a9df8e, H22)
+            source_bytes = f.read()
+        source_hash = hashlib.sha256(source_bytes).hexdigest()
+        if source_hash != run.get("tokenizer_sha256"):
+            raise SystemExit("Stop: the tokenizer changed after it was checked against the run file")
         if not os.path.exists(sp_model):
             if args.resume:
                 raise ValueError("resume requires the original matching tokenizer")
-            shutil.copyfile(source, sp_model + ".tmp")
+            with open(sp_model + ".tmp", "wb") as f:
+                f.write(source_bytes)
             os.replace(sp_model + ".tmp", sp_model)
         if file_sha256(sp_model) != source_hash:
             raise ValueError("copied tokenizer differs from source")
