@@ -1,0 +1,120 @@
+{
+  "topic": "Facts the break test of Aidal PR 37 at 6a9df8e could not observe: how GitHub Actions runs a shell: python step, whether the github context carries the token, case in workflow keys, reusable workflows in another repository and action paths; whether IPython's %time, %timeit and %prun run their statement as Python and how it joins a continued ! or % line; the OpenPGP and PuTTY private key headers",
+  "notes": "Fill queries and urls BEFORE collecting - every scrape spends a credit. q is the search query, why records which unknown in research/DISCOVERY.md it closes, prefer lists the official domains that carry the fact. depth sets the scrapes per run (probe 2, quick 4, normal 10, deep 25); maxScrapes can only lower that.",
+  "depth": "deep",
+  "refreshDays": 30,
+  "limit": 8,
+  "perQuery": 3,
+  "maxScrapes": 20,
+  "prefer": [
+    "docs.github.com",
+    "raw.githubusercontent.com/actions",
+    "raw.githubusercontent.com/ipython",
+    "ipython.readthedocs.io",
+    "www.rfc-editor.org",
+    "the.earth.li"
+  ],
+  "queries": [],
+  "urls": [
+    {
+      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax",
+      "why": "U-1: jobs.<job_id>.steps[*].shell and the python shell; U-5: the keys uses and permissions and the permission levels, and anything said of case; U-6: jobs.<job_id>.uses for a reusable workflow in another repository and the {owner}/{repo}/{path}@{ref} action form",
+      "type": "P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/actions/runner/v2.321.0/src/Runner.Worker/Handlers/ScriptHandlerHelpers.cs",
+      "why": "U-1: the runner's own table of shells and the command line each runs a step's script with, python among them, at the v2.321.0 tag",
+      "type": "P"
+    },
+    {
+      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/contexts",
+      "why": "U-2: whether the github context holds github.token, and what the page says of printing a whole context such as toJSON(github)",
+      "type": "P"
+    },
+    {
+      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/expressions",
+      "why": "U-2: what toJSON(value) returns; U-5: what the page says of case",
+      "type": "P"
+    },
+    {
+      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows",
+      "why": "U-5: how event names such as pull_request_target are spelled, and anything said of case",
+      "type": "P"
+    },
+    {
+      "url": "https://docs.github.com/en/actions/using-workflows/reusing-workflows",
+      "why": "U-6: calling a reusable workflow in another repository, who may, and whose code and context then run",
+      "type": "P"
+    },
+    {
+      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/reusable-workflows",
+      "why": "U-6: the reference for reusable workflows: access, the github context of a called workflow",
+      "type": "P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/actions/runner/v2.321.0/src/Sdk/DTPipelines/Pipelines/ObjectTemplating/PipelineTemplateConverter.cs",
+      "why": "U-6: how the runner's step converter splits a uses: value into repository and path; U-5: how it matches step keys",
+      "type": "P"
+    },
+    {
+      "url": "https://ipython.readthedocs.io/en/stable/interactive/magics.html",
+      "why": "U-3: IPython's documentation of %time, %timeit, %%timeit and %prun, at the version the stable docs serve (named from the page); U-4: anything it says of continued lines",
+      "type": "P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/ipython/ipython/9.0.0/IPython/core/magics/execution.py",
+      "why": "U-3: the docstrings and code of %time, %timeit and %prun at the 9.0.0 tag the check cites: their options, and the namespace their statement runs in",
+      "type": "P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/ipython/ipython/9.0.0/IPython/core/magic.py",
+      "why": "U-3: parse_options at the 9.0.0 tag: what a magic does with an option it does not list (the -s of %%timeit)",
+      "type": "P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/ipython/ipython/9.0.0/IPython/core/inputtransformer2.py",
+      "why": "U-4: whether IPython 9.0.0's input transformer joins a ! or % line ending in a backslash with the next line",
+      "type": "P"
+    },
+    {
+      "url": "https://ipython.readthedocs.io/en/stable/config/inputtransforms.html",
+      "why": "U-4: IPython's documentation of its input transformations",
+      "type": "P"
+    },
+    {
+      "url": "https://www.rfc-editor.org/rfc/rfc9580.txt",
+      "why": "U-7: OpenPGP's armor header lines, the private key block's among them (RFC 9580, the current OpenPGP RFC)",
+      "type": "P"
+    },
+    {
+      "url": "https://www.rfc-editor.org/rfc/rfc4880.txt",
+      "why": "U-7: the armor header lines in RFC 4880, which RFC 9580 obsoletes",
+      "type": "P"
+    },
+    {
+      "url": "https://the.earth.li/~sgtatham/putty/latest/htmldoc/",
+      "why": "U-7: the PuTTY manual's contents at its latest release: which appendix documents the PPK file format, and the release",
+      "type": "P"
+    },
+    {
+      "url": "https://the.earth.li/~sgtatham/putty/latest/htmldoc/AppendixH.html",
+      "why": "U-7: the PuTTY manual's PPK file format appendix: the first line of a .ppk file",
+      "type": "P"
+    },
+    {
+      "url": "https://the.earth.li/~sgtatham/putty/0.85/htmldoc/AppendixC.html",
+      "why": "U-7: the PPK file format appendix of the PuTTY 0.85 manual (Appendix C there; Appendix H is the authentication plugin protocol): the first line of a .ppk file",
+      "type": "P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/ipython/ipython/9.19.0/IPython/core/magics/execution.py",
+      "why": "U-3: the %time, %timeit and %prun docstrings and code at 9.19.0, the version ipython.readthedocs.io/en/stable serves",
+      "type": "P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/ipython/ipython/9.19.0/IPython/core/inputtransformer2.py",
+      "why": "U-4: the continued-line handling of ! and % lines at 9.19.0, the version the stable docs serve",
+      "type": "P"
+    }
+  ]
+}
