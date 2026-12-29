@@ -10,8 +10,9 @@ Results: [`hebrew/fertility.json`](hebrew/fertility.json); the commands are unde
 On MASSIVE 1.1's he-IL test split (2,974 utterances), with the same utterances in en-US for comparison:
 
 - **The tokenizer v9 counts with** (6,000 pieces, trained on the English v9 corpus) spells Hebrew at **7.015 tokens
-  per word** and 0.711 characters per token, and **53.0% of its Hebrew pieces are byte fallback**. The same utterances
-  in English take 1.334 tokens per word, so Hebrew needs **4.34 times the tokens** of English.
+  per word** and 0.711 characters per token, and **53.0% of all the pieces it spells he-IL test with are byte
+  fallback**. The same utterances in English take 1.334 tokens per word, so Hebrew needs **4.34 times the tokens** of
+  English.
 - **Every `mix` candidate**, in which he-IL's train split is 10%, 25% or 50% of the training characters, has all 27
   Hebrew letters as pieces and spells he-IL test at **1.16 to 1.62 tokens per word**, with at most 0.05% byte fallback on
   any split (the largest, `mix-he50-v16000` on dev, is 6 byte pieces in 13,290 tokens, 0.045%, counted for the break
@@ -27,8 +28,8 @@ On MASSIVE 1.1's he-IL test split (2,974 utterances), with the same utterances i
 - **These figures bound corpus fertility; they do not predict it.** MASSIVE is short, lower-case voice-assistant
   commands with no digits and almost no punctuation, and the candidates learned their Hebrew pieces from the same
   domain (the train split) that the test split comes from. On the 156 Hebrew prompts of business benchmark v1, which
-  are out of that domain, the same candidates leave 4.8% to 6.1% of the Hebrew pieces as byte fallback (see
-  "Out of domain" below).
+  are out of that domain, the same candidates leave 4.8% to 6.1% of all the pieces they spell those prompts with as
+  byte fallback, the pieces of the English `User: … Aidal:` template included (see "Out of domain" below).
 
 Not measured: **the tokenizer of the trained checkpoints (v7-C, v8-A, v8-B).** It is on the owner's Modal volumes,
 which this session cannot reach. The superseded research note's stand-in for it (about 10 Hebrew tokens per word, 88%
