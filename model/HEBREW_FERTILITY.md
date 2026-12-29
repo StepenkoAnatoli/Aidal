@@ -14,7 +14,9 @@ On MASSIVE 1.1's he-IL test split (2,974 utterances), with the same utterances i
   in English take 1.334 tokens per word, so Hebrew needs **4.34 times the tokens** of English.
 - **Every `mix` candidate**, in which he-IL's train split is 10%, 25% or 50% of the training characters, has all 27
   Hebrew letters as pieces and spells he-IL test at **1.16 to 1.62 tokens per word**, with at most 0.05% byte fallback on
-  any split. 8,000 pieces with 25% Hebrew: 1.349 tokens per word.
+  any split (the largest, `mix-he50-v16000` on dev, is 6 byte pieces in 13,290 tokens, 0.045%, counted for the break
+  test of 204506d; the dev table prints it as 0.1%: fertility.json keeps the share to four places, 0.0005, and the
+  table prints one). 8,000 pieces with 25% Hebrew: 1.349 tokens per word.
 - **What Hebrew costs English**, against an English-only tokenizer of the same size trained on the same English text:
   +0.9% to +2.1% more English tokens at 10% Hebrew, +1.8% to +4.7% at 25%, +2.9% to +8.0% at 50%. At 25% and 50% the
   cost falls as the vocabulary grows (at 10% it is uneven). 8,000 pieces with 25% Hebrew: +4.2%.
