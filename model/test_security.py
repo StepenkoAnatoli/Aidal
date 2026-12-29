@@ -115,13 +115,18 @@ def shell_sources(files, root=ROOT):
 TORCH_LOADS = {("torch", "load"), ("torch", "serialization", "load")}
 ALLOWLIST = {("torch", "serialization", "add_safe_globals"), ("torch", "serialization", "safe_globals")}
 # Each loader that can run code from the file it reads, and the keyword whose literal value makes a call read data
-# only (numpy.load reads no pickle while allow_pickle is also left out); None where no keyword does.
+# only (numpy.load and read_array read no pickle while allow_pickle is also left out, and not given by position: it is
+# numpy.load's third parameter and read_array's second, the number after it); None where no keyword does.
+# torch.distributed.checkpoint's load and load_state_dict unpickle the checkpoint's .metadata (break test of 6a9df8e,
+# H23, seen with torch 2.8.0, as read_array's allow_pickle=True was with numpy 2.5.3).
 LOADERS = {**dict.fromkeys(TORCH_LOADS | {("torch", "hub", "load_state_dict_from_url"),
                                          ("torch", "utils", "model_zoo", "load_url")}, ("weights_only", True)),
-           ("numpy", "load"): ("allow_pickle", False), **dict.fromkeys([
+           ("numpy", "load"): ("allow_pickle", False, 2),
+           ("numpy", "lib", "format", "read_array"): ("allow_pickle", False, 1), **dict.fromkeys([
                ("pandas", "read_pickle"), ("torch", "hub", "load"), ("torch", "jit", "load"),
                ("torch", "package", "PackageImporter"), ("torch", "serialization", "_load"),
-               ("multiprocessing", "reduction", "ForkingPickler"), *ALLOWLIST])}
+               ("multiprocessing", "reduction", "ForkingPickler"), ("torch", "distributed", "checkpoint", "load"),
+               ("torch", "distributed", "checkpoint", "load_state_dict"), *ALLOWLIST])}
 PICKLE_FAMILY = {"pickle", "_pickle", "cPickle", "dill", "cloudpickle", "joblib", "shelve"}
 MODULES = {key[:i] for key in LOADERS for i in range(1, len(key))}  # the modules a loader is reached through
 DYNAMIC = {"__import__", "builtins.__import__", "importlib.import_module", "importlib.__import__", "sys.modules.get",
@@ -200,8 +205,8 @@ def unsafe_loading(name, source, where=None):
             return f"{name} used other than in a call, so {rule[0]} goes unread"
         given = [k.value for k in call.keywords if k.arg == rule[0]]
         safe = (isinstance(given[0], ast.Constant) and given[0].value is rule[1] if given else rule[1] is False
-                and len(call.args) < 3 and all(k.arg for k in call.keywords)  # numpy.load: left out, and not set
-                and not any(isinstance(a, ast.Starred) for a in call.args))  # by ** or a third positional argument
+                and len(call.args) <= rule[2] and all(k.arg for k in call.keywords)  # left out, and not set by **
+                and not any(isinstance(a, ast.Starred) for a in call.args))  # or by a positional argument at its place
         return None if safe else f"{name} without {rule[0]}={rule[1]}"
     called = set()
     for node in ast.walk(tree):
@@ -841,6 +846,22 @@ class CheckpointLoadingTests(unittest.TestCase):
                     "import pkgutil\nf = pkgutil.resolve_name('os.path:join')"):
             with self.subTest(src):
                 self.assertEqual(unsafe_loading("planted", src), [])
+
+    def test_numpy_read_array_and_torch_distributed_checkpoint_loads_are_found(self):
+        # Break test of 6a9df8e, H23: numpy 2.5.3's np.lib.format.read_array with allow_pickle=True and torch 2.8.0's
+        # torch.distributed.checkpoint.load each ran a file's payload (seen), and neither was looked for.
+        bad = {"import numpy as np\nnp.lib.format.read_array(f, allow_pickle=True)": 1,
+               "import numpy as np\nnp.lib.format.read_array(f, True)": 1,
+               "from numpy.lib.format import read_array\nread_array(f)": 1,
+               "import torch.distributed.checkpoint as dcp\ndcp.load(sd, checkpoint_id=p)": 1,
+               "import torch\ntorch.distributed.checkpoint.load_state_dict(sd, r)": 1,
+               "import numpy as np\nnp.lib.format.read_array(f)\nnp.lib.format.read_array(f, allow_pickle=False)": 0,
+               "import torch\nm = torch.nn.Linear(2, 2)\nm.load_state_dict(s)": 0}
+        for src, n in bad.items():
+            with self.subTest(src):
+                self.assertEqual(len(unsafe_loading("planted", src)), n)
+        self.assertEqual(unsafe_loading("planted", "import torch.distributed.checkpoint as dcp\ndcp.load(sd)"),
+                         ["planted:2: torch.distributed.checkpoint.load, which can run code from the file it loads"])
 
     def test_a_widened_weights_only_allowlist_is_found(self):
         # Break test of 1da422d, H14: after add_safe_globals or inside safe_globals, torch 2.8.0's weights_only=True
