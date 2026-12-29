@@ -321,15 +321,32 @@ def unsafe_loading_in_shell(name, text):
     All of the text, and each body bash changes, is also searched by name for calls of torch.load and
     torch.serialization.load, each call read by call_passes_weights_only, and for imports of a pickle-family
     module, and so is the text as the shell joins its words and, at a \\-newline (quoted or not), its lines. A problem
-    two readings find on one line counts once."""
+    two readings find on one line counts once. A name is matched across readings by where it starts in the text."""
     parsed, texts = Counter(), [(0, text)]
+
+    def cut(part, at, pattern):
+        """part without what pattern matches (but its group 1, when that matched), and the offset in text of each
+        character left."""
+        out, left, last = [], [], 0
+        for c in re.finditer(pattern, part):
+            keep = c.span(1) if c.lastindex else (c.end(), c.end())
+            out += [part[last:c.start()], part[keep[0]:keep[1]]]
+            left += at[last:c.start()] + at[keep[0]:keep[1]]
+            last = c.end()
+        return "".join(out + [part[last:]]), left + at[last:]
+    readings = [(text, list(range(len(text))))]  # each text a name is read in, and where its characters are in text
     for m in filter(None, (HEREDOC.match(text, at.start()) for at in re.finditer("<<", text))):
         delimiter = "".join("".join(part) for part in re.findall(r"\\(.)|'([^']*)'|\"([^\"]*)\"|(.)", m.group(2)))
         lines = [line.lstrip("\t") if m.group(1) else line for line in text[m.end():].split("\n")]
         body = "\n".join(lines[:lines.index(delimiter) if delimiter in lines else len(lines)]) + "\n"
         first = text.count("\n", 0, m.end())
         if not re.search(r"['\"\\]", m.group(2)) and bash_body(body) != body:
-            body = bash_body(body)
+            at, o = [], m.end()
+            for line in text[m.end():].split("\n")[:body.count("\n")]:
+                at += range(o + (len(line) - len(line.lstrip("\t")) if m.group(1) else 0), o + len(line) + 1)
+                o += len(line) + 1
+            readings.append(cut(body, at, r"\\([\\$`])|\\\n"))  # as bash_body reads it; its moving of the newlines
+            body = bash_body(body)                               # a \-newline lost changes no name's start
             texts.append((first, body))
         try:
             parsed |= Counter(unsafe_loading(name, body, lambda n, first=first: f"{name}:{n + first}"))
@@ -346,10 +363,10 @@ def unsafe_loading_in_shell(name, text):
                          + [f"{name}:{first + part.count(chr(10), 0, m.start()) + 1}: imports {m.group(1)}, "
                             "which can run code from the file it loads" for m in SHELL_PICKLE.finditer(part)])
 
-    def names(part, row=None):
-        row = row or (lambda at: part.count("\n", 0, at) + 1)
-        return Counter([(row(m.start()), "torch.load") for m in SHELL_LOAD.finditer(part)]
-                       + [(row(m.start()), f"imports {m.group(1)}") for m in SHELL_PICKLE.finditer(part)])
+    def places(part, at):
+        """Each name in part: where in text it starts, and what it is."""
+        return ({(at[m.start()], "torch.load") for m in SHELL_LOAD.finditer(part)}
+                | {(at[m.start()], f"imports {m.group(1)}") for m in SHELL_PICKLE.finditer(part)})
 
     def continued(part):
         """part without its \\-newlines, as the shell joins lines, and the row of part that an offset in it is on."""
@@ -357,12 +374,12 @@ def unsafe_loading_in_shell(name, text):
         part = part.replace("\\\n", "")
         return part, lambda at: part.count("\n", 0, at) + 1 + bisect.bisect_right(cuts, at)
     # A name the shell joins (the text without quotes, backslashes and \-newlines, each name on the row it starts on)
-    # that neither the text as written nor a heredoc body bash changes holds, and an expansion inside a torch.load
-    # name, are names this check cannot read.
-    found = Counter()  # the most names one reading holds on a row: a name that two readings hold is one name
-    for first, part in texts:
-        found |= Counter((first + row, what) for row, what in names(part).elements())
-    split = names(*continued(re.sub(r"\$(?=['\"])|['\"]|\\(?=[^\n])", "", text))) - found
+    # that neither the text as written nor a heredoc body bash changes holds where it starts, and an expansion inside
+    # a torch.load name, are names this check cannot read. A whole name that the shell merges into a longer word
+    # (my'"torch.load) starts where no joined name does, so it cancels none (break test of 6a9df8e, H10).
+    joined = places(*cut(*cut(text, readings[0][1], r"\$(?=['\"])|['\"]|\\(?=[^\n])"), r"\\\n"))
+    split = Counter((text.count("\n", 0, at) + 1, what)
+                    for at, what in joined - {p for part, at in readings for p in places(part, at)})
     part, row = continued(text)
     split.update((row(m.start()), "torch.load")
                  for m in re.finditer(r"\btorch\s*\.\s*(?:serialization\s*\.\s*)?[\w'\"\\]*\$", part))
@@ -987,6 +1004,20 @@ class CheckpointLoadingTests(unittest.TestCase):
                                   "cannot read"])
         safe = "python3 -c \\\n  \"import torch; torch.load('c', weights_only=True)\"\necho \\\n  done"
         self.assertEqual(unsafe_loading_in_shell("x.sh", safe), [])
+
+    def test_a_whole_name_the_shell_merges_into_a_longer_word_cancels_no_split_name(self):
+        # Break test of 6a9df8e, H10: names were matched by row, so my'"torch.load(..., weights_only=True), which the
+        # shell hands python3 as mytorch.load, cancelled the split torch.lo"'ad(q) on its row. bash 5.2.21 hands
+        # python3 'mytorch.load(p, weights_only=True); torch.load(q)' (seen).
+        split = ["x.sh:1: torch.load split by shell quoting or expansion, which this check cannot read"]
+        text = planted("python3 -c 'import torch as mytorch; import torch; my'\"", "torch.lo", "ad(p, weights_only=True); ",
+                       "torch.lo", "\"'ad(q)'")
+        self.assertEqual(unsafe_loading_in_shell("x.sh", text), split)
+        text = planted("python3 -c 'import torch; '\"", "torch.lo", "ad(p, weights_only=True); torch.lo",
+                       "\"'ad(q, weights_only=True)'")
+        self.assertEqual(unsafe_loading_in_shell("x.sh", text), split)  # split, though it is safe: fail closed
+        text = planted("python3 -c \"import torch; torch.lo", "ad(p, weights_only=True)\"")
+        self.assertEqual(unsafe_loading_in_shell("x.sh", text), [])
 
     def test_a_split_name_beside_a_whole_one_in_a_heredoc_body_bash_changes_is_a_problem(self):
         # Break test of 6a9df8e, H1: a body that bash changes (here \$ becomes $) was read twice, as written and as bash
