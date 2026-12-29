@@ -334,6 +334,16 @@ SHELL_LOAD = re.compile(r"\btorch\s*\.\s*(?:serialization\s*\.\s*)?load\s*\(")
 HEREDOC = re.compile(r"(?<!<)<<(-?)(?!<)[ \t]*((?:[^\s<>|&;()'\"\\]|\\.|'[^'\n]*'|\"[^\"\n]*\")+)[^\n]*\n")
 SHELL_PICKLE = re.compile(r"\b(?:from\s+|import\s+(?:[\w.]+(?:\s+as\s+\w+)?\s*,\s*)*)(%s)\b"
                           % "|".join(sorted(PICKLE_FAMILY)))
+# A shell expansion, as far as this check reads one: ${...}, $(...) with one level of parentheses inside, `...`, a
+# variable (bash reads every word character after the $ as its name) or a special parameter.
+EXPANSION = r"\$\{[^}\n]*\}|\$\((?:[^()\n]|\([^()\n]*\))*\)|`[^`\n]*`|\$\w+(?!\w)|\$[@*#?$!-]"
+# A name with an expansion in or before it, which no reading of the text can know: ${T}.load(, tor${X}ch.load(,
+# $(echo torch).load(, import pic${X}kle (break test of 6a9df8e, H7). A from is an import only with the import after
+# its name, as Python reads it, so prose such as "copies from `raw`" in a docstring is none.
+EXPANDED_LOAD = re.compile(rf"(?:\w|{EXPANSION})*(?:{EXPANSION})(?:\w|{EXPANSION})*"
+                           r"\s*\.\s*(?:serialization\s*\.\s*)?load\s*\(")
+EXPANDED_IMPORT = re.compile(rf"\bimport\s+(?:[\w.]+(?:\s+as\s+\w+)?\s*,\s*)*[\w.]*(?:{EXPANSION})"
+                             rf"|\bfrom\s+[\w.]*(?:{EXPANSION})(?:[\w.]|{EXPANSION})*\s+import\b")
 
 
 def call_passes_weights_only(text):
@@ -428,12 +438,16 @@ def unsafe_loading_in_shell(name, text):
     # that neither the text as written nor a heredoc body bash changes holds where it starts, and an expansion inside
     # a torch.load name, are names this check cannot read. A whole name that the shell merges into a longer word
     # (my'"torch.load) starts where no joined name does, so it cancels none (break test of 6a9df8e, H10).
-    joined = places(*cut(*cut(text, readings[0][1], r"\$(?=['\"])|['\"]|\\(?=[^\n])"), r"\\\n"))
+    bare = cut(*cut(text, readings[0][1], r"\$(?=['\"])|['\"]|\\(?=[^\n])"), r"\\\n")
+    joined = places(*bare)
     split = Counter((text.count("\n", 0, at) + 1, what)
                     for at, what in joined - {p for part, at in readings for p in places(part, at)})
     part, row = continued(text)
     split.update((row(m.start()), "torch.load")
                  for m in re.finditer(r"\btorch\s*\.\s*(?:serialization\s*\.\s*)?[\w'\"\\]*\$", part))
+    expanded = {(text.count("\n", 0, bare[1][m.start()]) + 1, what) for pattern, what in
+                ((EXPANDED_LOAD, "torch.load"), (EXPANDED_IMPORT, "an import")) for m in pattern.finditer(bare[0])}
+    split.update(expanded - set(split))
     named.update(f"{name}:{row}: {what} split by shell quoting or expansion, which this check cannot read"
                  for (row, what), n in split.items() for _ in range(n))
     return list((parsed | named).elements())
@@ -1086,6 +1100,29 @@ class CheckpointLoadingTests(unittest.TestCase):
         self.assertEqual(unsafe_loading_in_shell("x.sh", text), split)  # split, though it is safe: fail closed
         text = planted("python3 -c \"import torch; torch.lo", "ad(p, weights_only=True)\"")
         self.assertEqual(unsafe_loading_in_shell("x.sh", text), [])
+
+    def test_an_expansion_in_or_before_a_name_is_a_problem(self):
+        # Break test of 6a9df8e, H7: only an expansion after torch. was looked for, so these passed, though bash
+        # 5.2.21 hands python3 torch.load(p) or import pickle for each (seen; X unset, T=torch).
+        load = "x.sh:{}: torch.load split by shell quoting or expansion, which this check cannot read"
+        cases = {planted('python3 -c "import torch; tor${X}ch.lo', 'ad(p)"'): [load.format(1)],
+                 planted('python3 -c "import torch; torch${X}.lo', 'ad(p)"'): [load.format(1)],
+                 planted('python3 -c "import torch; tor`true`ch.lo', 'ad(p)"'): [load.format(1)],
+                 planted('T=torch\npython3 -c "import torch; ${T}.lo', 'ad(p)"'): [load.format(2)],
+                 planted('python3 -c "import torch; $(echo torch).lo', 'ad(p)"'): [load.format(1)],
+                 planted('python3 -c "import torch; "$T".lo', 'ad(p)"'): [load.format(1)],
+                 planted("python3 -c 'import pi", "c'\"${X}\"'kle'"):
+                 ["x.sh:1: an import split by shell quoting or expansion, which this check cannot read"],
+                 planted('python3 -c "import os, pi', 'c${X}kle"'):
+                 ["x.sh:1: an import split by shell quoting or expansion, which this check cannot read"],
+                 planted('python3 -c "from pi', 'c${X}kle import loads"'):
+                 ["x.sh:1: an import split by shell quoting or expansion, which this check cannot read"],
+                 "echo the copies from `ls raw`, fetched": [],
+                 planted('python3 -c "import torch; torch.lo', 'ad(p, weights_only=True)"; echo "$HOME"'): [],
+                 'python3 -c "import json; print($X)"': []}
+        for text, expected in cases.items():
+            with self.subTest(text):
+                self.assertEqual(unsafe_loading_in_shell("x.sh", text), expected)
 
     def test_a_split_name_beside_a_whole_one_in_a_heredoc_body_bash_changes_is_a_problem(self):
         # Break test of 6a9df8e, H1: a body that bash changes (here \$ becomes $) was read twice, as written and as bash
