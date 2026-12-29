@@ -118,6 +118,27 @@ class HebrewFertilityTests(unittest.TestCase):
             with self.assertRaises(SystemExit):  # b's record, a's file: a copied or replaced model
                 hf.measure(massive(), {"b": (tmp / "a.model", b)})
 
+    def test_a_second_run_of_the_same_candidate_in_the_folder_is_stopped(self):
+        # break test of 204506d, R4: a second run training the same candidate in the same --out while the first
+        # trained rewrote the first one's training text and model, and removed the text before the first hashed it
+        real, mine = spm.SentencePieceTrainer.train, []
+
+        def first(*a, **k):
+            real(*a, **k)
+            if not mine:
+                mine.append(hf.vocab_sha256(spm.SentencePieceProcessor(model_file=f"{k['model_prefix']}.model")))
+                with self.assertRaisesRegex(SystemExit, "another run is training"):
+                    hf.train(english_lines(250) + hebrew_lines(50), Path(k["model_prefix"]), 420)
+        lines = english_lines(300)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(spm.SentencePieceTrainer, "train", first):
+            rec = hf.train(lines, Path(tmp) / "x", 400)
+            left = sorted(p.name for p in Path(tmp).iterdir())
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "t").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            given = hf.sha256(Path(tmp) / "t")
+        self.assertEqual((rec["training_text_sha256"], rec["vocab_sha256"]), (given, mine[0]))
+        self.assertEqual(left, ["x.model", "x.vocab"])
+
     def test_a_failed_training_leaves_no_training_text(self):
         # break test of 58ca942, H10: a vocabulary larger than the text supports is recorded as failed, for the
         # full-corpus candidate too, and the training text (English plus he-IL train) is not left in --out

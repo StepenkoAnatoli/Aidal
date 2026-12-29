@@ -139,13 +139,21 @@ def english_sample(lines, chars):
 def train(lines, prefix, vocab):
     import sentencepiece as spm
     text = Path(f"{prefix}.input.txt")
+    try:  # made here or refused, so that a second run training this candidate in this folder cannot rewrite or
+        f = open(text, "x", encoding="utf-8")  # remove it (break test of 204506d, R4)
+    except FileExistsError:
+        raise SystemExit(f"Stop: {text} exists: another run is training {Path(prefix).name} in this folder, or a run "
+                         "that was killed left it (it holds MASSIVE he-IL train); remove it if no other run uses the "
+                         "folder") from None
     try:  # the training text holds MASSIVE text: it is removed whether the training succeeds or not
-        text.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        with f:
+            f.write("\n".join(lines) + "\n")
         spm.SentencePieceTrainer.train(input=str(text), model_prefix=str(prefix), minloglevel=2, **settings(vocab))
         digest = sha256(text)
+        sp = spm.SentencePieceProcessor(model_file=f"{prefix}.model")  # while the text is held, so that no other run
+        # of this candidate can have started
     finally:
         text.unlink(missing_ok=True)
-    sp = spm.SentencePieceProcessor(model_file=f"{prefix}.model")
     return {"model": f"{Path(prefix).name}.model", "vocab_size": sp.get_piece_size(), "vocab_sha256": vocab_sha256(sp),
             "training_text_sha256": digest}
 
