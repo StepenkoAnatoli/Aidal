@@ -1036,6 +1036,21 @@ class CheckpointLoadingTests(unittest.TestCase):
         self.assertEqual(unsafe_loading("planted", "import torch.distributed.checkpoint as dcp\ndcp.load(sd)"),
                          ["planted:2: torch.distributed.checkpoint.load, which can run code from the file it loads"])
 
+    def test_each_listed_pickle_module_dynamic_import_and_getattr_is_found(self):
+        # Break test of 6a9df8e, H12: these members were named by no planted case, so a test_security.py with any one
+        # of them removed passed every test (ce_h12_mutation_later.py --run, 14 of 14).
+        for module in ("_pickle", "cPickle", "cloudpickle", "joblib", "shelve"):
+            with self.subTest(module):
+                self.assertEqual(unsafe_loading("planted", planted("import ", module)),
+                                 [f"planted:1: imports {module}, which can run code from the file it loads"])
+        for module, call in (("builtins", "__import__"), ("importlib", "__import__"), ("sys", "modules.get")):
+            with self.subTest(call):
+                self.assertEqual(unsafe_loading("planted", f"import {module}\nm = {module}.{call}('torch')"),
+                                 ["planted:2: imports torch dynamically, so a load through it goes unread"])
+        self.assertEqual(unsafe_loading("planted", "import builtins, torch\nf = builtins.getattr(torch, 'load')"),
+                         ["planted:2: torch.load used other than in a call, so weights_only goes unread",
+                          "planted:2: torch used as a value, so a load through it goes unread"])
+
     def test_a_widened_weights_only_allowlist_is_found(self):
         # Break test of 1da422d, H14: after add_safe_globals or inside safe_globals, torch 2.8.0's weights_only=True
         # load called the allowlisted global from the file.
@@ -1426,6 +1441,12 @@ class CredentialTests(unittest.TestCase):
         self.assertEqual(credentials("planted", text), [f"planted:{n}: private key" for n in range(1, 5)])
         public = "\n".join([planted("-----BEGIN ", "PGP PUBLIC KEY BLOCK-----"), "PuTTY key files hold a private key"])
         self.assertEqual(credentials("planted", public), [])
+
+    def test_each_listed_credential_file_name_is_found(self):
+        # Break test of 6a9df8e, H12: these names were in no planted case, so removing any one passed every test.
+        names = [".env", ".git-credentials", ".netrc", "stored_tokens", "token"]
+        self.assertEqual([n for n in names if not credential_file(Path("repo") / n)], [])
+        self.assertFalse(credential_file(Path("repo") / "tokens.md"))
 
     def test_every_openssh_default_key_name_is_a_credential_file(self):
         # Break test of 1da422d, H23: only id_rsa, id_ecdsa and id_ed25519 were credential files. OpenSSH's ssh(1)
