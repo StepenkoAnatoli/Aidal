@@ -125,11 +125,26 @@ def notebook_cells(p, root=ROOT):
             yield f"{name} cell {i}", "\n".join(python), "\n".join(shell), unread
 
 
+def shebang(p):
+    """For a file without a suffix, "python" or "shell" when its first line is a #! line that names Python or a
+    shell, else None: such a script runs as one too (break test of 6a9df8e, H19)."""
+    if p.suffix:
+        return None
+    with open(p, "rb") as f:
+        first = f.readline(256)
+    if not first.startswith(b"#!"):
+        return None
+    if re.search(rb"\bpython[0-9.]*\b", first):
+        return "python"
+    return "shell" if re.search(rb"\b(?:sh|bash|dash|zsh|ksh)\b", first) else None
+
+
 def python_sources(files, root=ROOT):
-    """(name, source, where) for every Python file, and for every notebook the Python of its code cells joined in
-    order, since the cells share one namespace; where(line) names a notebook line's cell (None: name:line)."""
+    """(name, source, where) for every Python file (by its suffix, or by shebang for one without a suffix), and for
+    every notebook the Python of its code cells joined in order, since the cells share one namespace; where(line)
+    names a notebook line's cell (None: name:line)."""
     for p in files:
-        if p.suffix == ".py":
+        if p.suffix == ".py" or shebang(p) == "python":
             yield p.relative_to(root).as_posix(), p.read_text(encoding="utf-8"), None
         elif p.suffix == ".ipynb":
             cells = [(name, python) for name, python, _, _ in notebook_cells(p, root)]
@@ -153,7 +168,7 @@ def shell_sources(files, root=ROOT):
     with its carriage returns, as bash reads it: to bash a CR is a character of the line, so "PY\r" ends no heredoc
     whose word is PY (break test of 6a9df8e, H6)."""
     for p in files:
-        if p.suffix in SHELL_SUFFIXES:
+        if p.suffix in SHELL_SUFFIXES or shebang(p) == "shell":
             yield p.relative_to(root).as_posix(), p.read_bytes().decode("utf-8")
         elif (name := p.relative_to(root).as_posix()) in SHELL_LINES:
             yield name, "\n".join(line if line.strip().startswith(SHELL_LINES[name]) else ""
@@ -1271,6 +1286,22 @@ class CheckpointLoadingTests(unittest.TestCase):
                 with self.subTest(cells[-1]):
                     write_notebook(notebook, *cells)
                     self.assertEqual(loading_problems([notebook], Path(tmp)), expected)
+
+    def test_a_script_without_a_suffix_is_read_by_its_shebang(self):
+        # Break test of 6a9df8e, H19: shell and Python scripts were found by their suffix only, so a tracked
+        # executable script without one passed whatever it loaded.
+        scripts = {"rescore": planted("#!/usr/bin/env bash\nset -e\npython3 -c 'import torch; torch.lo", "ad(p)'\n"),
+                   "tool": planted("#!/usr/bin/env python3\nimport pic", "kle\n"),
+                   "run": planted("#!/bin/sh\npython3 -c 'import torch; torch.lo", "ad(p)'\n"),
+                   "notes": planted("python3 -c 'import torch; torch.lo", "ad(p)'\n"),
+                   "node": planted("#!/usr/bin/env node\nconsole.log('torch.lo", "ad(p)')\n")}
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, text in scripts.items():
+                (Path(tmp) / name).write_text(text, encoding="utf-8")
+            self.assertEqual(loading_problems([Path(tmp) / name for name in scripts], Path(tmp)),
+                             ["tool:2: imports pickle, which can run code from the file it loads",
+                              "rescore:3: torch.load without weights_only=True",
+                              "run:2: torch.load without weights_only=True"])
 
     def test_a_carriage_return_in_shell_text_is_read_as_bash_reads_it(self):
         # Break test of 6a9df8e, H6: the file was read with universal newlines, so the line "pass\r" ended the heredoc
