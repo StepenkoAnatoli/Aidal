@@ -88,7 +88,9 @@ pieces.
 
 ## he-IL and en-US test split
 
-Made by `python3 model/hebrew_fertility.py table model/hebrew/fertility.json`, as are the two tables after it.
+Made by `python3 model/hebrew_fertility.py table model/hebrew/fertility.json`, as are the table under "What Hebrew
+costs English" and the dev and train tables under "All splits". The business benchmark table under "Out of
+domain" comes from `hebrew/business_benchmark_tokens.json`, which `table` does not read.
 
 | Tokenizer | Pieces | Hebrew share of training characters | Hebrew letters as pieces | HE tokens/word | HE chars/token | HE byte fallback | EN tokens/word | EN chars/token | HE/EN tokens (same ids) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
