@@ -452,6 +452,7 @@ def notebook_outputs(name, text):
 PERMISSIONS = re.compile(r"""(?:^|(?<=[\s{,]))(["']?)permissions\1[ \t]*:""", re.M)
 READ_ONLY = {"read", "none", "read-all"}
 USES = re.compile(r"""(?<![\w-])(["']?)uses\1[ \t]*:""")
+SHELL = re.compile(r"""(?<![\w-])(["']?)shell\1[ \t]*:""")
 ACTION = re.compile(r"[\w.-]+/[\w.-]+(?:/[^\s@]+)?@[\w./-]+|\./\S*|docker://\S+")
 PROPERTIES = r"(?:[&!]\S*\s+)*"  # an anchor or a tag before a node
 BLOCK_SCALAR = re.compile(rf"(?:(?:^|\s)-|:)\s+{PROPERTIES}[|>][1-9+-]{{0,2}}$|^\s*{PROPERTIES}[|>][1-9+-]{{0,2}}$")
@@ -679,10 +680,10 @@ def with_keys(body):
         yield keys
 
 
-def uses_values(body):
-    """(offset of the uses key, its value) for each uses key: the rest of its line, cut at a flow mapping's , or }
-    or a flow sequence's ], with its quotes removed."""
-    for m in USES.finditer(body):
+def uses_values(body, key=USES):
+    """(offset of the uses key, its value) for each uses key (or each key the regex key finds): the rest of its line,
+    cut at a flow mapping's , or } or a flow sequence's ], with its quotes removed."""
+    for m in key.finditer(body):
         start = body.rfind("\n", 0, m.start()) + 1
         before, rest = body[start:m.start()], body[m.end():].split("\n", 1)[0]
         if before.count("{") + before.count("[") > before.count("}") + before.count("]"):
@@ -710,6 +711,12 @@ def workflow_problems(name, text, action=False):
         problems.append(f"{name}: no top-level permissions, so the token gets the repository's default")
     if re.search(r":\s*write\b|\bwrite-all\b", body) or any(v not in READ_ONLY for v in permission_values(structure)):
         problems.append(f"{name}: asks for a write permission, or for one this check cannot read")
+    # GitHub runs shell: python as python {0}, and a template such as python3 {0} as the command it names (the
+    # external facts of the break test of 6a9df8e, E-01, E-02), so such a step's run text is not shell text: only
+    # bash and sh, as written, are read as shell (the runner ignores case in shell names, E-02; the service's
+    # reading is not established). A defaults shell, or one in an action, counts the same (break test of 6a9df8e, H2).
+    if any(value not in ("bash", "sh") for _, value in uses_values(structure, SHELL)):
+        problems.append(f"{name}: a run step whose shell is not bash or sh, which this check does not read")
     uses = list(uses_values(structure))
     if any(not ACTION.fullmatch(value) for _, value in uses):
         problems.append(f"{name}: a uses value this check cannot read")
@@ -1285,6 +1292,25 @@ class WorkflowTests(unittest.TestCase):
                 self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), ["planted: uses a secret"])
         steps = checkout + "      - run: 'echo ${{ github.sha }} isn''t a token'\n"
         self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), [])
+
+    def test_a_step_whose_shell_is_not_bash_or_sh_is_a_problem(self):
+        # Break test of 6a9df8e, H2: GitHub runs shell: python as python {0} and a template as the command it names
+        # (the external facts of the break test of 6a9df8e, E-01, E-02), but the run text was read as shell only, so a
+        # Python torch.load in it passed.
+        checkout = "      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n"
+        shell = "planted: a run step whose shell is not bash or sh, which this check does not read"
+        for value in ("python", "Python", "python3 {0}", "'python'", "pwsh", "bash -e {0}", "Bash", "|"):
+            with self.subTest(value):
+                steps = checkout + f"      - shell: {value}\n        run: |\n          import torch\n"
+                self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), [shell])
+        defaults = self.workflow(job="    defaults:\n      run:\n        shell: python\n")
+        self.assertEqual(workflow_problems("planted", defaults), [shell])
+        flow = self.workflow(steps=checkout + "      - {shell: python, run: import torch}\n")
+        self.assertEqual(workflow_problems("planted", flow), [shell])
+        for value in ("bash", "sh", "'bash'", '"sh"'):
+            with self.subTest(value):
+                steps = checkout + f"      - shell: {value}\n        run: echo done\n"
+                self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), [])
 
     def test_a_checkout_in_another_case_and_inputs_that_differ_only_in_case_are_found(self):
         # Break test of 1da422d, H9: an input "is prefixed with INPUT_ and converted to upper case" (GitHub's workflow
