@@ -145,7 +145,9 @@ def train(lines, prefix, vocab):
         raise SystemExit(f"Stop: {text} exists: another run is training {Path(prefix).name} in this folder, or a run "
                          "that was killed left it (it holds MASSIVE he-IL train); remove it if no other run uses the "
                          "folder") from None
-    try:  # the training text holds MASSIVE text: it is removed whether the training succeeds or not
+    try:  # the training text holds MASSIVE text: it is removed whether the training succeeds or fails, but not if
+        # the process is killed (SIGKILL, as the OOM killer sends, or SIGTERM with no handler); the next run of this
+        # candidate in the folder then stops at it (break test of 204506d, R3)
         with f:
             f.write("\n".join(lines) + "\n")
         spm.SentencePieceTrainer.train(input=str(text), model_prefix=str(prefix), minloglevel=2, **settings(vocab))
