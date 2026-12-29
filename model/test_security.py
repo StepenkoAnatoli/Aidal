@@ -154,7 +154,31 @@ def passes_weights_only(call):
                for k in call.keywords)
 
 
-def unsafe_loading(name, source, where=None):
+def module_aliases(files, root=ROOT):
+    """One alias table across the Python files: for each, by its module name and by its dotted path, each name an
+    import there binds to a module in MODULES, so that from util import t, or util.t, in another module is read as
+    that module (break test of 6a9df8e, H4)."""
+    table = {}
+    for p in files:
+        if p.suffix != ".py":
+            continue
+        rel = p.relative_to(root).with_suffix("").parts
+        for node in ast.walk(ast.parse(p.read_text(encoding="utf-8"), p.name)):
+            if isinstance(node, ast.Import):
+                pairs = [(a.asname or a.name.split(".")[0], a.name if a.asname else a.name.split(".")[0])
+                         for a in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                pairs = [(a.asname or a.name, f"{node.module}.{a.name}") for a in node.names]
+            else:
+                continue
+            for bound, real in pairs:
+                if tuple(real.split(".")) in MODULES:
+                    for module in {rel[-1], ".".join(rel)}:
+                        table.setdefault(module, {}).setdefault(bound, set()).add(real)
+    return table
+
+
+def unsafe_loading(name, source, where=None, imported=None):
     """A torch.load used other than in a call that passes weights_only=True (a literal True), and so each loader in
     LOADERS (one with no keyword in any use); an import of a loader by name, which other modules could call
     unchecked; or an import of a pickle-family module. A name bound by several imports is read as each of them, and
@@ -162,7 +186,8 @@ def unsafe_loading(name, source, where=None):
     module in MODULES used as a value (not the base of a lookup, a call or an operand of a comparison) is a problem,
     as is a dynamic import, sys.modules lookup or pkgutil.resolve_name that names one or a pickle-family module, a
     getattr of a loader, a lookup in such a module's namespace (__dict__, __getattribute__) and a pickle-family module
-    reached as its attribute."""
+    reached as its attribute. imported is module_aliases's table: a name another module binds to a module in MODULES
+    is read as that module."""
     where = where or (lambda n: f"{name}:{n}")
     tree = ast.parse(source, name)
     alias, problems = {}, []
@@ -188,7 +213,10 @@ def unsafe_loading(name, source, where=None):
 
     def resolved(node):
         head, _, rest = dotted(node).partition(".")
-        return [".".join(filter(None, (target, rest))) for target in sorted(alias.get(head, set()) | {head})]
+        names = [".".join(filter(None, (target, rest))) for target in sorted(alias.get(head, set()) | {head})]
+        return names + [".".join([real, *parts[i + 1:]]) for d in names for parts in [d.split(".")]
+                        for i in range(1, len(parts))
+                        for real in sorted((imported or {}).get(".".join(parts[:i]), {}).get(parts[i], ()))]
 
     def loads(node):
         """Every loader the node can name, each read by its own rule, so that one safe reading hides no other."""
@@ -348,7 +376,8 @@ def loading_problems(files, root=ROOT):
     problem that a notebook's Python and its shell text both find counts once. YAML is read as written, so a YAML
     form that yaml_without_comments does not follow (such as an escape, which YAML decodes before the shell runs
     the text) is a problem too."""
-    python = [p for name, src, where in python_sources(files, root) for p in unsafe_loading(name, src, where)]
+    imported = module_aliases(files, root)
+    python = [p for name, src, where in python_sources(files, root) for p in unsafe_loading(name, src, where, imported)]
     shell = [p for name, text in shell_sources(files, root) for p in unsafe_loading_in_shell(name, text)]
     yaml = [f"{p.relative_to(root).as_posix()}:{row}: YAML this check cannot read ({what})"
             for p in files if p.suffix in (".yml", ".yaml")
@@ -786,6 +815,20 @@ class CheckpointLoadingTests(unittest.TestCase):
             (Path(tmp) / "a.py").write_text("from torch import load as tl\n", encoding="utf-8")
             (Path(tmp) / "b.py").write_text("from a import tl\nx = tl(p)\n", encoding="utf-8")
             self.assertEqual(len(loading_problems([Path(tmp) / "a.py", Path(tmp) / "b.py"], Path(tmp))), 1)
+
+    def test_a_module_alias_imported_from_another_tracked_module_is_followed(self):
+        # Break test of 6a9df8e, H4: the alias table was built per file, so from util import np, t, or util.t, in
+        # another module was not read as numpy and torch, and these four loads (seen run with stand-ins) passed.
+        files = {"util.py": "import numpy as np\nimport torch as t\n",
+                 "b.py": "from util import np, t\nx = np.load(p, allow_pickle=True)\ny = t.load(p)\n",
+                 "c.py": "import util\nx = util.np.load(p, allow_pickle=True)\ny = util.t.load(p)\n",
+                 "d.py": "from util import t\ny = t.load(p, weights_only=True)\n"}
+        with tempfile.TemporaryDirectory() as tmp:
+            for file, src in files.items():
+                (Path(tmp) / file).write_text(src, encoding="utf-8")
+            self.assertEqual(loading_problems([Path(tmp) / file for file in files], Path(tmp)),
+                             ["b.py:2: numpy.load without allow_pickle=False", "b.py:3: torch.load without weights_only=True",
+                              "c.py:2: numpy.load without allow_pickle=False", "c.py:3: torch.load without weights_only=True"])
 
     def test_a_name_bound_to_two_loaders_is_read_as_each_whatever_the_hash_seed(self):
         # Codex's review of 62ded94 (5079937536): the first loader found in a set was the only one read, so whether
