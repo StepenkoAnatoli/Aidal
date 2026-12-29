@@ -315,7 +315,9 @@ def unsafe_loading_in_shell(name, text):
     # A name the shell joins (the text without quotes, backslashes and \-newlines, each name on the row it starts on)
     # that neither the text as written nor a heredoc body bash changes holds, and an expansion inside a torch.load
     # name, are names this check cannot read.
-    found = Counter((first + row, what) for first, part in texts for row, what in names(part).elements())
+    found = Counter()  # the most names one reading holds on a row: a name that two readings hold is one name
+    for first, part in texts:
+        found |= Counter((first + row, what) for row, what in names(part).elements())
     split = names(*continued(re.sub(r"\$(?=['\"])|['\"]|\\(?=[^\n])", "", text))) - found
     part, row = continued(text)
     split.update((row(m.start()), "torch.load")
@@ -890,6 +892,16 @@ class CheckpointLoadingTests(unittest.TestCase):
                                   "cannot read"])
         safe = "python3 -c \\\n  \"import torch; torch.load('c', weights_only=True)\"\necho \\\n  done"
         self.assertEqual(unsafe_loading_in_shell("x.sh", safe), [])
+
+    def test_a_split_name_beside_a_whole_one_in_a_heredoc_body_bash_changes_is_a_problem(self):
+        # Break test of 6a9df8e, H1: a body that bash changes (here \$ becomes $) was read twice, as written and as bash
+        # hands it on, and the whole name on row 2 was counted once in each, so the two cancelled the split name beside
+        # it. That holds for a << that is not a heredoc too. bash 5.2.21 hands python3 torch.load(b) from both (seen).
+        line = planted('python3 -c "import torch; torch.lo', 'ad(a, weights_only=True); torch.lo"\'', "ad(b)'\n")
+        for text in ("bash <<SH\n" + line + "echo \\$HOME\nSH\n", "echo '<<EOF'\n" + line + "echo \\$HOME\nEOF\n"):
+            with self.subTest(text):
+                self.assertEqual(unsafe_loading_in_shell("x.sh", text),
+                                 ["x.sh:2: torch.load split by shell quoting or expansion, which this check cannot read"])
 
     def test_a_markdown_line_a_test_runs_through_bash_is_read(self):
         # Break test of 1da422d, H19: test_bench_v2_review.py runs RESCORE.md's git add -f line with bash -c, and a load
