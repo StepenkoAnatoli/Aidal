@@ -174,15 +174,23 @@ Wrong customer, an action nobody asked for, extra or missing fields.
 - **Now:** `model/test_security.py`, `CredentialTests`, fails if a tracked file holds a GitHub, Hugging
   Face or Modal token or a private key, if a tracked file has a credential file's name (`.modal.toml`,
   `.env`, `.netrc`, `.git-credentials`, SSH keys, `.pem` in any case, Hugging Face's `token` files), or if a notebook keeps
-  outputs (`model/Modal.ipynb`'s sign-in cell prints a link and a code). On 28 December 2026 the same
-  patterns found nothing in the 366 commits reachable from the 42 branches and 37 pull request heads on
-  GitHub, none of the 26 committed versions of a notebook held outputs, and no credential file name was
-  ever committed: `git clone --no-checkout https://github.com/StepenkoAnatoli/Aidal a && git -C a fetch
+  outputs (`model/Modal.ipynb`'s sign-in cell prints a link and a code). On 28 December 2026 the patterns of
+  then found nothing in the 366 commits reachable from the 42 branches and 37 pull request heads on GitHub,
+  none of the 26 committed versions of a notebook held outputs, and no credential file name was ever
+  committed: `git clone --no-checkout https://github.com/StepenkoAnatoli/Aidal a && git -C a fetch
   origin '+refs/pull/*/head:refs/pull/*/head' '+refs/heads/*:refs/remotes/origin/*'`, then `credentials`
   over every blob, `notebook_outputs` over every notebook and `credential_file` over every path of every
   commit `git -C a rev-list --all` lists (the break test of 1da422d, `ce_h27_counts.py . a`; the script is
   `break-test/2026-12-27-1da422d/ce_h27_counts.py` on the branch `break-test/counterexamples` at commit
-  `57b0e0d`, not in this tree). GitHub's secret scanning and push protection are on.
+  `57b0e0d`, not in this tree). Those patterns lacked six of the credential file names `CREDENTIAL_FILES`
+  holds now (`id_dsa`, `id_ecdsa384_sk`, `id_ecdsa_sk`, `id_ed25519_sk`, `id_mldsa44_ed25519`,
+  `id_mldsa87_p384`), PGP and PuTTY private keys, a `.pem` name in another case and UTF-16 or 32 text without
+  a byte order mark. On 29 December 2026 the three scans, with the patterns `model/test_security.py` holds
+  now (all 15 names of `CREDENTIAL_FILES`), found nothing in the 263 commits reachable from `6a9df8e`, the
+  head of pull request 37 (1306 paths, 2898 blobs, 26 notebook versions); the other branches and pull
+  request heads on GitHub were not scanned again, as that needs the network (the break test of 6a9df8e,
+  H17; the script is `break-test/2026-12-29-6a9df8e/h17_count.py` on the branch `break-test/counterexamples`).
+  GitHub's secret scanning and push protection are on.
 - **Logs:** the sign-in cell prints only the modal.com link and the code line; the Modal launchers print
   the workspace name and, in `modal_v8.py` and `modal_v8b.py`, its billed and metered costs; `train.py`
   prints no environment value. That was read in the code, not tested.
