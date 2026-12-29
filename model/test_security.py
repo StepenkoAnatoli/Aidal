@@ -47,14 +47,48 @@ def tracked_files(root=ROOT):
 
 # The cell magics whose body IPython 9.0.0 hands to transform_cell, so that it runs as a cell of its own (E-10, E-16)
 RUNS_BODY = {"capture", "time", "timeit"}
+# The line magics that run their statement as Python in the notebook's namespace, each with its getopt options
+# (IPython 9.0.0; %time's --no-raise-error is 9.19.0's); a %%timeit line's rest after its options is setup code, run
+# before the body (the external facts of the break test of 6a9df8e, E-09, E-10; break test of 6a9df8e, H5)
+RUNS_STATEMENT = {"time": "", "timeit": "n:r:tcp:qo", "prun": "D:l:rs:T:q"}
+
+
+def magic_statement(line, first=False):
+    """The Python IPython runs for a ! or % line: the statement of a %time, %timeit or %prun line after its options,
+    and the setup code of a %%timeit line (first: the cell's first line), at the line's indent; "" for any other
+    line, and None for an option or a statement this check cannot read."""
+    m = re.match(r"([ \t]*)(%%?)(\w+)(.*)", line, re.S)
+    if not m or m.group(3) not in RUNS_STATEMENT or m.group(2) == "%%" and not (first and m.group(3) == "timeit"):
+        return ""
+    indent, spec, words = m.group(1), RUNS_STATEMENT[m.group(3)], list(re.finditer(r"\S+", m.group(4)))
+    k = int(m.group(3) == "time" and bool(words) and words[0].group() == "--no-raise-error")
+    while m.group(3) != "time" and k < len(words) and words[k].group()[:1] == "-" and words[k].group() != "-":
+        word, k = words[k].group(), k + 1
+        if word == "--":
+            break
+        for at, c in enumerate(word[1:], 2):
+            if c == ":" or c not in spec:  # IPython refuses an option it does not know (E-11)
+                return None
+            if spec[spec.index(c) + 1:][:1] == ":":
+                k += at == len(word)  # the option's argument is the next word
+                break
+    statement = m.group(4)[words[k].start():].strip() if k < len(words) else ""
+    if statement[:1] in ("%", "!"):  # read again: a magic in a magic, or a shell command (shell text already)
+        return magic_statement(indent + statement) if statement[:1] == "%" else ""
+    try:
+        ast.parse(statement)
+    except SyntaxError:
+        return None
+    return indent + statement
 
 
 def notebook_cells(p, root=ROOT):
     """(name, python, shell, unread) for each code cell. IPython runs a ! line in a shell and a % line as a magic,
     and hands a cell that starts with a %% magic to that magic: a magic in RUNS_BODY runs its body as a cell, and so
     it is read as one; any other's text is read as shell text, and its body as Python when it parses. The rest of a
-    cell is read as Python. unread names another magic whose body holds a loader call or a ! line, which this
-    check cannot follow. Blanked lines keep the line numbers."""
+    cell is read as Python, with the Python each ! or % line runs (magic_statement). unread is a problem, or None:
+    another magic whose body holds a loader call or a ! line, or does not parse, which this check cannot follow,
+    or a line magic whose options or statement it cannot read. Blanked lines keep the line numbers."""
     name = p.relative_to(root).as_posix()
     for i, cell in enumerate(json.loads(p.read_text(encoding="utf-8"))["cells"]):
         if cell["cell_type"] != "code":
@@ -65,15 +99,21 @@ def notebook_cells(p, root=ROOT):
         if magic is not None and magic not in RUNS_BODY:
             body = "\n".join("" if j <= first else line for j, line in enumerate(lines))
             unread = LOADER_CALL.search(body) or any(line.lstrip().startswith("!") for line in body.split("\n"))
+            unread = f"a %%{magic} cell with a loader call or a ! line in its body" if unread else None
             try:
                 ast.parse(body)
             except SyntaxError:
-                body = ""
-            yield f"{name} cell {i}", body, "\n".join(lines), f"%%{magic}" if unread else None
+                body, unread = "", unread or f"a %%{magic} cell whose body does not parse as Python"
+            yield f"{name} cell {i}", body, "\n".join(lines), unread and f"{unread}, which this check cannot follow"
         else:
-            magic = [line.lstrip()[:1] in ("!", "%") for line in lines]
-            yield (f"{name} cell {i}", "\n".join("" if m else line for m, line in zip(magic, lines)),
-                   "\n".join(line if m else "" for m, line in zip(magic, lines)), None)
+            python, shell, unread = list(lines), [""] * len(lines), None
+            for j, line in enumerate(lines):
+                if line.lstrip()[:1] in ("!", "%"):
+                    statement = magic_statement(line, j == first)
+                    if statement is None and unread is None:
+                        unread = f"a {line.split()[0]} line whose options or statement this check cannot read"
+                    python[j], shell[j] = statement or "", line
+            yield f"{name} cell {i}", "\n".join(python), "\n".join(shell), unread
 
 
 def python_sources(files, root=ROOT):
@@ -399,8 +439,8 @@ def loading_problems(files, root=ROOT):
     yaml = [f"{p.relative_to(root).as_posix()}:{row}: YAML this check cannot read ({what})"
             for p in files if p.suffix in (".yml", ".yaml")
             for row, what in dict.fromkeys(yaml_without_comments(p.read_text(encoding="utf-8"))[2])]
-    magic = [f"{name}: a {unread} cell with a loader call or a ! line in its body, which this check cannot follow"
-             for p in files if p.suffix == ".ipynb" for name, _, _, unread in notebook_cells(p, root) if unread]
+    magic = [f"{name}: {unread}" for p in files if p.suffix == ".ipynb"
+             for name, _, _, unread in notebook_cells(p, root) if unread]
     return list((Counter(python) | Counter(shell)).elements()) + yaml + magic
 
 
@@ -1100,6 +1140,37 @@ class CheckpointLoadingTests(unittest.TestCase):
                     self.assertEqual(loading_problems([notebook], Path(tmp)),
                                      [f"n.ipynb cell 0: a {magic} cell with a loader call or a ! line in its body, "
                                       "which this check cannot follow"] * n)
+
+    def test_a_line_magic_statement_and_a_timeit_setup_line_are_read_as_python(self):
+        # Break test of 6a9df8e, H5: IPython runs the statement of a %time, %timeit or %prun line, and a %%timeit
+        # line's rest after its options, as Python in the notebook's namespace (the external facts of the break test
+        # of 6a9df8e, E-09, E-10), but these were read as shell text only, so an alias, a value or getattr there
+        # passed; and a %%prun body that did not parse was dropped unread. IPython refuses %%timeit -s (E-11).
+        load = "torch.load without weights_only=True"
+        cases = {("import torch as t\np = 'c.pt'", "%time m = t.load(p)"): [f"n.ipynb cell 1:1: {load}"],
+                 ("import torch as t\np = 'c.pt'", "%timeit -n1 t.load(p)"): [f"n.ipynb cell 1:1: {load}"],
+                 ("import torch as t", "%prun -s cumulative -q t.load(p)"): [f"n.ipynb cell 1:1: {load}"],
+                 ("import torch as t", "%time --no-raise-error m = t.load(p)"): [f"n.ipynb cell 1:1: {load}"],
+                 ("import torch as t", "%time %timeit -r 1 t.load(p)"): [f"n.ipynb cell 1:1: {load}"],
+                 ("import torch as t", "for q in [p]:\n    %time m = t.load(q)"): [f"n.ipynb cell 1:2: {load}"],
+                 ("p = 'c.pt'", "%%timeit -n1 -r1 import torch as t\nm = t.load(p)"): [f"n.ipynb cell 1:2: {load}"],
+                 ("import torch", "%time m = getattr(torch, 'load')(p)"):
+                 ["n.ipynb cell 1:1: torch.load used other than in a call, so weights_only goes unread",
+                  "n.ipynb cell 1:1: torch used as a value, so a load through it goes unread"],
+                 ("import torch as t", "%%prun\nf = t.load\n%time x = 1\nf('c.pt')"):
+                 ["n.ipynb cell 1: a %%prun cell whose body does not parse as Python, which this check cannot follow"],
+                 ("import torch as t", "%%timeit -n1 -s import torch as t\nm = 1"):
+                 ["n.ipynb cell 1: a %%timeit line whose options or statement this check cannot read"],
+                 ("import torch as t", "%timeit -n1 m = t.load(p"):
+                 ["n.ipynb cell 1: a %timeit line whose options or statement this check cannot read"],
+                 ("import torch as t", "%time m = t.load(p, weights_only=True)\n%timeit -n1 -r1 x = 1"): [],
+                 ("import torch as t", "%%timeit -n1 -r1 pass\n%time !ls\nx = 1"): []}
+        with tempfile.TemporaryDirectory() as tmp:
+            notebook = Path(tmp) / "n.ipynb"
+            for cells, expected in cases.items():
+                with self.subTest(cells[1]):
+                    write_notebook(notebook, *cells)
+                    self.assertEqual(loading_problems([notebook], Path(tmp)), expected)
 
     def test_a_comment_or_a_string_in_shell_text_is_not_an_argument(self):
         # Codex's review of b7a3577: a commented-out weights_only=True line passed for the call around it.
