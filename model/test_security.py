@@ -450,6 +450,10 @@ def unsafe_loading_in_shell(name, text):
     split.update(expanded - set(split))
     named.update(f"{name}:{row}: {what} split by shell quoting or expansion, which this check cannot read"
                  for (row, what), n in split.items() for _ in range(n))
+    # bash decodes the escapes of a $'...' string (\x61, \141 and \u0061 are each a), which no reading here does, so
+    # such a string with a backslash in it is text this check cannot read (break test of 6a9df8e, H8).
+    named.update(f"{name}:{text.count(chr(10), 0, m.start()) + 1}: a $'...' string with an escape, which this check "
+                 "cannot read" for m in re.finditer(r"\$'[^'\\]*\\", text))
     return list((parsed | named).elements())
 
 
@@ -1123,6 +1127,17 @@ class CheckpointLoadingTests(unittest.TestCase):
         for text, expected in cases.items():
             with self.subTest(text):
                 self.assertEqual(unsafe_loading_in_shell("x.sh", text), expected)
+
+    def test_an_ansi_c_quoted_string_with_an_escape_is_a_problem(self):
+        # Break test of 6a9df8e, H8: bash 5.2.21 hands python3 torch.load(p) for torch.lo\x61d(p) in a $'...' string,
+        # and import pickle for import pic\x6ble (seen), but no reading decoded the escapes, so these passed.
+        escape = "x.sh:{}: a $'...' string with an escape, which this check cannot read"
+        for body in ("import torch; torch.lo\\x61d(p)", "import torch; torch.lo\\141d(p)",
+                     "import torch; torch.lo\\u0061d(p)", "import pic\\x6ble"):
+            with self.subTest(body):
+                self.assertEqual(unsafe_loading_in_shell("x.sh", planted("python3 -c $", f"'{body}'")), [escape.format(1)])
+        self.assertEqual(unsafe_loading_in_shell("x.sh", planted("echo hi\nIFS=$", "'\\n' read -r x")), [escape.format(2)])
+        self.assertEqual(unsafe_loading_in_shell("x.sh", planted("python3 -c $", "'import json'; echo 'a\\x61'")), [])
 
     def test_a_split_name_beside_a_whole_one_in_a_heredoc_body_bash_changes_is_a_problem(self):
         # Break test of 6a9df8e, H1: a body that bash changes (here \$ becomes $) was read twice, as written and as bash
