@@ -78,10 +78,12 @@ class KeywordBaselineTests(unittest.TestCase):
             self.assertEqual(len(keywords), len(set(keywords)), scenario)
 
     def test_refuses_the_test_split(self):
-        p = subprocess.run([sys.executable, str(HERE / "hebrew_router_baseline.py"), "--massive", "nowhere",
-                            "--split", "test"], capture_output=True, text=True)
-        self.assertNotEqual(p.returncode, 0)
-        self.assertIn("held for the router's final evaluation", p.stderr)
+        for extra in ([], ["--labels"]):  # with --labels too (break test of 204506d, R7)
+            with self.subTest(extra=extra):
+                p = subprocess.run([sys.executable, str(HERE / "hebrew_router_baseline.py"), "--massive", "nowhere",
+                                    "--split", "test", *extra], capture_output=True, text=True)
+                self.assertNotEqual(p.returncode, 0)
+                self.assertIn("held for the router's final evaluation", p.stderr)
 
     def test_product_map_covers_massive_intents_once(self):
         m = json.loads(hr.PRODUCTS.read_text(encoding="utf-8"))

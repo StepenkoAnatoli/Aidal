@@ -144,14 +144,14 @@ def main():
     ap.add_argument("--split", default="dev", choices=["dev", "train", "test"])
     ap.add_argument("--labels", action="store_true", help="count labels per split and product instead")
     args = ap.parse_args()
+    if args.split == "test":  # with --labels too (break test of 204506d, R7)
+        raise SystemExit(HELD)
     if args.labels:
         data = load_rows(args.massive, ())
         raw = PRODUCTS.read_bytes()  # read once: the map hashed is the map used
         print(json.dumps({"product_map_sha256": hashlib.sha256(raw).hexdigest(),
                           **labels(data, json.loads(raw.decode("utf-8")))}, indent=2))
         return
-    if args.split == "test":
-        raise SystemExit(HELD)
     raw = RULES.read_bytes()  # read once: the rules scored are the bytes hashed
     rules = json.loads(raw.decode("utf-8"))["scenarios"]
     data = load_rows(args.massive, (args.split,))
