@@ -109,11 +109,19 @@ class HebrewFertilityTests(unittest.TestCase):
 
     def test_measure_publishes_the_file_it_measured(self):
         # break test of 58ca942, H2: the vocabulary hash and size are the measured model file's, not copied from the
-        # training record, and a model file whose hash is not the recorded one is refused
+        # training record, and a model file whose hash is not the recorded one is refused. Break test of 11be2f7, T7:
+        # each split's tokens are len(encode(utt)) on a plain processor, no BOS or EOS, from the processor measure()
+        # itself builds (the one that made fertility.json)
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             a, b = hf.train(english_lines(300), tmp / "a", 400), hf.train(english_lines(300), tmp / "b", 420)
-            row = hf.measure(massive(), {"a": (tmp / "a.model", {"vocab_size": 1, "note": "kept"})})["a"]
+            data = massive()
+            row = hf.measure(data, {"a": (tmp / "a.model", {"vocab_size": 1, "note": "kept"})})["a"]
+            plain = spm.SentencePieceProcessor(model_file=str(tmp / "a.model"))
+            encoded = {(loc, s): sum(len(plain.encode(u)) for u in hf.utterances(data[loc], s))
+                       for loc in hf.LOCALES for s in hf.SPLITS}
+            self.assertEqual({(loc, s): row["by_locale"][loc][s]["tokens"] for loc in hf.LOCALES for s in hf.SPLITS},
+                             encoded)
             self.assertEqual((row["vocab_size"], row["vocab_sha256"], row["note"]), (400, a["vocab_sha256"], "kept"))
             with self.assertRaises(SystemExit):  # b's record, a's file: a copied or replaced model
                 hf.measure(massive(), {"b": (tmp / "a.model", b)})
