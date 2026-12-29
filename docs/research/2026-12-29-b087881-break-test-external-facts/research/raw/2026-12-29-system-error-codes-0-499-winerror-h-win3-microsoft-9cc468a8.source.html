@@ -1,0 +1,2193 @@
+ <!DOCTYPE html>
+		<html
+			class="layout layout-holy-grail   show-table-of-contents conceptual show-breadcrumb default-focus"
+			lang="en-us"
+			dir="ltr"
+			data-authenticated="false"
+			data-auth-status-determined="false"
+			data-target="docs"
+			x-ms-format-detection="none"
+		>
+			
+		<head>
+			<title>System Error Codes (0-499) (WinError.h) - Win32 apps | Microsoft Learn</title>
+			<meta charset="utf-8" />
+			<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+			<meta name="color-scheme" content="light dark" />
+
+			<meta name="description" content="Describes error codes 0-499 defined in the WinError.h header file and is intended for developers." />
+			<link rel="canonical" href="https://learn.microsoft.com/en-us/windows/win32/debug/system-error-codes--0-499-" /> 
+
+			<!-- Non-customizable open graph and sharing-related metadata -->
+			<meta name="twitter:card" content="summary_large_image" />
+			<meta name="twitter:site" content="@MicrosoftLearn" />
+			<meta property="og:type" content="website" />
+			<meta property="og:image:alt" content="Microsoft Learn" />
+			<meta property="og:image" content="https://learn.microsoft.com/en-us/media/open-graph-image.png" />
+			<!-- Page specific open graph and sharing-related metadata -->
+			<meta property="og:title" content="System Error Codes (0-499) (WinError.h) - Win32 apps" />
+			<meta property="og:url" content="https://learn.microsoft.com/en-us/windows/win32/debug/system-error-codes--0-499-" />
+			<meta property="og:description" content="Describes error codes 0-499 defined in the WinError.h header file and is intended for developers." />
+			<meta name="platform_id" content="eb4897f3-2b22-9802-6888-ac2f4b8759da" /> <meta name="scope" content="Windows,Desktop" />
+			<meta name="locale" content="en-us" />
+			 
+			<meta name="uhfHeaderId" content="MSDocsHeader-WinDevCenter" />
+
+			<meta name="page_type" content="conceptual" />
+
+			<!--page specific meta tags-->
+			
+
+			<!-- custom meta tags -->
+			
+		<meta name="breadcrumb_path" content="/windows/desktop/breadcrumb/toc.json" />
+	
+		<meta name="recommendations" content="true" />
+	
+		<meta name="adobe-target" content="true" />
+	
+		<meta name="ms.service" content="windows-api-desktop-tech" />
+	
+		<meta name="ms.subservice" content="diagnostics" />
+	
+		<meta name="ms.author" content="jken" />
+	
+		<meta name="author" content="GrantMeStrength" />
+	
+		<meta name="feedback_system" content="Standard" />
+	
+		<meta name="feedback_product_url" content="https://www.microsoft.com/en-us/windowsinsider/feedbackhub/fb" />
+	
+		<meta name="feedback_help_link_url" content="https://learn.microsoft.com/answers/tags/224/windows-api-win32/" />
+	
+		<meta name="feedback_help_link_type" content="get-help-at-qna" />
+	
+		<meta name="ms.assetid" content="cacb0aec-d438-4875-a96e-4e0239fdc6ba" />
+	
+		<meta name="ms.topic" content="reference" />
+	
+		<meta name="ms.date" content="2025-07-14T00:00:00Z" />
+	
+		<meta name="document_id" content="c4b8842f-b11b-862f-e65f-cb3b56de12ca" />
+	
+		<meta name="document_version_independent_id" content="18864148-d9f8-fd2f-f577-f31e49b9cb4c" />
+	
+		<meta name="updated_at" content="2025-07-16T05:03:00Z" />
+	
+		<meta name="original_content_git_url" content="https://github.com/MicrosoftDocs/win32-pr/blob/live/desktop-src/Debug/system-error-codes--0-499-.md" />
+	
+		<meta name="gitcommit" content="https://github.com/MicrosoftDocs/win32-pr/blob/3aee48ac3f48e187d17bdfd56951741737331749/desktop-src/Debug/system-error-codes--0-499-.md" />
+	
+		<meta name="git_commit_id" content="3aee48ac3f48e187d17bdfd56951741737331749" />
+	
+		<meta name="site_name" content="Docs" />
+	
+		<meta name="depot_name" content="MSDN.win32" />
+	
+		<meta name="schema" content="Conceptual" />
+	
+		<meta name="toc_rel" content="toc.json" />
+	
+		<meta name="pdf_url_template" content="https://learn.microsoft.com/pdfstore/en-us/MSDN.win32/{branchName}{pdfName}" />
+	
+		<meta name="word_count" content="3057" />
+	
+		<meta name="asset_id" content="debug/system-error-codes--0-499-" />
+	
+		<meta name="moniker_range_name" content="" />
+	
+		<meta name="item_type" content="Content" />
+	
+		<meta name="source_path" content="desktop-src/Debug/system-error-codes--0-499-.md" />
+	
+		<meta name="previous_tlsh_hash" content="CFFE69A296EFCE49ABF15DA65E021678F4BFE430B5E4EB7C21253892437BAF6E472193A56B077B49033605434042762D1EA1DF9460ED122833B060DED589318DCA9FFFA9D2" />
+	
+		<meta name="github_feedback_content_git_url" content="https://github.com/MicrosoftDocs/win32/blob/docs/desktop-src/Debug/system-error-codes--0-499-.md" />
+	
+		<meta name="markdown_url" content="https://learn.microsoft.com/en-us/windows/win32/debug/system-error-codes--0-499-?accept=text/markdown" />
+	 
+		<meta name="cmProducts" content="https://authoring-docs-microsoft.poolparty.biz/devrel/540ac133-a371-4dbb-8f94-28d6cc77a70b" data-source="generated" />
+	
+		<meta name="cmProducts" content="https://authoring-docs-microsoft.poolparty.biz/devrel/bcbcbad5-4208-4783-8035-8481272c98b8" data-source="generated" />
+	
+		<meta name="cmProducts" content="https://authoring-docs-microsoft.poolparty.biz/devrel/caec7b7f-4941-4578-b79f-c63b1c1f5af4" data-source="generated" />
+	
+		<meta name="spProducts" content="https://authoring-docs-microsoft.poolparty.biz/devrel/60bfc045-f127-4841-9d00-ea35495a5800" data-source="generated" />
+	
+		<meta name="spProducts" content="https://authoring-docs-microsoft.poolparty.biz/devrel/43b2e5aa-8a6d-4de2-a252-692232e5edc8" data-source="generated" />
+	
+		<meta name="spProducts" content="https://authoring-docs-microsoft.poolparty.biz/devrel/754dea88-f800-4835-b6b5-280cb5d81e88" data-source="generated" />
+	
+
+			<!-- Apply persisted/system theme before first paint to prevent wrong-theme flash when scripts are deferred. -->
+			<script id="theme-preference">
+				(function () {
+			try {
+				var stored = localStorage.getItem('theme');
+				var theme = /^(light|dark|high-contrast)$/.test(stored)
+					? stored
+					: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+				document.documentElement.classList.add('theme-' + theme);
+			} catch (e) {}
+		})();;
+			</script>
+
+			<script id="atlas-layout-preferences">
+				(function () {
+			try {
+				var state = JSON.parse(localStorage.getItem('atlas-layout-preferences') || '{}');
+				var view = state["docs-layout-persistence"] || {};
+				var excludesKey = "";
+				var blocked = {};
+				if (excludesKey) {
+					var exclusions = JSON.parse(localStorage.getItem('atlas-layout-exclusions') || '{}');
+					if (Object.prototype.hasOwnProperty.call(exclusions, excludesKey)) {
+						var scoped = exclusions[excludesKey];
+						if (scoped) {
+							if (typeof scoped === 'object') blocked = scoped;
+						}
+					}
+				}
+				var html = document.documentElement;
+				for (var c in view) {
+					if (Object.prototype.hasOwnProperty.call(blocked, c)) continue;
+					if (view[c]) html.classList.add(c);
+					else html.classList.remove(c);
+				}
+			} catch (e) {}
+		})();;
+			</script>
+
+			<!-- assets and js globals -->
+			
+			<link rel="stylesheet" href="/static/assets/0.4.03638.8436-61c025a6/styles/site.css" />
+			
+			<script src="https://wcpstatic.microsoft.com/mscc/lib/v2/wcp-consent.js"></script>
+			<!-- Keep this URL in sync with oneDSScriptSelector in instrumentation/one-ds.ts. -->
+			<script async src="https://js.monitor.azure.com/scripts/c/ms.jsll-4.min.js"></script>
+
+			<!-- msdocs global object -->
+			<script id="msdocs-script">
+		var msDocs = {
+  "environment": {
+    "accessLevel": "online",
+    "azurePortalHostname": "portal.azure.com",
+    "reviewFeatures": false,
+    "supportLevel": "production",
+    "systemContent": true,
+    "siteName": "learn",
+    "legacyHosting": false
+  },
+  "data": {
+    "contentLocale": "en-us",
+    "contentDir": "ltr",
+    "userLocale": "en-us",
+    "userDir": "ltr",
+    "pageTemplate": "Conceptual",
+    "layoutStateStorageKey": "docs-layout-persistence",
+    "brand": "",
+    "context": {},
+    "standardFeedback": true,
+    "feedbackHelpLinkType": "get-help-at-qna",
+    "feedbackHelpLinkUrl": "https://learn.microsoft.com/answers/tags/224/windows-api-win32/",
+    "feedbackSystem": "Standard",
+    "feedbackGitHubRepo": "",
+    "feedbackProductUrl": "https://www.microsoft.com/en-us/windowsinsider/feedbackhub/fb",
+    "extendBreadcrumb": false,
+    "isEditDisplayable": true,
+    "isPrivateUnauthorized": false,
+    "hideViewSource": false,
+    "isPermissioned": false,
+    "hasRecommendations": false
+  },
+  "functions": {}
+};;
+	</script>
+
+			<!-- base scripts, msdocs global should be before this -->
+			<script
+				src="/static/assets/0.4.03638.8436-61c025a6/scripts/en-us/index-docs.js"
+				async
+			></script>
+			
+
+			<!-- json-ld -->
+			
+		</head>
+	
+			<body
+				id="body"
+				data-bi-name="body"
+				class="layout-body "
+				lang="en-us"
+				dir="ltr"
+			>
+				<header class="layout-body-header background-color-body-medium">
+		<div class="header-holder has-default-focus">
+			
+		<a
+			href="#main"
+			
+			style="z-index: 1070"
+			class="outline-color-text visually-hidden-until-focused position-fixed inner-focus focus-visible top-0 left-0 right-0 padding-xs text-align-center background-color-body"
+			
+		>
+			Skip to main content
+		</a>
+	
+		<a
+			href="#"
+			data-skip-to-ask-learn
+			style="z-index: 1070"
+			class="outline-color-text visually-hidden-until-focused position-fixed inner-focus focus-visible top-0 left-0 right-0 padding-xs text-align-center background-color-body"
+			hidden
+		>
+			Skip to Ask Learn chat experience
+		</a>
+	
+
+			<div hidden id="cookie-consent-holder" data-test-id="cookie-consent-container"></div>
+			<!-- Unsupported browser warning -->
+			<div
+				id="unsupported-browser"
+				style="background-color: white; color: black; padding: 16px; border-bottom: 1px solid grey;"
+				hidden
+			>
+				<div style="max-width: 800px; margin: 0 auto;">
+					<p style="font-size: 24px">This browser is no longer supported.</p>
+					<p style="font-size: 16px; margin-top: 16px;">
+						Upgrade to Microsoft Edge to take advantage of the latest features, security updates, and technical support.
+					</p>
+					<div style="margin-top: 12px;">
+						<a
+							href="https://go.microsoft.com/fwlink/p/?LinkID=2092881 "
+							style="background-color: #0078d4; border: 1px solid #0078d4; color: white; padding: 6px 12px; border-radius: 2px; display: inline-block;"
+						>
+							Download Microsoft Edge
+						</a>
+						<a
+							href="https://learn.microsoft.com/en-us/lifecycle/faq/internet-explorer-microsoft-edge"
+							style="background-color: white; padding: 6px 12px; border: 1px solid #505050; color: #171717; border-radius: 2px; display: inline-block;"
+						>
+							More info about Internet Explorer and Microsoft Edge
+						</a>
+					</div>
+				</div>
+			</div>
+			<!-- site header -->
+			<div
+				id="ms--site-header"
+				data-test-id="site-header-wrapper"
+				itemscope="itemscope"
+				itemtype="http://schema.org/Organization"
+			>
+				<div
+					id="ms--mobile-nav"
+					class="site-header display-none-tablet padding-inline-none gap-none"
+					data-bi-name="mobile-header"
+					data-test-id="mobile-header"
+				></div>
+				<div
+					id="ms--primary-nav"
+					class="site-header display-none display-flex-tablet"
+					data-bi-name="L1-header"
+					data-test-id="primary-header"
+				></div>
+				<div
+					id="ms--secondary-nav"
+					class="site-header display-none display-flex-tablet"
+					data-bi-name="L2-header"
+					data-test-id="secondary-header"
+					
+				></div>
+			</div>
+			
+		<!-- banner -->
+		<div data-banner>
+			<div id="disclaimer-holder"></div>
+			
+		</div>
+		<!-- banner end -->
+	
+		</div>
+	</header>
+				 <section
+					id="layout-body-menu"
+					class="layout-body-menu border-right display-flex background-color-body-medium"
+					data-bi-name="menu"
+			  >
+					
+		<div
+			id="left-container"
+			class="left-container display-none padding-none display-block-tablet width-full display-none-until-layout-restored"
+			data-toc-container="true"
+		>
+			<div
+				id="ms--toc-content"
+				class="padding-left-sm padding-right-none padding-bottom-sm height-full"
+			>
+				<nav
+					id="affixed-left-container"
+					class="margin-top-xxs-tablet position-sticky display-flex flex-direction-column width-full"
+					aria-label="Primary"
+					data-bi-name="left-toc"
+					role="navigation"
+				>
+					<div
+						id="ms--collapsible-toc-header"
+						class="display-flex flex-direction-row-reverse justify-content-center align-items-center margin-bottom-xxs margin-right-xxs"
+					>
+						<button
+							type="button"
+							class="button button-clear button-sm inner-focus"
+							data-collapsible-toc-toggle
+							aria-expanded="true"
+							hidden
+							aria-controls="ms--toc-content"
+							aria-label="Table of contents"
+						>
+							<span class="icon icon-mirrored-rtl" aria-hidden="true">
+								<span
+									class="docon docon-panel-left-contract display-none-layout-menu-collapsed"
+								></span>
+								<span
+									class="docon docon-panel-left-expand display-none display-inline-layout-menu-collapsed"
+								></span>
+							</span>
+						</button>
+						<div
+							id="ms--collapsible-toc-moniker-slot"
+							class="flex-grow-1 display-none-layout-menu-collapsed"
+						></div>
+					</div>
+				</nav>
+			</div>
+		</div>
+	
+			  </section>
+
+				<main
+					id="main"
+					role="main"
+					class="layout-body-main "
+					data-bi-name="content"
+					lang="en-us"
+					dir="ltr"
+				>
+					<p class="visually-hidden" aria-hidden="true">
+						Documentation index: https://learn.microsoft.com/llms.txt
+					</p>
+					
+			<div
+		id="ms--content-header"
+		class="content-header default-focus border-bottom-none"
+		data-bi-name="content-header"
+	>
+		<div class="content-header-controls margin-xxs margin-inline-sm-tablet">
+			<button
+				type="button"
+				class="contents-button button button-sm margin-right-xxs"
+				data-bi-name="contents-expand"
+				aria-haspopup="true"
+				data-contents-button
+			>
+				<span class="icon" aria-hidden="true"><span class="docon docon-menu"></span></span>
+				<span class="contents-expand-title"> Table of contents </span>
+			</button>
+			<button
+				type="button"
+				class="ap-collapse-behavior ap-expanded button button-sm"
+				data-bi-name="ap-collapse"
+				aria-controls="action-panel"
+			>
+				<span class="icon" aria-hidden="true"><span class="docon docon-exit-mode"></span></span>
+				<span>Exit editor mode</span>
+			</button>
+		</div>
+	</div> 
+		<div
+			id="action-panel"
+			role="region"
+			aria-label="Action Panel"
+			class="action-panel"
+			tabindex="-1"
+		></div>
+	
+			<div
+				data-main-column
+				class="reading-width margin-inline-auto layout-padding padding-top-none padding-top-sm-tablet padding-bottom-sm"
+			>
+				<div>
+					
+		<div id="article-header" class="background-color-body margin-bottom-xs display-none-print">
+			<div class="display-flex align-items-center justify-content-space-between">
+				
+		<details
+			id="article-header-breadcrumbs-overflow-popover"
+			class="popover popover-left"
+			data-for="article-header-breadcrumbs"
+		>
+			<summary
+				class="button button-clear button-primary button-sm inner-focus"
+				aria-label="All breadcrumbs"
+			>
+				<span class="icon" aria-hidden="true">
+					<span class="docon docon-more"></span>
+				</span>
+			</summary>
+			<div id="article-header-breadcrumbs-overflow" class="popover-content"></div>
+		</details>
+
+		<bread-crumbs
+			id="article-header-breadcrumbs"
+			role="group"
+			aria-label="Breadcrumbs"
+			data-test-id="article-header-breadcrumbs"
+			class="overflow-hidden flex-grow-1 margin-right-sm margin-right-md-tablet margin-right-lg-desktop margin-left-negative-xxs padding-left-xxs"
+		></bread-crumbs>
+	 
+		<div
+			id="article-header-page-actions"
+			class="opacity-none margin-left-auto display-flex flex-wrap-no-wrap align-items-stretch"
+		>
+			
+		<button
+			class="button button-sm border-none inner-focus display-none-tablet flex-shrink-0 "
+			data-bi-name="ask-learn-assistant-entry"
+			data-test-id="ask-learn-assistant-modal-entry-mobile"
+			data-ask-learn-modal-entry
+			
+			type="button"
+			style="min-width: max-content;"
+			aria-expanded="false"
+			aria-label="Ask Learn"
+			hidden
+		>
+			<span class="icon" aria-hidden="true">
+				<span class="docon docon-chat-sparkle-fill gradient-ask-learn-logo"></span>
+			</span>
+		</button>
+		<button
+			class="button button-sm display-none display-inline-flex-tablet display-none-desktop flex-shrink-0 margin-right-xxs border-color-ask-learn "
+			data-bi-name="ask-learn-assistant-entry"
+			
+			data-test-id="ask-learn-assistant-modal-entry-tablet"
+			data-ask-learn-modal-entry
+			type="button"
+			style="min-width: max-content;"
+			aria-expanded="false"
+			hidden
+		>
+			<span class="icon font-size-lg" aria-hidden="true">
+				<span class="docon docon-chat-sparkle-fill gradient-ask-learn-logo"></span>
+			</span>
+			<span>Ask Learn</span>
+		</button>
+		<button
+			class="button button-sm display-none flex-shrink-0 display-inline-flex-desktop margin-right-xxs border-color-ask-learn "
+			data-bi-name="ask-learn-assistant-entry"
+			
+			data-test-id="ask-learn-assistant-flyout-entry"
+			data-ask-learn-flyout-entry
+			data-flyout-button="toggle"
+			type="button"
+			style="min-width: max-content;"
+			aria-expanded="false"
+			aria-controls="ask-learn-flyout"
+			hidden
+		>
+			<span class="icon font-size-lg" aria-hidden="true">
+				<span class="docon docon-chat-sparkle-fill gradient-ask-learn-logo"></span>
+			</span>
+			<span>Ask Learn</span>
+		</button>
+	 
+
+			<details class="popover popover-right" id="article-header-page-actions-overflow">
+				<summary
+					class="justify-content-flex-start button button-clear button-sm button-primary inner-focus"
+					aria-label="More actions"
+					aria-expanded="false"
+					title="More actions"
+				>
+					<span class="icon" aria-hidden="true">
+						<span class="docon docon-more-vertical"></span>
+					</span>
+				</summary>
+				<div class="popover-content">
+					
+		<button
+			type="button"
+			id="ms--focus-mode-button"
+			data-focus-mode
+			data-bi-name="focus-mode-entry"
+			data-page-action-item="overflow-all"
+			data-popover-close
+			class="button button-clear button-sm button-block justify-content-flex-start text-align-left inner-focus display-none display-inline-flex-tablet"
+		>
+			<span class="icon" aria-hidden="true">
+				<span class="docon docon-glasses"></span>
+			</span>
+			<span>Reading mode</span>
+		</button>
+	 
+		<button
+			data-page-action-item="overflow-mobile"
+			type="button"
+			class="display-block-layout-menu-collapsed button-block button-sm inner-focus button button-clear display-none-tablet justify-content-flex-start text-align-left"
+			data-bi-name="contents-expand"
+			data-contents-button
+			data-popover-close
+		>
+			<span class="icon" aria-hidden="true"
+				><span class="docon docon-editor-list-bullet"></span
+			></span>
+			<span class="contents-expand-title">Table of contents</span>
+		</button>
+	 
+		<a
+			id="lang-link-overflow"
+			class="button-sm inner-focus button button-clear button-block justify-content-flex-start text-align-left"
+			data-bi-name="language-toggle"
+			data-page-action-item="overflow-all"
+			data-check-hidden="true"
+			data-read-in-link
+			href="#"
+			hidden
+		>
+			<span class="icon" aria-hidden="true" data-read-in-link-icon>
+				<span class="docon docon-locale-globe"></span>
+			</span>
+			<span data-read-in-link-text>Read in English</span>
+		</a>
+	
+					
+		<button
+			type="button"
+			class="collection button button-clear button-sm button-block justify-content-flex-start text-align-left inner-focus"
+			data-list-type="collection"
+			data-bi-name="collection"
+			data-page-action-item="overflow-all"
+			data-check-hidden="true"
+			data-popover-close
+		>
+			<span class="icon" aria-hidden="true">
+				<span class="docon docon-circle-addition"></span>
+			</span>
+			<span class="collection-status">Add</span>
+		</button>
+	 
+		<button
+			type="button"
+			class="collection button button-block button-clear button-sm justify-content-flex-start text-align-left inner-focus"
+			data-list-type="plan"
+			data-bi-name="plan"
+			data-page-action-item="overflow-all"
+			data-check-hidden="true"
+			data-popover-close
+			hidden
+		>
+			<span class="icon" aria-hidden="true">
+				<span class="docon docon-circle-addition"></span>
+			</span>
+			<span class="plan-status">Add to Plans</span>
+		</button>
+	 
+					
+		<a
+			data-contenteditbtn
+			class="button button-clear button-block button-sm inner-focus justify-content-flex-start text-align-left text-decoration-none"
+			data-bi-name="edit"
+			data-page-action-item="overflow-all"
+			data-check-hidden="true"
+			
+			href="https://github.com/MicrosoftDocs/win32/blob/docs/desktop-src/Debug/system-error-codes--0-499-.md"
+			data-original_content_git_url="https://github.com/MicrosoftDocs/win32-pr/blob/live/desktop-src/Debug/system-error-codes--0-499-.md"
+			data-original_content_git_url_template="{repo}/blob/{branch}/desktop-src/Debug/system-error-codes--0-499-.md"
+			data-pr_repo=""
+			data-pr_branch=""
+		>
+			<span class="icon" aria-hidden="true">
+				<span class="docon docon-edit-outline"></span>
+			</span>
+			<span>Edit</span>
+		</a>
+	  
+		<hr class="margin-block-xxs" />
+		
+				<button
+					class="button button-block button-clear button-sm justify-content-flex-start text-align-left inner-focus"
+					type="button"
+					data-bi-name="copy-markdown"
+					data-page-action-item="overflow-all"
+					data-copy-markdown
+					data-copy-state="idle"
+					data-check-hidden="true"
+				>
+					<span class="icon color-primary" aria-hidden="true">
+						<span data-show-when="idle" class="docon docon-code-lang"></span>
+						<span data-show-when="loading" class="loader" hidden></span>
+						<span data-show-when="success" class="docon docon-check-mark" hidden></span>
+					</span>
+					<span>Copy Markdown</span>
+				</button>
+		   
+				<button
+					class="button button-block button-clear button-sm justify-content-flex-start text-align-left inner-focus"
+					type="button"
+					data-bi-name="print"
+					data-page-action-item="overflow-all"
+					data-popover-close
+					data-print-page
+					data-check-hidden="true"
+				>
+					<span class="icon color-primary" aria-hidden="true">
+						<span class="docon docon-print"></span>
+					</span>
+					<span>Print</span>
+				</button>
+		  
+	
+				</div>
+			</details>
+		</div>
+	
+			</div>
+		</div>
+	  
+		<!-- privateUnauthorizedTemplate is hidden by default -->
+		<div unauthorized-private-section data-bi-name="permission-content-unauthorized-private" hidden>
+			<hr class="hr margin-top-xs margin-bottom-sm" />
+			<div class="notification notification-info">
+				<div class="notification-content">
+					<p class="margin-top-none notification-title">
+						<span class="icon" aria-hidden="true"
+							><span class="docon docon-exclamation-circle-solid"></span
+						></span>
+						<span>Note</span>
+					</p>
+					<p class="margin-top-none authentication-determined not-authenticated">
+						Access to this page requires authorization. You can try <a class="docs-sign-in" href="#" data-bi-name="permission-content-sign-in">signing in</a> or <a  class="docs-change-directory" data-bi-name="permisson-content-change-directory">changing directories</a>.
+					</p>
+					<p class="margin-top-none authentication-determined authenticated">
+						Access to this page requires authorization. You can try <a class="docs-change-directory" data-bi-name="permisson-content-change-directory">changing directories</a>.
+					</p>
+				</div>
+			</div>
+		</div>
+	
+					<div class="content"><h1 id="system-error-codes-0-499">System Error Codes (0-499)</h1></div>
+					
+		<div
+			id="article-metadata"
+			data-bi-name="article-metadata"
+			data-test-id="article-metadata"
+			class="page-metadata-container display-flex gap-xxs justify-content-space-between align-items-center flex-wrap-wrap"
+		>
+			 
+				<div
+					id="user-feedback"
+					class="margin-block-xxs display-none display-none-print"
+					hidden
+					data-hide-on-archived
+				>
+					
+		<button
+			id="user-feedback-button"
+			data-test-id="conceptual-feedback-button"
+			class="button button-sm button-clear button-primary display-none"
+			type="button"
+			data-bi-name="user-feedback-button"
+			data-user-feedback-button
+			hidden
+		>
+			<span class="icon" aria-hidden="true">
+				<span class="docon docon-like"></span>
+			</span>
+			<span>Feedback</span>
+		</button>
+	
+				</div>
+		  
+		</div>
+	 
+		<div data-id="ai-summary" class="display-none-print">
+			<div id="ms--ai-summary-cta" class="margin-top-xs display-flex align-items-center">
+				<span class="icon" aria-hidden="true">
+					<span class="docon docon-sparkle-fill gradient-text-vivid"></span>
+				</span>
+				<button
+					id="ms--ai-summary"
+					type="button"
+					class="tag tag-sm tag-suggestion margin-left-xxs"
+					data-test-id="ai-summary-cta"
+					data-bi-name="ai-summary-cta"
+					data-an="ai-summary"
+				>
+					<span class="ai-summary-cta-text">
+						Summarize this article for me
+					</span>
+				</button>
+			</div>
+			<!-- Slot where the client will render the summary card after the user clicks the CTA -->
+			<div id="ms--ai-summary-header" class="margin-top-xs"></div>
+		</div>
+	 
+		<nav
+			id="center-doc-outline"
+			class="doc-outline display-none-desktop display-none-print margin-bottom-sm"
+			data-bi-name="intopic toc"
+			aria-label="In this article"
+		>
+			<h2 id="ms--in-this-article" class="title is-6 margin-block-xs">
+				In this article
+			</h2>
+		</nav>
+	 <div class="content"><p>The following list describes <a href="system-error-codes" data-linktype="relative-path">system error codes</a> (errors 0 to 499). They are returned by the <a href="/en-us/windows/win32/api/errhandlingapi/nf-errhandlingapi-getlasterror" data-linktype="absolute-path"><strong>GetLastError</strong></a> function when many functions fail. To retrieve the description text for the error in your application, use the <a href="/en-us/windows/desktop/api/WinBase/nf-winbase-formatmessage" data-linktype="absolute-path"><strong>FormatMessage</strong></a> function with the <strong>FORMAT_MESSAGE_FROM_SYSTEM</strong> flag.</p>
+<div class="NOTE">
+<p>Note</p>
+<p>This information is intended for developers debugging system errors. For other errors, such as issues with Windows Update, see the list of resources on the <a href="system-error-codes" data-linktype="relative-path">Error codes</a> page.</p>
+</div>
+<p><span id="ERROR_SUCCESS"></span><span id="error_success"></span><strong>ERROR_SUCCESS</strong></p>
+<p>0 (0x0)</p>
+<p>The operation completed successfully.</p>
+<p><span id="ERROR_INVALID_FUNCTION"></span><span id="error_invalid_function"></span><strong>ERROR_INVALID_FUNCTION</strong></p>
+<p>1 (0x1)</p>
+<p>Incorrect function.</p>
+<p><span id="ERROR_FILE_NOT_FOUND"></span><span id="error_file_not_found"></span><strong>ERROR_FILE_NOT_FOUND</strong></p>
+<p>2 (0x2)</p>
+<p>The system cannot find the file specified.</p>
+<p><span id="ERROR_PATH_NOT_FOUND"></span><span id="error_path_not_found"></span><strong>ERROR_PATH_NOT_FOUND</strong></p>
+<p>3 (0x3)</p>
+<p>The system cannot find the path specified.</p>
+<p><span id="ERROR_TOO_MANY_OPEN_FILES"></span><span id="error_too_many_open_files"></span><strong>ERROR_TOO_MANY_OPEN_FILES</strong></p>
+<p>4 (0x4)</p>
+<p>The system cannot open the file.</p>
+<p><span id="ERROR_ACCESS_DENIED"></span><span id="error_access_denied"></span><strong>ERROR_ACCESS_DENIED</strong></p>
+<p>5 (0x5)</p>
+<p>Access is denied.</p>
+<p><span id="ERROR_INVALID_HANDLE"></span><span id="error_invalid_handle"></span><strong>ERROR_INVALID_HANDLE</strong></p>
+<p>6 (0x6)</p>
+<p>The handle is invalid.</p>
+<p><span id="ERROR_ARENA_TRASHED"></span><span id="error_arena_trashed"></span><strong>ERROR_ARENA_TRASHED</strong></p>
+<p>7 (0x7)</p>
+<p>The storage control blocks were destroyed.</p>
+<p><span id="ERROR_NOT_ENOUGH_MEMORY"></span><span id="error_not_enough_memory"></span><strong>ERROR_NOT_ENOUGH_MEMORY</strong></p>
+<p>8 (0x8)</p>
+<p>Not enough memory resources are available to process this command.</p>
+<p><span id="ERROR_INVALID_BLOCK"></span><span id="error_invalid_block"></span><strong>ERROR_INVALID_BLOCK</strong></p>
+<p>9 (0x9)</p>
+<p>The storage control block address is invalid.</p>
+<p><span id="ERROR_BAD_ENVIRONMENT"></span><span id="error_bad_environment"></span><strong>ERROR_BAD_ENVIRONMENT</strong></p>
+<p>10 (0xA)</p>
+<p>The environment is incorrect.</p>
+<p><span id="ERROR_BAD_FORMAT"></span><span id="error_bad_format"></span><strong>ERROR_BAD_FORMAT</strong></p>
+<p>11 (0xB)</p>
+<p>An attempt was made to load a program with an incorrect format.</p>
+<p><span id="ERROR_INVALID_ACCESS"></span><span id="error_invalid_access"></span><strong>ERROR_INVALID_ACCESS</strong></p>
+<p>12 (0xC)</p>
+<p>The access code is invalid.</p>
+<p><span id="ERROR_INVALID_DATA"></span><span id="error_invalid_data"></span><strong>ERROR_INVALID_DATA</strong></p>
+<p>13 (0xD)</p>
+<p>The data is invalid.</p>
+<p><span id="ERROR_OUTOFMEMORY"></span><span id="error_outofmemory"></span><strong>ERROR_OUTOFMEMORY</strong></p>
+<p>14 (0xE)</p>
+<p>Not enough storage is available to complete this operation.</p>
+<p><span id="ERROR_INVALID_DRIVE"></span><span id="error_invalid_drive"></span><strong>ERROR_INVALID_DRIVE</strong></p>
+<p>15 (0xF)</p>
+<p>The system cannot find the drive specified.</p>
+<p><span id="ERROR_CURRENT_DIRECTORY"></span><span id="error_current_directory"></span><strong>ERROR_CURRENT_DIRECTORY</strong></p>
+<p>16 (0x10)</p>
+<p>The directory cannot be removed.</p>
+<p><span id="ERROR_NOT_SAME_DEVICE"></span><span id="error_not_same_device"></span><strong>ERROR_NOT_SAME_DEVICE</strong></p>
+<p>17 (0x11)</p>
+<p>The system cannot move the file to a different disk drive.</p>
+<p><span id="ERROR_NO_MORE_FILES"></span><span id="error_no_more_files"></span><strong>ERROR_NO_MORE_FILES</strong></p>
+<p>18 (0x12)</p>
+<p>There are no more files.</p>
+<p><span id="ERROR_WRITE_PROTECT"></span><span id="error_write_protect"></span><strong>ERROR_WRITE_PROTECT</strong></p>
+<p>19 (0x13)</p>
+<p>The media is write protected.</p>
+<p><span id="ERROR_BAD_UNIT"></span><span id="error_bad_unit"></span><strong>ERROR_BAD_UNIT</strong></p>
+<p>20 (0x14)</p>
+<p>The system cannot find the device specified.</p>
+<p><span id="ERROR_NOT_READY"></span><span id="error_not_ready"></span><strong>ERROR_NOT_READY</strong></p>
+<p>21 (0x15)</p>
+<p>The device is not ready.</p>
+<p><span id="ERROR_BAD_COMMAND"></span><span id="error_bad_command"></span><strong>ERROR_BAD_COMMAND</strong></p>
+<p>22 (0x16)</p>
+<p>The device does not recognize the command.</p>
+<p><span id="ERROR_CRC"></span><span id="error_crc"></span><strong>ERROR_CRC</strong></p>
+<p>23 (0x17)</p>
+<p>Data error (cyclic redundancy check).</p>
+<p><span id="ERROR_BAD_LENGTH"></span><span id="error_bad_length"></span><strong>ERROR_BAD_LENGTH</strong></p>
+<p>24 (0x18)</p>
+<p>The program issued a command but the command length is incorrect.</p>
+<p><span id="ERROR_SEEK"></span><span id="error_seek"></span><strong>ERROR_SEEK</strong></p>
+<p>25 (0x19)</p>
+<p>The drive cannot locate a specific area or track on the disk.</p>
+<p><span id="ERROR_NOT_DOS_DISK"></span><span id="error_not_dos_disk"></span><strong>ERROR_NOT_DOS_DISK</strong></p>
+<p>26 (0x1A)</p>
+<p>The specified disk or diskette cannot be accessed.</p>
+<p><span id="ERROR_SECTOR_NOT_FOUND"></span><span id="error_sector_not_found"></span><strong>ERROR_SECTOR_NOT_FOUND</strong></p>
+<p>27 (0x1B)</p>
+<p>The drive cannot find the sector requested.</p>
+<p><span id="ERROR_OUT_OF_PAPER"></span><span id="error_out_of_paper"></span><strong>ERROR_OUT_OF_PAPER</strong></p>
+<p>28 (0x1C)</p>
+<p>The printer is out of paper.</p>
+<p><span id="ERROR_WRITE_FAULT"></span><span id="error_write_fault"></span><strong>ERROR_WRITE_FAULT</strong></p>
+<p>29 (0x1D)</p>
+<p>The system cannot write to the specified device.</p>
+<p><span id="ERROR_READ_FAULT"></span><span id="error_read_fault"></span><strong>ERROR_READ_FAULT</strong></p>
+<p>30 (0x1E)</p>
+<p>The system cannot read from the specified device.</p>
+<p><span id="ERROR_GEN_FAILURE"></span><span id="error_gen_failure"></span><strong>ERROR_GEN_FAILURE</strong></p>
+<p>31 (0x1F)</p>
+<p>A device attached to the system is not functioning.</p>
+<p><span id="ERROR_SHARING_VIOLATION"></span><span id="error_sharing_violation"></span><strong>ERROR_SHARING_VIOLATION</strong></p>
+<p>32 (0x20)</p>
+<p>The process cannot access the file because it is being used by another process.</p>
+<p><span id="ERROR_LOCK_VIOLATION"></span><span id="error_lock_violation"></span><strong>ERROR_LOCK_VIOLATION</strong></p>
+<p>33 (0x21)</p>
+<p>The process cannot access the file because another process has locked a portion of the file.</p>
+<p><span id="ERROR_WRONG_DISK"></span><span id="error_wrong_disk"></span><strong>ERROR_WRONG_DISK</strong></p>
+<p>34 (0x22)</p>
+<p>The wrong diskette is in the drive. Insert %2 (Volume Serial Number: %3) into drive %1.</p>
+<p><span id="ERROR_SHARING_BUFFER_EXCEEDED"></span><span id="error_sharing_buffer_exceeded"></span><strong>ERROR_SHARING_BUFFER_EXCEEDED</strong></p>
+<p>36 (0x24)</p>
+<p>Too many files opened for sharing.</p>
+<p><span id="ERROR_HANDLE_EOF"></span><span id="error_handle_eof"></span><strong>ERROR_HANDLE_EOF</strong></p>
+<p>38 (0x26)</p>
+<p>Reached the end of the file.</p>
+<p><span id="ERROR_HANDLE_DISK_FULL"></span><span id="error_handle_disk_full"></span><strong>ERROR_HANDLE_DISK_FULL</strong></p>
+<p>39 (0x27)</p>
+<p>The disk is full.</p>
+<p><span id="ERROR_NOT_SUPPORTED"></span><span id="error_not_supported"></span><strong>ERROR_NOT_SUPPORTED</strong></p>
+<p>50 (0x32)</p>
+<p>The request is not supported.</p>
+<p><span id="ERROR_REM_NOT_LIST"></span><span id="error_rem_not_list"></span><strong>ERROR_REM_NOT_LIST</strong></p>
+<p>51 (0x33)</p>
+<p>Windows cannot find the network path. Verify that the network path is correct and the destination computer is not busy or turned off. If Windows still cannot find the network path, contact your network administrator.</p>
+<p><span id="ERROR_DUP_NAME"></span><span id="error_dup_name"></span><strong>ERROR_DUP_NAME</strong></p>
+<p>52 (0x34)</p>
+<p>You were not connected because a duplicate name exists on the network. If joining a domain, go to System in Control Panel to change the computer name and try again. If joining a workgroup, choose another workgroup name.</p>
+<p><span id="ERROR_BAD_NETPATH"></span><span id="error_bad_netpath"></span><strong>ERROR_BAD_NETPATH</strong></p>
+<p>53 (0x35)</p>
+<p>The network path was not found.</p>
+<p><span id="ERROR_NETWORK_BUSY"></span><span id="error_network_busy"></span><strong>ERROR_NETWORK_BUSY</strong></p>
+<p>54 (0x36)</p>
+<p>The network is busy.</p>
+<p><span id="ERROR_DEV_NOT_EXIST"></span><span id="error_dev_not_exist"></span><strong>ERROR_DEV_NOT_EXIST</strong></p>
+<p>55 (0x37)</p>
+<p>The specified network resource or device is no longer available.</p>
+<p><span id="ERROR_TOO_MANY_CMDS"></span><span id="error_too_many_cmds"></span><strong>ERROR_TOO_MANY_CMDS</strong></p>
+<p>56 (0x38)</p>
+<p>The network BIOS command limit has been reached.</p>
+<p><span id="ERROR_ADAP_HDW_ERR"></span><span id="error_adap_hdw_err"></span><strong>ERROR_ADAP_HDW_ERR</strong></p>
+<p>57 (0x39)</p>
+<p>A network adapter hardware error occurred.</p>
+<p><span id="ERROR_BAD_NET_RESP"></span><span id="error_bad_net_resp"></span><strong>ERROR_BAD_NET_RESP</strong></p>
+<p>58 (0x3A)</p>
+<p>The specified server cannot perform the requested operation.</p>
+<p><span id="ERROR_UNEXP_NET_ERR"></span><span id="error_unexp_net_err"></span><strong>ERROR_UNEXP_NET_ERR</strong></p>
+<p>59 (0x3B)</p>
+<p>An unexpected network error occurred.</p>
+<p><span id="ERROR_BAD_REM_ADAP"></span><span id="error_bad_rem_adap"></span><strong>ERROR_BAD_REM_ADAP</strong></p>
+<p>60 (0x3C)</p>
+<p>The remote adapter is not compatible.</p>
+<p><span id="ERROR_PRINTQ_FULL"></span><span id="error_printq_full"></span><strong>ERROR_PRINTQ_FULL</strong></p>
+<p>61 (0x3D)</p>
+<p>The printer queue is full.</p>
+<p><span id="ERROR_NO_SPOOL_SPACE"></span><span id="error_no_spool_space"></span><strong>ERROR_NO_SPOOL_SPACE</strong></p>
+<p>62 (0x3E)</p>
+<p>Space to store the file waiting to be printed is not available on the server.</p>
+<p><span id="ERROR_PRINT_CANCELLED"></span><span id="error_print_cancelled"></span><strong>ERROR_PRINT_CANCELLED</strong></p>
+<p>63 (0x3F)</p>
+<p>Your file waiting to be printed was deleted.</p>
+<p><span id="ERROR_NETNAME_DELETED"></span><span id="error_netname_deleted"></span><strong>ERROR_NETNAME_DELETED</strong></p>
+<p>64 (0x40)</p>
+<p>The specified network name is no longer available.</p>
+<p><span id="ERROR_NETWORK_ACCESS_DENIED"></span><span id="error_network_access_denied"></span><strong>ERROR_NETWORK_ACCESS_DENIED</strong></p>
+<p>65 (0x41)</p>
+<p>Network access is denied.</p>
+<p><span id="ERROR_BAD_DEV_TYPE"></span><span id="error_bad_dev_type"></span><strong>ERROR_BAD_DEV_TYPE</strong></p>
+<p>66 (0x42)</p>
+<p>The network resource type is not correct.</p>
+<p><span id="ERROR_BAD_NET_NAME"></span><span id="error_bad_net_name"></span><strong>ERROR_BAD_NET_NAME</strong></p>
+<p>67 (0x43)</p>
+<p>The network name cannot be found.</p>
+<p><span id="ERROR_TOO_MANY_NAMES"></span><span id="error_too_many_names"></span><strong>ERROR_TOO_MANY_NAMES</strong></p>
+<p>68 (0x44)</p>
+<p>The name limit for the local computer network adapter card was exceeded.</p>
+<p><span id="ERROR_TOO_MANY_SESS"></span><span id="error_too_many_sess"></span><strong>ERROR_TOO_MANY_SESS</strong></p>
+<p>69 (0x45)</p>
+<p>The network BIOS session limit was exceeded.</p>
+<p><span id="ERROR_SHARING_PAUSED"></span><span id="error_sharing_paused"></span><strong>ERROR_SHARING_PAUSED</strong></p>
+<p>70 (0x46)</p>
+<p>The remote server has been paused or is in the process of being started.</p>
+<p><span id="ERROR_REQ_NOT_ACCEP"></span><span id="error_req_not_accep"></span><strong>ERROR_REQ_NOT_ACCEP</strong></p>
+<p>71 (0x47)</p>
+<p>No more connections can be made to this remote computer at this time because there are already as many connections as the computer can accept.</p>
+<p><span id="ERROR_REDIR_PAUSED"></span><span id="error_redir_paused"></span><strong>ERROR_REDIR_PAUSED</strong></p>
+<p>72 (0x48)</p>
+<p>The specified printer or disk device has been paused.</p>
+<p><span id="ERROR_FILE_EXISTS"></span><span id="error_file_exists"></span><strong>ERROR_FILE_EXISTS</strong></p>
+<p>80 (0x50)</p>
+<p>The file exists.</p>
+<p><span id="ERROR_CANNOT_MAKE"></span><span id="error_cannot_make"></span><strong>ERROR_CANNOT_MAKE</strong></p>
+<p>82 (0x52)</p>
+<p>The directory or file cannot be created.</p>
+<p><span id="ERROR_FAIL_I24"></span><span id="error_fail_i24"></span><strong>ERROR_FAIL_I24</strong></p>
+<p>83 (0x53)</p>
+<p>Fail on INT 24.</p>
+<p><span id="ERROR_OUT_OF_STRUCTURES"></span><span id="error_out_of_structures"></span><strong>ERROR_OUT_OF_STRUCTURES</strong></p>
+<p>84 (0x54)</p>
+<p>Storage to process this request is not available.</p>
+<p><span id="ERROR_ALREADY_ASSIGNED"></span><span id="error_already_assigned"></span><strong>ERROR_ALREADY_ASSIGNED</strong></p>
+<p>85 (0x55)</p>
+<p>The local device name is already in use.</p>
+<p><span id="ERROR_INVALID_PASSWORD"></span><span id="error_invalid_password"></span><strong>ERROR_INVALID_PASSWORD</strong></p>
+<p>86 (0x56)</p>
+<p>The specified network password is not correct.</p>
+<p><span id="ERROR_INVALID_PARAMETER"></span><span id="error_invalid_parameter"></span><strong>ERROR_INVALID_PARAMETER</strong></p>
+<p>87 (0x57)</p>
+<p>The parameter is incorrect.</p>
+<p><span id="ERROR_NET_WRITE_FAULT"></span><span id="error_net_write_fault"></span><strong>ERROR_NET_WRITE_FAULT</strong></p>
+<p>88 (0x58)</p>
+<p>A write fault occurred on the network.</p>
+<p><span id="ERROR_NO_PROC_SLOTS"></span><span id="error_no_proc_slots"></span><strong>ERROR_NO_PROC_SLOTS</strong></p>
+<p>89 (0x59)</p>
+<p>The system cannot start another process at this time.</p>
+<p><span id="ERROR_TOO_MANY_SEMAPHORES"></span><span id="error_too_many_semaphores"></span><strong>ERROR_TOO_MANY_SEMAPHORES</strong></p>
+<p>100 (0x64)</p>
+<p>Cannot create another system semaphore.</p>
+<p><span id="ERROR_EXCL_SEM_ALREADY_OWNED"></span><span id="error_excl_sem_already_owned"></span><strong>ERROR_EXCL_SEM_ALREADY_OWNED</strong></p>
+<p>101 (0x65)</p>
+<p>The exclusive semaphore is owned by another process.</p>
+<p><span id="ERROR_SEM_IS_SET"></span><span id="error_sem_is_set"></span><strong>ERROR_SEM_IS_SET</strong></p>
+<p>102 (0x66)</p>
+<p>The semaphore is set and cannot be closed.</p>
+<p><span id="ERROR_TOO_MANY_SEM_REQUESTS"></span><span id="error_too_many_sem_requests"></span><strong>ERROR_TOO_MANY_SEM_REQUESTS</strong></p>
+<p>103 (0x67)</p>
+<p>The semaphore cannot be set again.</p>
+<p><span id="ERROR_INVALID_AT_INTERRUPT_TIME"></span><span id="error_invalid_at_interrupt_time"></span><strong>ERROR_INVALID_AT_INTERRUPT_TIME</strong></p>
+<p>104 (0x68)</p>
+<p>Cannot request exclusive semaphores at interrupt time.</p>
+<p><span id="ERROR_SEM_OWNER_DIED"></span><span id="error_sem_owner_died"></span><strong>ERROR_SEM_OWNER_DIED</strong></p>
+<p>105 (0x69)</p>
+<p>The previous ownership of this semaphore has ended.</p>
+<p><span id="ERROR_SEM_USER_LIMIT"></span><span id="error_sem_user_limit"></span><strong>ERROR_SEM_USER_LIMIT</strong></p>
+<p>106 (0x6A)</p>
+<p>Insert the diskette for drive %1.</p>
+<p><span id="ERROR_DISK_CHANGE"></span><span id="error_disk_change"></span><strong>ERROR_DISK_CHANGE</strong></p>
+<p>107 (0x6B)</p>
+<p>The program stopped because an alternate diskette was not inserted.</p>
+<p><span id="ERROR_DRIVE_LOCKED"></span><span id="error_drive_locked"></span><strong>ERROR_DRIVE_LOCKED</strong></p>
+<p>108 (0x6C)</p>
+<p>The disk is in use or locked by another process.</p>
+<p><span id="ERROR_BROKEN_PIPE"></span><span id="error_broken_pipe"></span><strong>ERROR_BROKEN_PIPE</strong></p>
+<p>109 (0x6D)</p>
+<p>The pipe has been ended.</p>
+<p><span id="ERROR_OPEN_FAILED"></span><span id="error_open_failed"></span><strong>ERROR_OPEN_FAILED</strong></p>
+<p>110 (0x6E)</p>
+<p>The system cannot open the device or file specified.</p>
+<p><span id="ERROR_BUFFER_OVERFLOW"></span><span id="error_buffer_overflow"></span><strong>ERROR_BUFFER_OVERFLOW</strong></p>
+<p>111 (0x6F)</p>
+<p>The file name is too long.</p>
+<p><span id="ERROR_DISK_FULL"></span><span id="error_disk_full"></span><strong>ERROR_DISK_FULL</strong></p>
+<p>112 (0x70)</p>
+<p>There is not enough space on the disk.</p>
+<p><span id="ERROR_NO_MORE_SEARCH_HANDLES"></span><span id="error_no_more_search_handles"></span><strong>ERROR_NO_MORE_SEARCH_HANDLES</strong></p>
+<p>113 (0x71)</p>
+<p>No more internal file identifiers available.</p>
+<p><span id="ERROR_INVALID_TARGET_HANDLE"></span><span id="error_invalid_target_handle"></span><strong>ERROR_INVALID_TARGET_HANDLE</strong></p>
+<p>114 (0x72)</p>
+<p>The target internal file identifier is incorrect.</p>
+<p><span id="ERROR_INVALID_CATEGORY"></span><span id="error_invalid_category"></span><strong>ERROR_INVALID_CATEGORY</strong></p>
+<p>117 (0x75)</p>
+<p>The IOCTL call made by the application program is not correct.</p>
+<p><span id="ERROR_INVALID_VERIFY_SWITCH"></span><span id="error_invalid_verify_switch"></span><strong>ERROR_INVALID_VERIFY_SWITCH</strong></p>
+<p>118 (0x76)</p>
+<p>The verify-on-write switch parameter value is not correct.</p>
+<p><span id="ERROR_BAD_DRIVER_LEVEL"></span><span id="error_bad_driver_level"></span><strong>ERROR_BAD_DRIVER_LEVEL</strong></p>
+<p>119 (0x77)</p>
+<p>The system does not support the command requested.</p>
+<p><span id="ERROR_CALL_NOT_IMPLEMENTED"></span><span id="error_call_not_implemented"></span><strong>ERROR_CALL_NOT_IMPLEMENTED</strong></p>
+<p>120 (0x78)</p>
+<p>This function is not supported on this system.</p>
+<p><span id="ERROR_SEM_TIMEOUT"></span><span id="error_sem_timeout"></span><strong>ERROR_SEM_TIMEOUT</strong></p>
+<p>121 (0x79)</p>
+<p>The semaphore timeout period has expired.</p>
+<p><span id="ERROR_INSUFFICIENT_BUFFER"></span><span id="error_insufficient_buffer"></span><strong>ERROR_INSUFFICIENT_BUFFER</strong></p>
+<p>122 (0x7A)</p>
+<p>The data area passed to a system call is too small.</p>
+<p><span id="ERROR_INVALID_NAME"></span><span id="error_invalid_name"></span><strong>ERROR_INVALID_NAME</strong></p>
+<p>123 (0x7B)</p>
+<p>The filename, directory name, or volume label syntax is incorrect.</p>
+<p><span id="ERROR_INVALID_LEVEL"></span><span id="error_invalid_level"></span><strong>ERROR_INVALID_LEVEL</strong></p>
+<p>124 (0x7C)</p>
+<p>The system call level is not correct.</p>
+<p><span id="ERROR_NO_VOLUME_LABEL"></span><span id="error_no_volume_label"></span><strong>ERROR_NO_VOLUME_LABEL</strong></p>
+<p>125 (0x7D)</p>
+<p>The disk has no volume label.</p>
+<p><span id="ERROR_MOD_NOT_FOUND"></span><span id="error_mod_not_found"></span><strong>ERROR_MOD_NOT_FOUND</strong></p>
+<p>126 (0x7E)</p>
+<p>The specified module could not be found.</p>
+<p><span id="ERROR_PROC_NOT_FOUND"></span><span id="error_proc_not_found"></span><strong>ERROR_PROC_NOT_FOUND</strong></p>
+<p>127 (0x7F)</p>
+<p>The specified procedure could not be found.</p>
+<p><span id="ERROR_WAIT_NO_CHILDREN"></span><span id="error_wait_no_children"></span><strong>ERROR_WAIT_NO_CHILDREN</strong></p>
+<p>128 (0x80)</p>
+<p>There are no child processes to wait for.</p>
+<p><span id="ERROR_CHILD_NOT_COMPLETE"></span><span id="error_child_not_complete"></span><strong>ERROR_CHILD_NOT_COMPLETE</strong></p>
+<p>129 (0x81)</p>
+<p>The %1 application cannot be run in Win32 mode.</p>
+<p><span id="ERROR_DIRECT_ACCESS_HANDLE"></span><span id="error_direct_access_handle"></span><strong>ERROR_DIRECT_ACCESS_HANDLE</strong></p>
+<p>130 (0x82)</p>
+<p>Attempt to use a file handle to an open disk partition for an operation other than raw disk I/O.</p>
+<p><span id="ERROR_NEGATIVE_SEEK"></span><span id="error_negative_seek"></span><strong>ERROR_NEGATIVE_SEEK</strong></p>
+<p>131 (0x83)</p>
+<p>An attempt was made to move the file pointer before the beginning of the file.</p>
+<p><span id="ERROR_SEEK_ON_DEVICE"></span><span id="error_seek_on_device"></span><strong>ERROR_SEEK_ON_DEVICE</strong></p>
+<p>132 (0x84)</p>
+<p>The file pointer cannot be set on the specified device or file.</p>
+<p><span id="ERROR_IS_JOIN_TARGET"></span><span id="error_is_join_target"></span><strong>ERROR_IS_JOIN_TARGET</strong></p>
+<p>133 (0x85)</p>
+<p>A JOIN or SUBST command cannot be used for a drive that contains previously joined drives.</p>
+<p><span id="ERROR_IS_JOINED"></span><span id="error_is_joined"></span><strong>ERROR_IS_JOINED</strong></p>
+<p>134 (0x86)</p>
+<p>An attempt was made to use a JOIN or SUBST command on a drive that has already been joined.</p>
+<p><span id="ERROR_IS_SUBSTED"></span><span id="error_is_substed"></span><strong>ERROR_IS_SUBSTED</strong></p>
+<p>135 (0x87)</p>
+<p>An attempt was made to use a JOIN or SUBST command on a drive that has already been substituted.</p>
+<p><span id="ERROR_NOT_JOINED"></span><span id="error_not_joined"></span><strong>ERROR_NOT_JOINED</strong></p>
+<p>136 (0x88)</p>
+<p>The system tried to delete the JOIN of a drive that is not joined.</p>
+<p><span id="ERROR_NOT_SUBSTED"></span><span id="error_not_substed"></span><strong>ERROR_NOT_SUBSTED</strong></p>
+<p>137 (0x89)</p>
+<p>The system tried to delete the substitution of a drive that is not substituted.</p>
+<p><span id="ERROR_JOIN_TO_JOIN"></span><span id="error_join_to_join"></span><strong>ERROR_JOIN_TO_JOIN</strong></p>
+<p>138 (0x8A)</p>
+<p>The system tried to join a drive to a directory on a joined drive.</p>
+<p><span id="ERROR_SUBST_TO_SUBST"></span><span id="error_subst_to_subst"></span><strong>ERROR_SUBST_TO_SUBST</strong></p>
+<p>139 (0x8B)</p>
+<p>The system tried to substitute a drive to a directory on a substituted drive.</p>
+<p><span id="ERROR_JOIN_TO_SUBST"></span><span id="error_join_to_subst"></span><strong>ERROR_JOIN_TO_SUBST</strong></p>
+<p>140 (0x8C)</p>
+<p>The system tried to join a drive to a directory on a substituted drive.</p>
+<p><span id="ERROR_SUBST_TO_JOIN"></span><span id="error_subst_to_join"></span><strong>ERROR_SUBST_TO_JOIN</strong></p>
+<p>141 (0x8D)</p>
+<p>The system tried to SUBST a drive to a directory on a joined drive.</p>
+<p><span id="ERROR_BUSY_DRIVE"></span><span id="error_busy_drive"></span><strong>ERROR_BUSY_DRIVE</strong></p>
+<p>142 (0x8E)</p>
+<p>The system cannot perform a JOIN or SUBST at this time.</p>
+<p><span id="ERROR_SAME_DRIVE"></span><span id="error_same_drive"></span><strong>ERROR_SAME_DRIVE</strong></p>
+<p>143 (0x8F)</p>
+<p>The system cannot join or substitute a drive to or for a directory on the same drive.</p>
+<p><span id="ERROR_DIR_NOT_ROOT"></span><span id="error_dir_not_root"></span><strong>ERROR_DIR_NOT_ROOT</strong></p>
+<p>144 (0x90)</p>
+<p>The directory is not a subdirectory of the root directory.</p>
+<p><span id="ERROR_DIR_NOT_EMPTY"></span><span id="error_dir_not_empty"></span><strong>ERROR_DIR_NOT_EMPTY</strong></p>
+<p>145 (0x91)</p>
+<p>The directory is not empty.</p>
+<p><span id="ERROR_IS_SUBST_PATH"></span><span id="error_is_subst_path"></span><strong>ERROR_IS_SUBST_PATH</strong></p>
+<p>146 (0x92)</p>
+<p>The path specified is being used in a substitute.</p>
+<p><span id="ERROR_IS_JOIN_PATH"></span><span id="error_is_join_path"></span><strong>ERROR_IS_JOIN_PATH</strong></p>
+<p>147 (0x93)</p>
+<p>Not enough resources are available to process this command.</p>
+<p><span id="ERROR_PATH_BUSY"></span><span id="error_path_busy"></span><strong>ERROR_PATH_BUSY</strong></p>
+<p>148 (0x94)</p>
+<p>The path specified cannot be used at this time.</p>
+<p><span id="ERROR_IS_SUBST_TARGET"></span><span id="error_is_subst_target"></span><strong>ERROR_IS_SUBST_TARGET</strong></p>
+<p>149 (0x95)</p>
+<p>An attempt was made to join or substitute a drive for which a directory on the drive is the target of a previous substitute.</p>
+<p><span id="ERROR_SYSTEM_TRACE"></span><span id="error_system_trace"></span><strong>ERROR_SYSTEM_TRACE</strong></p>
+<p>150 (0x96)</p>
+<p>System trace information was not specified in your CONFIG.SYS file, or tracing is disallowed.</p>
+<p><span id="ERROR_INVALID_EVENT_COUNT"></span><span id="error_invalid_event_count"></span><strong>ERROR_INVALID_EVENT_COUNT</strong></p>
+<p>151 (0x97)</p>
+<p>The number of specified semaphore events for DosMuxSemWait is not correct.</p>
+<p><span id="ERROR_TOO_MANY_MUXWAITERS"></span><span id="error_too_many_muxwaiters"></span><strong>ERROR_TOO_MANY_MUXWAITERS</strong></p>
+<p>152 (0x98)</p>
+<p>DosMuxSemWait did not execute; too many semaphores are already set.</p>
+<p><span id="ERROR_INVALID_LIST_FORMAT"></span><span id="error_invalid_list_format"></span><strong>ERROR_INVALID_LIST_FORMAT</strong></p>
+<p>153 (0x99)</p>
+<p>The DosMuxSemWait list is not correct.</p>
+<p><span id="ERROR_LABEL_TOO_LONG"></span><span id="error_label_too_long"></span><strong>ERROR_LABEL_TOO_LONG</strong></p>
+<p>154 (0x9A)</p>
+<p>The volume label you entered exceeds the label character limit of the target file system.</p>
+<p><span id="ERROR_TOO_MANY_TCBS"></span><span id="error_too_many_tcbs"></span><strong>ERROR_TOO_MANY_TCBS</strong></p>
+<p>155 (0x9B)</p>
+<p>Cannot create another thread.</p>
+<p><span id="ERROR_SIGNAL_REFUSED"></span><span id="error_signal_refused"></span><strong>ERROR_SIGNAL_REFUSED</strong></p>
+<p>156 (0x9C)</p>
+<p>The recipient process has refused the signal.</p>
+<p><span id="ERROR_DISCARDED"></span><span id="error_discarded"></span><strong>ERROR_DISCARDED</strong></p>
+<p>157 (0x9D)</p>
+<p>The segment is already discarded and cannot be locked.</p>
+<p><span id="ERROR_NOT_LOCKED"></span><span id="error_not_locked"></span><strong>ERROR_NOT_LOCKED</strong></p>
+<p>158 (0x9E)</p>
+<p>The segment is already unlocked.</p>
+<p><span id="ERROR_BAD_THREADID_ADDR"></span><span id="error_bad_threadid_addr"></span><strong>ERROR_BAD_THREADID_ADDR</strong></p>
+<p>159 (0x9F)</p>
+<p>The address for the thread ID is not correct.</p>
+<p><span id="ERROR_BAD_ARGUMENTS"></span><span id="error_bad_arguments"></span><strong>ERROR_BAD_ARGUMENTS</strong></p>
+<p>160 (0xA0)</p>
+<p>One or more arguments are not correct.</p>
+<p><span id="ERROR_BAD_PATHNAME"></span><span id="error_bad_pathname"></span><strong>ERROR_BAD_PATHNAME</strong></p>
+<p>161 (0xA1)</p>
+<p>The specified path is invalid.</p>
+<p><span id="ERROR_SIGNAL_PENDING"></span><span id="error_signal_pending"></span><strong>ERROR_SIGNAL_PENDING</strong></p>
+<p>162 (0xA2)</p>
+<p>A signal is already pending.</p>
+<p><span id="ERROR_MAX_THRDS_REACHED"></span><span id="error_max_thrds_reached"></span><strong>ERROR_MAX_THRDS_REACHED</strong></p>
+<p>164 (0xA4)</p>
+<p>No more threads can be created in the system.</p>
+<p><span id="ERROR_LOCK_FAILED"></span><span id="error_lock_failed"></span><strong>ERROR_LOCK_FAILED</strong></p>
+<p>167 (0xA7)</p>
+<p>Unable to lock a region of a file.</p>
+<p><span id="ERROR_BUSY"></span><span id="error_busy"></span><strong>ERROR_BUSY</strong></p>
+<p>170 (0xAA)</p>
+<p>The requested resource is in use.</p>
+<p><span id="ERROR_DEVICE_SUPPORT_IN_PROGRESS"></span><span id="error_device_support_in_progress"></span><strong>ERROR_DEVICE_SUPPORT_IN_PROGRESS</strong></p>
+<p>171 (0xAB)</p>
+<p>Device's command support detection is in progress.</p>
+<p><span id="ERROR_CANCEL_VIOLATION"></span><span id="error_cancel_violation"></span><strong>ERROR_CANCEL_VIOLATION</strong></p>
+<p>173 (0xAD)</p>
+<p>A lock request was not outstanding for the supplied cancel region.</p>
+<p><span id="ERROR_ATOMIC_LOCKS_NOT_SUPPORTED"></span><span id="error_atomic_locks_not_supported"></span><strong>ERROR_ATOMIC_LOCKS_NOT_SUPPORTED</strong></p>
+<p>174 (0xAE)</p>
+<p>The file system does not support atomic changes to the lock type.</p>
+<p><span id="ERROR_INVALID_SEGMENT_NUMBER"></span><span id="error_invalid_segment_number"></span><strong>ERROR_INVALID_SEGMENT_NUMBER</strong></p>
+<p>180 (0xB4)</p>
+<p>The system detected a segment number that was not correct.</p>
+<p><span id="ERROR_INVALID_ORDINAL"></span><span id="error_invalid_ordinal"></span><strong>ERROR_INVALID_ORDINAL</strong></p>
+<p>182 (0xB6)</p>
+<p>The operating system cannot run %1.</p>
+<p><span id="ERROR_ALREADY_EXISTS"></span><span id="error_already_exists"></span><strong>ERROR_ALREADY_EXISTS</strong></p>
+<p>183 (0xB7)</p>
+<p>Cannot create a file when that file already exists.</p>
+<p><span id="ERROR_INVALID_FLAG_NUMBER"></span><span id="error_invalid_flag_number"></span><strong>ERROR_INVALID_FLAG_NUMBER</strong></p>
+<p>186 (0xBA)</p>
+<p>The flag passed is not correct.</p>
+<p><span id="ERROR_SEM_NOT_FOUND"></span><span id="error_sem_not_found"></span><strong>ERROR_SEM_NOT_FOUND</strong></p>
+<p>187 (0xBB)</p>
+<p>The specified system semaphore name was not found.</p>
+<p><span id="ERROR_INVALID_STARTING_CODESEG"></span><span id="error_invalid_starting_codeseg"></span><strong>ERROR_INVALID_STARTING_CODESEG</strong></p>
+<p>188 (0xBC)</p>
+<p>The operating system cannot run %1.</p>
+<p><span id="ERROR_INVALID_STACKSEG"></span><span id="error_invalid_stackseg"></span><strong>ERROR_INVALID_STACKSEG</strong></p>
+<p>189 (0xBD)</p>
+<p>The operating system cannot run %1.</p>
+<p><span id="ERROR_INVALID_MODULETYPE"></span><span id="error_invalid_moduletype"></span><strong>ERROR_INVALID_MODULETYPE</strong></p>
+<p>190 (0xBE)</p>
+<p>The operating system cannot run %1.</p>
+<p><span id="ERROR_INVALID_EXE_SIGNATURE"></span><span id="error_invalid_exe_signature"></span><strong>ERROR_INVALID_EXE_SIGNATURE</strong></p>
+<p>191 (0xBF)</p>
+<p>Cannot run %1 in Win32 mode.</p>
+<p><span id="ERROR_EXE_MARKED_INVALID"></span><span id="error_exe_marked_invalid"></span><strong>ERROR_EXE_MARKED_INVALID</strong></p>
+<p>192 (0xC0)</p>
+<p>The operating system cannot run %1.</p>
+<p><span id="ERROR_BAD_EXE_FORMAT"></span><span id="error_bad_exe_format"></span><strong>ERROR_BAD_EXE_FORMAT</strong></p>
+<p>193 (0xC1)</p>
+<p>%1 is not a valid Win32 application.</p>
+<p><span id="ERROR_ITERATED_DATA_EXCEEDS_64k"></span><span id="error_iterated_data_exceeds_64k"></span><span id="ERROR_ITERATED_DATA_EXCEEDS_64K"></span><strong>ERROR_ITERATED_DATA_EXCEEDS_64k</strong></p>
+<p>194 (0xC2)</p>
+<p>The operating system cannot run %1.</p>
+<p><span id="ERROR_INVALID_MINALLOCSIZE"></span><span id="error_invalid_minallocsize"></span><strong>ERROR_INVALID_MINALLOCSIZE</strong></p>
+<p>195 (0xC3)</p>
+<p>The operating system cannot run %1.</p>
+<p><span id="ERROR_DYNLINK_FROM_INVALID_RING"></span><span id="error_dynlink_from_invalid_ring"></span><strong>ERROR_DYNLINK_FROM_INVALID_RING</strong></p>
+<p>196 (0xC4)</p>
+<p>The operating system cannot run this application program.</p>
+<p><span id="ERROR_IOPL_NOT_ENABLED"></span><span id="error_iopl_not_enabled"></span><strong>ERROR_IOPL_NOT_ENABLED</strong></p>
+<p>197 (0xC5)</p>
+<p>The operating system is not presently configured to run this application.</p>
+<p><span id="ERROR_INVALID_SEGDPL"></span><span id="error_invalid_segdpl"></span><strong>ERROR_INVALID_SEGDPL</strong></p>
+<p>198 (0xC6)</p>
+<p>The operating system cannot run %1.</p>
+<p><span id="ERROR_AUTODATASEG_EXCEEDS_64k"></span><span id="error_autodataseg_exceeds_64k"></span><span id="ERROR_AUTODATASEG_EXCEEDS_64K"></span><strong>ERROR_AUTODATASEG_EXCEEDS_64k</strong></p>
+<p>199 (0xC7)</p>
+<p>The operating system cannot run this application program.</p>
+<p><span id="ERROR_RING2SEG_MUST_BE_MOVABLE"></span><span id="error_ring2seg_must_be_movable"></span><strong>ERROR_RING2SEG_MUST_BE_MOVABLE</strong></p>
+<p>200 (0xC8)</p>
+<p>The code segment cannot be greater than or equal to 64K.</p>
+<p><span id="ERROR_RELOC_CHAIN_XEEDS_SEGLIM"></span><span id="error_reloc_chain_xeeds_seglim"></span><strong>ERROR_RELOC_CHAIN_XEEDS_SEGLIM</strong></p>
+<p>201 (0xC9)</p>
+<p>The operating system cannot run %1.</p>
+<p><span id="ERROR_INFLOOP_IN_RELOC_CHAIN"></span><span id="error_infloop_in_reloc_chain"></span><strong>ERROR_INFLOOP_IN_RELOC_CHAIN</strong></p>
+<p>202 (0xCA)</p>
+<p>The operating system cannot run %1.</p>
+<p><span id="ERROR_ENVVAR_NOT_FOUND"></span><span id="error_envvar_not_found"></span><strong>ERROR_ENVVAR_NOT_FOUND</strong></p>
+<p>203 (0xCB)</p>
+<p>The system could not find the environment option that was entered.</p>
+<p><span id="ERROR_NO_SIGNAL_SENT"></span><span id="error_no_signal_sent"></span><strong>ERROR_NO_SIGNAL_SENT</strong></p>
+<p>205 (0xCD)</p>
+<p>No process in the command subtree has a signal handler.</p>
+<p><span id="ERROR_FILENAME_EXCED_RANGE"></span><span id="error_filename_exced_range"></span><strong>ERROR_FILENAME_EXCED_RANGE</strong></p>
+<p>206 (0xCE)</p>
+<p>The filename or extension is too long.</p>
+<p><span id="ERROR_RING2_STACK_IN_USE"></span><span id="error_ring2_stack_in_use"></span><strong>ERROR_RING2_STACK_IN_USE</strong></p>
+<p>207 (0xCF)</p>
+<p>The ring 2 stack is in use.</p>
+<p><span id="ERROR_META_EXPANSION_TOO_LONG"></span><span id="error_meta_expansion_too_long"></span><strong>ERROR_META_EXPANSION_TOO_LONG</strong></p>
+<p>208 (0xD0)</p>
+<p>The global filename characters, * or ?, are entered incorrectly or too many global filename characters are specified.</p>
+<p><span id="ERROR_INVALID_SIGNAL_NUMBER"></span><span id="error_invalid_signal_number"></span><strong>ERROR_INVALID_SIGNAL_NUMBER</strong></p>
+<p>209 (0xD1)</p>
+<p>The signal being posted is not correct.</p>
+<p><span id="ERROR_THREAD_1_INACTIVE"></span><span id="error_thread_1_inactive"></span><strong>ERROR_THREAD_1_INACTIVE</strong></p>
+<p>210 (0xD2)</p>
+<p>The signal handler cannot be set.</p>
+<p><span id="ERROR_LOCKED"></span><span id="error_locked"></span><strong>ERROR_LOCKED</strong></p>
+<p>212 (0xD4)</p>
+<p>The segment is locked and cannot be reallocated.</p>
+<p><span id="ERROR_TOO_MANY_MODULES"></span><span id="error_too_many_modules"></span><strong>ERROR_TOO_MANY_MODULES</strong></p>
+<p>214 (0xD6)</p>
+<p>Too many dynamic-link modules are attached to this program or dynamic-link module.</p>
+<p><span id="ERROR_NESTING_NOT_ALLOWED"></span><span id="error_nesting_not_allowed"></span><strong>ERROR_NESTING_NOT_ALLOWED</strong></p>
+<p>215 (0xD7)</p>
+<p>Cannot nest calls to LoadModule.</p>
+<p><span id="ERROR_EXE_MACHINE_TYPE_MISMATCH"></span><span id="error_exe_machine_type_mismatch"></span><strong>ERROR_EXE_MACHINE_TYPE_MISMATCH</strong></p>
+<p>216 (0xD8)</p>
+<p>This version of %1 is not compatible with the version of Windows you're running. Check your computer's system information and then contact the software publisher.</p>
+<p><span id="ERROR_EXE_CANNOT_MODIFY_SIGNED_BINARY"></span><span id="error_exe_cannot_modify_signed_binary"></span><strong>ERROR_EXE_CANNOT_MODIFY_SIGNED_BINARY</strong></p>
+<p>217 (0xD9)</p>
+<p>The image file %1 is signed, unable to modify.</p>
+<p><span id="ERROR_EXE_CANNOT_MODIFY_STRONG_SIGNED_BINARY"></span><span id="error_exe_cannot_modify_strong_signed_binary"></span><strong>ERROR_EXE_CANNOT_MODIFY_STRONG_SIGNED_BINARY</strong></p>
+<p>218 (0xDA)</p>
+<p>The image file %1 is strong signed, unable to modify.</p>
+<p><span id="ERROR_FILE_CHECKED_OUT"></span><span id="error_file_checked_out"></span><strong>ERROR_FILE_CHECKED_OUT</strong></p>
+<p>220 (0xDC)</p>
+<p>This file is checked out or locked for editing by another user.</p>
+<p><span id="ERROR_CHECKOUT_REQUIRED"></span><span id="error_checkout_required"></span><strong>ERROR_CHECKOUT_REQUIRED</strong></p>
+<p>221 (0xDD)</p>
+<p>The file must be checked out before saving changes.</p>
+<p><span id="ERROR_BAD_FILE_TYPE"></span><span id="error_bad_file_type"></span><strong>ERROR_BAD_FILE_TYPE</strong></p>
+<p>222 (0xDE)</p>
+<p>The file type being saved or retrieved has been blocked.</p>
+<p><span id="ERROR_FILE_TOO_LARGE"></span><span id="error_file_too_large"></span><strong>ERROR_FILE_TOO_LARGE</strong></p>
+<p>223 (0xDF)</p>
+<p>The file size exceeds the limit allowed and cannot be saved.</p>
+<p><span id="ERROR_FORMS_AUTH_REQUIRED"></span><span id="error_forms_auth_required"></span><strong>ERROR_FORMS_AUTH_REQUIRED</strong></p>
+<p>224 (0xE0)</p>
+<p>Access Denied. Before opening files in this location, you must first add the web site to your trusted sites list, browse to the web site, and select the option to login automatically.</p>
+<p><span id="ERROR_VIRUS_INFECTED"></span><span id="error_virus_infected"></span><strong>ERROR_VIRUS_INFECTED</strong></p>
+<p>225 (0xE1)</p>
+<p>Operation did not complete successfully because the file contains a virus or potentially unwanted software.</p>
+<p><span id="ERROR_VIRUS_DELETED"></span><span id="error_virus_deleted"></span><strong>ERROR_VIRUS_DELETED</strong></p>
+<p>226 (0xE2)</p>
+<p>This file contains a virus or potentially unwanted software and cannot be opened. Due to the nature of this virus or potentially unwanted software, the file has been removed from this location.</p>
+<p><span id="ERROR_PIPE_LOCAL"></span><span id="error_pipe_local"></span><strong>ERROR_PIPE_LOCAL</strong></p>
+<p>229 (0xE5)</p>
+<p>The pipe is local.</p>
+<p><span id="ERROR_BAD_PIPE"></span><span id="error_bad_pipe"></span><strong>ERROR_BAD_PIPE</strong></p>
+<p>230 (0xE6)</p>
+<p>The pipe state is invalid.</p>
+<p><span id="ERROR_PIPE_BUSY"></span><span id="error_pipe_busy"></span><strong>ERROR_PIPE_BUSY</strong></p>
+<p>231 (0xE7)</p>
+<p>All pipe instances are busy.</p>
+<p><span id="ERROR_NO_DATA"></span><span id="error_no_data"></span><strong>ERROR_NO_DATA</strong></p>
+<p>232 (0xE8)</p>
+<p>The pipe is being closed.</p>
+<p><span id="ERROR_PIPE_NOT_CONNECTED"></span><span id="error_pipe_not_connected"></span><strong>ERROR_PIPE_NOT_CONNECTED</strong></p>
+<p>233 (0xE9)</p>
+<p>No process is on the other end of the pipe.</p>
+<p><span id="ERROR_MORE_DATA"></span><span id="error_more_data"></span><strong>ERROR_MORE_DATA</strong></p>
+<p>234 (0xEA)</p>
+<p>More data is available.</p>
+<p><span id="ERROR_VC_DISCONNECTED"></span><span id="error_vc_disconnected"></span><strong>ERROR_VC_DISCONNECTED</strong></p>
+<p>240 (0xF0)</p>
+<p>The session was canceled.</p>
+<p><span id="ERROR_INVALID_EA_NAME"></span><span id="error_invalid_ea_name"></span><strong>ERROR_INVALID_EA_NAME</strong></p>
+<p>254 (0xFE)</p>
+<p>The specified extended attribute name was invalid.</p>
+<p><span id="ERROR_EA_LIST_INCONSISTENT"></span><span id="error_ea_list_inconsistent"></span><strong>ERROR_EA_LIST_INCONSISTENT</strong></p>
+<p>255 (0xFF)</p>
+<p>The extended attributes are inconsistent.</p>
+<p><span id="WAIT_TIMEOUT"></span><span id="wait_timeout"></span><strong>WAIT_TIMEOUT</strong></p>
+<p>258 (0x102)</p>
+<p>The wait operation timed out.</p>
+<p><span id="ERROR_NO_MORE_ITEMS"></span><span id="error_no_more_items"></span><strong>ERROR_NO_MORE_ITEMS</strong></p>
+<p>259 (0x103)</p>
+<p>No more data is available.</p>
+<p><span id="ERROR_CANNOT_COPY"></span><span id="error_cannot_copy"></span><strong>ERROR_CANNOT_COPY</strong></p>
+<p>266 (0x10A)</p>
+<p>The copy functions cannot be used.</p>
+<p><span id="ERROR_DIRECTORY"></span><span id="error_directory"></span><strong>ERROR_DIRECTORY</strong></p>
+<p>267 (0x10B)</p>
+<p>The directory name is invalid.</p>
+<p><span id="ERROR_EAS_DIDNT_FIT"></span><span id="error_eas_didnt_fit"></span><strong>ERROR_EAS_DIDNT_FIT</strong></p>
+<p>275 (0x113)</p>
+<p>The extended attributes did not fit in the buffer.</p>
+<p><span id="ERROR_EA_FILE_CORRUPT"></span><span id="error_ea_file_corrupt"></span><strong>ERROR_EA_FILE_CORRUPT</strong></p>
+<p>276 (0x114)</p>
+<p>The extended attribute file on the mounted file system is corrupt.</p>
+<p><span id="ERROR_EA_TABLE_FULL"></span><span id="error_ea_table_full"></span><strong>ERROR_EA_TABLE_FULL</strong></p>
+<p>277 (0x115)</p>
+<p>The extended attribute table file is full.</p>
+<p><span id="ERROR_INVALID_EA_HANDLE"></span><span id="error_invalid_ea_handle"></span><strong>ERROR_INVALID_EA_HANDLE</strong></p>
+<p>278 (0x116)</p>
+<p>The specified extended attribute handle is invalid.</p>
+<p><span id="ERROR_EAS_NOT_SUPPORTED"></span><span id="error_eas_not_supported"></span><strong>ERROR_EAS_NOT_SUPPORTED</strong></p>
+<p>282 (0x11A)</p>
+<p>The mounted file system does not support extended attributes.</p>
+<p><span id="ERROR_NOT_OWNER"></span><span id="error_not_owner"></span><strong>ERROR_NOT_OWNER</strong></p>
+<p>288 (0x120)</p>
+<p>Attempt to release mutex not owned by caller.</p>
+<p><span id="ERROR_TOO_MANY_POSTS"></span><span id="error_too_many_posts"></span><strong>ERROR_TOO_MANY_POSTS</strong></p>
+<p>298 (0x12A)</p>
+<p>Too many posts were made to a semaphore.</p>
+<p><span id="ERROR_PARTIAL_COPY"></span><span id="error_partial_copy"></span><strong>ERROR_PARTIAL_COPY</strong></p>
+<p>299 (0x12B)</p>
+<p>Only part of a ReadProcessMemory or WriteProcessMemory request was completed.</p>
+<p><span id="ERROR_OPLOCK_NOT_GRANTED"></span><span id="error_oplock_not_granted"></span><strong>ERROR_OPLOCK_NOT_GRANTED</strong></p>
+<p>300 (0x12C)</p>
+<p>The oplock request is denied.</p>
+<p><span id="ERROR_INVALID_OPLOCK_PROTOCOL"></span><span id="error_invalid_oplock_protocol"></span><strong>ERROR_INVALID_OPLOCK_PROTOCOL</strong></p>
+<p>301 (0x12D)</p>
+<p>An invalid oplock acknowledgment was received by the system.</p>
+<p><span id="ERROR_DISK_TOO_FRAGMENTED"></span><span id="error_disk_too_fragmented"></span><strong>ERROR_DISK_TOO_FRAGMENTED</strong></p>
+<p>302 (0x12E)</p>
+<p>The volume is too fragmented to complete this operation.</p>
+<p><span id="ERROR_DELETE_PENDING"></span><span id="error_delete_pending"></span><strong>ERROR_DELETE_PENDING</strong></p>
+<p>303 (0x12F)</p>
+<p>The file cannot be opened because it is in the process of being deleted.</p>
+<p><span id="ERROR_INCOMPATIBLE_WITH_GLOBAL_SHORT_NAME_REGISTRY_SETTING"></span><span id="error_incompatible_with_global_short_name_registry_setting"></span><strong>ERROR_INCOMPATIBLE_WITH_GLOBAL_SHORT_NAME_REGISTRY_SETTING</strong></p>
+<p>304 (0x130)</p>
+<p>Short name settings may not be changed on this volume due to the global registry setting.</p>
+<p><span id="ERROR_SHORT_NAMES_NOT_ENABLED_ON_VOLUME"></span><span id="error_short_names_not_enabled_on_volume"></span><strong>ERROR_SHORT_NAMES_NOT_ENABLED_ON_VOLUME</strong></p>
+<p>305 (0x131)</p>
+<p>Short names are not enabled on this volume.</p>
+<p><span id="ERROR_SECURITY_STREAM_IS_INCONSISTENT"></span><span id="error_security_stream_is_inconsistent"></span><strong>ERROR_SECURITY_STREAM_IS_INCONSISTENT</strong></p>
+<p>306 (0x132)</p>
+<p>The security stream for the given volume is in an inconsistent state. Please run CHKDSK on the volume.</p>
+<p><span id="ERROR_INVALID_LOCK_RANGE"></span><span id="error_invalid_lock_range"></span><strong>ERROR_INVALID_LOCK_RANGE</strong></p>
+<p>307 (0x133)</p>
+<p>A requested file lock operation cannot be processed due to an invalid byte range.</p>
+<p><span id="ERROR_IMAGE_SUBSYSTEM_NOT_PRESENT"></span><span id="error_image_subsystem_not_present"></span><strong>ERROR_IMAGE_SUBSYSTEM_NOT_PRESENT</strong></p>
+<p>308 (0x134)</p>
+<p>The subsystem needed to support the image type is not present.</p>
+<p><span id="ERROR_NOTIFICATION_GUID_ALREADY_DEFINED"></span><span id="error_notification_guid_already_defined"></span><strong>ERROR_NOTIFICATION_GUID_ALREADY_DEFINED</strong></p>
+<p>309 (0x135)</p>
+<p>The specified file already has a notification GUID associated with it.</p>
+<p><span id="ERROR_INVALID_EXCEPTION_HANDLER"></span><span id="error_invalid_exception_handler"></span><strong>ERROR_INVALID_EXCEPTION_HANDLER</strong></p>
+<p>310 (0x136)</p>
+<p>An invalid exception handler routine has been detected.</p>
+<p><span id="ERROR_DUPLICATE_PRIVILEGES"></span><span id="error_duplicate_privileges"></span><strong>ERROR_DUPLICATE_PRIVILEGES</strong></p>
+<p>311 (0x137)</p>
+<p>Duplicate privileges were specified for the token.</p>
+<p><span id="ERROR_NO_RANGES_PROCESSED"></span><span id="error_no_ranges_processed"></span><strong>ERROR_NO_RANGES_PROCESSED</strong></p>
+<p>312 (0x138)</p>
+<p>No ranges for the specified operation were able to be processed.</p>
+<p><span id="ERROR_NOT_ALLOWED_ON_SYSTEM_FILE"></span><span id="error_not_allowed_on_system_file"></span><strong>ERROR_NOT_ALLOWED_ON_SYSTEM_FILE</strong></p>
+<p>313 (0x139)</p>
+<p>Operation is not allowed on a file system internal file.</p>
+<p><span id="ERROR_DISK_RESOURCES_EXHAUSTED"></span><span id="error_disk_resources_exhausted"></span><strong>ERROR_DISK_RESOURCES_EXHAUSTED</strong></p>
+<p>314 (0x13A)</p>
+<p>The physical resources of this disk have been exhausted.</p>
+<p><span id="ERROR_INVALID_TOKEN"></span><span id="error_invalid_token"></span><strong>ERROR_INVALID_TOKEN</strong></p>
+<p>315 (0x13B)</p>
+<p>The token representing the data is invalid.</p>
+<p><span id="ERROR_DEVICE_FEATURE_NOT_SUPPORTED"></span><span id="error_device_feature_not_supported"></span><strong>ERROR_DEVICE_FEATURE_NOT_SUPPORTED</strong></p>
+<p>316 (0x13C)</p>
+<p>The device does not support the command feature.</p>
+<p><span id="ERROR_MR_MID_NOT_FOUND"></span><span id="error_mr_mid_not_found"></span><strong>ERROR_MR_MID_NOT_FOUND</strong></p>
+<p>317 (0x13D)</p>
+<p>The system cannot find message text for message number 0x%1 in the message file for %2.</p>
+<p><span id="ERROR_SCOPE_NOT_FOUND"></span><span id="error_scope_not_found"></span><strong>ERROR_SCOPE_NOT_FOUND</strong></p>
+<p>318 (0x13E)</p>
+<p>The scope specified was not found.</p>
+<p><span id="ERROR_UNDEFINED_SCOPE"></span><span id="error_undefined_scope"></span><strong>ERROR_UNDEFINED_SCOPE</strong></p>
+<p>319 (0x13F)</p>
+<p>The Central Access Policy specified is not defined on the target machine.</p>
+<p><span id="ERROR_INVALID_CAP"></span><span id="error_invalid_cap"></span><strong>ERROR_INVALID_CAP</strong></p>
+<p>320 (0x140)</p>
+<p>The Central Access Policy obtained from Active Directory is invalid.</p>
+<p><span id="ERROR_DEVICE_UNREACHABLE"></span><span id="error_device_unreachable"></span><strong>ERROR_DEVICE_UNREACHABLE</strong></p>
+<p>321 (0x141)</p>
+<p>The device is unreachable.</p>
+<p><span id="ERROR_DEVICE_NO_RESOURCES"></span><span id="error_device_no_resources"></span><strong>ERROR_DEVICE_NO_RESOURCES</strong></p>
+<p>322 (0x142)</p>
+<p>The target device has insufficient resources to complete the operation.</p>
+<p><span id="ERROR_DATA_CHECKSUM_ERROR"></span><span id="error_data_checksum_error"></span><strong>ERROR_DATA_CHECKSUM_ERROR</strong></p>
+<p>323 (0x143)</p>
+<p>A data integrity checksum error occurred. Data in the file stream is corrupt.</p>
+<p><span id="ERROR_INTERMIXED_KERNEL_EA_OPERATION"></span><span id="error_intermixed_kernel_ea_operation"></span><strong>ERROR_INTERMIXED_KERNEL_EA_OPERATION</strong></p>
+<p>324 (0x144)</p>
+<p>An attempt was made to modify both a KERNEL and normal Extended Attribute (EA) in the same operation.</p>
+<p><span id="ERROR_FILE_LEVEL_TRIM_NOT_SUPPORTED"></span><span id="error_file_level_trim_not_supported"></span><strong>ERROR_FILE_LEVEL_TRIM_NOT_SUPPORTED</strong></p>
+<p>326 (0x146)</p>
+<p>Device does not support file-level TRIM.</p>
+<p><span id="ERROR_OFFSET_ALIGNMENT_VIOLATION"></span><span id="error_offset_alignment_violation"></span><strong>ERROR_OFFSET_ALIGNMENT_VIOLATION</strong></p>
+<p>327 (0x147)</p>
+<p>The command specified a data offset that does not align to the device's granularity/alignment.</p>
+<p><span id="ERROR_INVALID_FIELD_IN_PARAMETER_LIST"></span><span id="error_invalid_field_in_parameter_list"></span><strong>ERROR_INVALID_FIELD_IN_PARAMETER_LIST</strong></p>
+<p>328 (0x148)</p>
+<p>The command specified an invalid field in its parameter list.</p>
+<p><span id="ERROR_OPERATION_IN_PROGRESS"></span><span id="error_operation_in_progress"></span><strong>ERROR_OPERATION_IN_PROGRESS</strong></p>
+<p>329 (0x149)</p>
+<p>An operation is currently in progress with the device.</p>
+<p><span id="ERROR_BAD_DEVICE_PATH"></span><span id="error_bad_device_path"></span><strong>ERROR_BAD_DEVICE_PATH</strong></p>
+<p>330 (0x14A)</p>
+<p>An attempt was made to send down the command via an invalid path to the target device.</p>
+<p><span id="ERROR_TOO_MANY_DESCRIPTORS"></span><span id="error_too_many_descriptors"></span><strong>ERROR_TOO_MANY_DESCRIPTORS</strong></p>
+<p>331 (0x14B)</p>
+<p>The command specified a number of descriptors that exceeded the maximum supported by the device.</p>
+<p><span id="ERROR_SCRUB_DATA_DISABLED"></span><span id="error_scrub_data_disabled"></span><strong>ERROR_SCRUB_DATA_DISABLED</strong></p>
+<p>332 (0x14C)</p>
+<p>Scrub is disabled on the specified file.</p>
+<p><span id="ERROR_NOT_REDUNDANT_STORAGE"></span><span id="error_not_redundant_storage"></span><strong>ERROR_NOT_REDUNDANT_STORAGE</strong></p>
+<p>333 (0x14D)</p>
+<p>The storage device does not provide redundancy.</p>
+<p><span id="ERROR_RESIDENT_FILE_NOT_SUPPORTED"></span><span id="error_resident_file_not_supported"></span><strong>ERROR_RESIDENT_FILE_NOT_SUPPORTED</strong></p>
+<p>334 (0x14E)</p>
+<p>An operation is not supported on a resident file.</p>
+<p><span id="ERROR_COMPRESSED_FILE_NOT_SUPPORTED"></span><span id="error_compressed_file_not_supported"></span><strong>ERROR_COMPRESSED_FILE_NOT_SUPPORTED</strong></p>
+<p>335 (0x14F)</p>
+<p>An operation is not supported on a compressed file.</p>
+<p><span id="ERROR_DIRECTORY_NOT_SUPPORTED"></span><span id="error_directory_not_supported"></span><strong>ERROR_DIRECTORY_NOT_SUPPORTED</strong></p>
+<p>336 (0x150)</p>
+<p>An operation is not supported on a directory.</p>
+<p><span id="ERROR_NOT_READ_FROM_COPY"></span><span id="error_not_read_from_copy"></span><strong>ERROR_NOT_READ_FROM_COPY</strong></p>
+<p>337 (0x151)</p>
+<p>The specified copy of the requested data could not be read.</p>
+<p><span id="ERROR_FAIL_NOACTION_REBOOT"></span><span id="error_fail_noaction_reboot"></span><strong>ERROR_FAIL_NOACTION_REBOOT</strong></p>
+<p>350 (0x15E)</p>
+<p>No action was taken as a system reboot is required.</p>
+<p><span id="ERROR_FAIL_SHUTDOWN"></span><span id="error_fail_shutdown"></span><strong>ERROR_FAIL_SHUTDOWN</strong></p>
+<p>351 (0x15F)</p>
+<p>The shutdown operation failed.</p>
+<p><span id="ERROR_FAIL_RESTART"></span><span id="error_fail_restart"></span><strong>ERROR_FAIL_RESTART</strong></p>
+<p>352 (0x160)</p>
+<p>The restart operation failed.</p>
+<p><span id="ERROR_MAX_SESSIONS_REACHED"></span><span id="error_max_sessions_reached"></span><strong>ERROR_MAX_SESSIONS_REACHED</strong></p>
+<p>353 (0x161)</p>
+<p>The maximum number of sessions has been reached.</p>
+<p><span id="ERROR_THREAD_MODE_ALREADY_BACKGROUND"></span><span id="error_thread_mode_already_background"></span><strong>ERROR_THREAD_MODE_ALREADY_BACKGROUND</strong></p>
+<p>400 (0x190)</p>
+<p>The thread is already in background processing mode.</p>
+<p><span id="ERROR_THREAD_MODE_NOT_BACKGROUND"></span><span id="error_thread_mode_not_background"></span><strong>ERROR_THREAD_MODE_NOT_BACKGROUND</strong></p>
+<p>401 (0x191)</p>
+<p>The thread is not in background processing mode.</p>
+<p><span id="ERROR_PROCESS_MODE_ALREADY_BACKGROUND"></span><span id="error_process_mode_already_background"></span><strong>ERROR_PROCESS_MODE_ALREADY_BACKGROUND</strong></p>
+<p>402 (0x192)</p>
+<p>The process is already in background processing mode.</p>
+<p><span id="ERROR_PROCESS_MODE_NOT_BACKGROUND"></span><span id="error_process_mode_not_background"></span><strong>ERROR_PROCESS_MODE_NOT_BACKGROUND</strong></p>
+<p>403 (0x193)</p>
+<p>The process is not in background processing mode.</p>
+<p><span id="ERROR_INVALID_ADDRESS"></span><span id="error_invalid_address"></span><strong>ERROR_INVALID_ADDRESS</strong></p>
+<p>487 (0x1E7)</p>
+<p>Attempt to access invalid address.</p>
+<h2 id="requirements">Requirements</h2>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Minimum supported client<br></td>
+<td>Windows&nbsp;XP [desktop apps only]<br></td>
+</tr>
+<tr>
+<td>Minimum supported server<br></td>
+<td>Windows Server&nbsp;2003 [desktop apps only]<br></td>
+</tr>
+<tr>
+<td>Header<br></td>
+<td>WinError.h (include Windows.h)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="see-also">See also</h2>
+<p><a href="system-error-codes" data-linktype="relative-path">System Error Codes</a></p>
+<p>&nbsp;</p>
+<p>&nbsp;</p>
+</div>
+					
+		<div
+			id="ms--inline-notifications"
+			class="margin-block-xs"
+			data-bi-name="inline-notification"
+		></div>
+	 
+		<div
+			id="assertive-live-region"
+			role="alert"
+			aria-live="assertive"
+			class="visually-hidden"
+			aria-relevant="additions"
+			aria-atomic="true"
+		></div>
+		<div
+			id="polite-live-region"
+			role="status"
+			aria-live="polite"
+			class="visually-hidden"
+			aria-relevant="additions"
+			aria-atomic="true"
+		></div>
+	
+					
+		<!-- feedback section -->
+		<section
+			id="site-user-feedback-footer"
+			class="font-size-sm margin-top-md display-none-print display-none-desktop"
+			data-test-id="site-user-feedback-footer"
+			data-bi-name="site-feedback-section"
+		>
+			<hr class="hr" />
+			<h2 id="ms--feedback" class="title is-3">Feedback</h2>
+			<div class="display-flex flex-wrap-wrap align-items-center">
+				<p class="font-weight-semibold margin-xxs margin-left-none">
+					Was this page helpful?
+				</p>
+				<div class="buttons">
+					<button
+						class="thumb-rating-button like button button-primary button-sm"
+						data-test-id="footer-rating-yes"
+						data-binary-rating-response="rating-yes"
+						type="button"
+						title="This article is helpful"
+						data-bi-name="button-rating-yes"
+						aria-pressed="false"
+					>
+						<span class="icon" aria-hidden="true">
+							<span class="docon docon-like"></span>
+						</span>
+						<span>Yes</span>
+					</button>
+					<button
+						class="thumb-rating-button dislike button button-primary button-sm"
+						id="standard-rating-no-button"
+						hidden
+						data-test-id="footer-rating-no"
+						data-binary-rating-response="rating-no"
+						type="button"
+						title="This article is not helpful"
+						data-bi-name="button-rating-no"
+						aria-pressed="false"
+					>
+						<span class="icon" aria-hidden="true">
+							<span class="docon docon-dislike"></span>
+						</span>
+						<span>No</span>
+					</button>
+					<details
+						class="popover popover-top"
+						id="mobile-help-popover"
+						data-test-id="footer-feedback-popover"
+					>
+						<summary
+							class="thumb-rating-button dislike button button-primary button-sm"
+							data-test-id="details-footer-rating-no"
+							data-binary-rating-response="rating-no"
+							title="This article is not helpful"
+							data-bi-name="button-rating-no"
+							aria-pressed="false"
+							data-bi-an="feedback-unhelpful-popover"
+						>
+							<span class="icon" aria-hidden="true">
+								<span class="docon docon-dislike"></span>
+							</span>
+							<span>No</span>
+						</summary>
+						<div
+							class="popover-content width-200 width-300-tablet"
+							role="dialog"
+							aria-labelledby="popover-heading"
+							aria-describedby="popover-description"
+						>
+							<p id="popover-heading" class="font-size-lg margin-bottom-xxs font-weight-semibold">
+								Need help with this topic?
+							</p>
+							<p id="popover-description" class="font-size-sm margin-bottom-xs">
+								Want to try using Ask Learn to clarify or guide you through this topic?
+							</p>
+							
+		<div class="buttons flex-direction-row flex-wrap justify-content-center gap-xxs">
+			<div>
+		<button
+			class="button button-sm border inner-focus display-none margin-right-xxs"
+			data-bi-name="ask-learn-assistant-entry-troubleshoot"
+			data-test-id="ask-learn-assistant-modal-entry-mobile-feedback"
+			data-ask-learn-modal-entry-feedback
+			data-bi-an=feedback-unhelpful-popover
+			type="button"
+			style="min-width: max-content;"
+			aria-expanded="false"
+			aria-label="Ask Learn"
+			hidden
+		>
+			<span class="icon" aria-hidden="true">
+				<span class="docon docon-chat-sparkle-fill gradient-ask-learn-logo"></span>
+			</span>
+		</button>
+		<button
+			class="button button-sm display-inline-flex display-none-desktop flex-shrink-0 margin-right-xxs border-color-ask-learn margin-right-xxs"
+			data-bi-name="ask-learn-assistant-entry-troubleshoot"
+			data-bi-an=feedback-unhelpful-popover
+			data-test-id="ask-learn-assistant-modal-entry-tablet-feedback"
+			data-ask-learn-modal-entry-feedback
+			type="button"
+			style="min-width: max-content;"
+			aria-expanded="false"
+			hidden
+		>
+			<span class="icon font-size-lg" aria-hidden="true">
+				<span class="docon docon-chat-sparkle-fill gradient-ask-learn-logo"></span>
+			</span>
+			<span>Ask Learn</span>
+		</button>
+		<button
+			class="button button-sm display-none flex-shrink-0 display-inline-flex-desktop margin-right-xxs border-color-ask-learn margin-right-xxs"
+			data-bi-name="ask-learn-assistant-entry-troubleshoot"
+			data-bi-an=feedback-unhelpful-popover
+			data-test-id="ask-learn-assistant-flyout-entry-feedback"
+			data-ask-learn-flyout-entry-show-only
+			data-flyout-button="toggle"
+			type="button"
+			style="min-width: max-content;"
+			aria-expanded="false"
+			aria-controls="ask-learn-flyout"
+			hidden
+		>
+			<span class="icon font-size-lg" aria-hidden="true">
+				<span class="docon docon-chat-sparkle-fill gradient-ask-learn-logo"></span>
+			</span>
+			<span>Ask Learn</span>
+		</button>
+	</div>
+			<button
+				type="button"
+				class="button button-sm margin-right-xxs"
+				data-help-option="suggest-fix"
+				data-bi-name="feedback-suggest"
+				data-bi-an="feedback-unhelpful-popover"
+				data-test-id="suggest-fix"
+			>
+				<span class="icon" aria-hidden="true">
+					<span class="docon docon-feedback"></span>
+				</span>
+				<span> Suggest a fix? </span>
+			</button>
+		</div>
+	
+						</div>
+					</details>
+				</div>
+			</div>
+		</section>
+		<!-- end feedback section -->
+	
+				</div>
+				
+		<div id="ms--additional-resources-mobile" class="display-none-print">
+			<hr class="hr" hidden />
+			<h2 id="ms--additional-resources-mobile-heading" class="title is-3" hidden>
+				Additional resources
+			</h2>
+			 
+		<section
+			id="right-rail-training-mobile"
+			class=""
+			data-bi-name="learning-resource-card"
+			hidden
+		></section>
+	 
+		<section
+			id="right-rail-events-mobile"
+			class=""
+			data-bi-name="events-card"
+			hidden
+		></section>
+	
+		</div>
+	 
+		<div
+			id="article-metadata-footer"
+			data-bi-name="article-metadata-footer"
+			data-test-id="article-metadata-footer"
+			class="page-metadata-container"
+		>
+			<hr class="hr" />
+			<ul class="metadata page-metadata" data-bi-name="page info" lang="en-us" dir="ltr">
+				<li class="visibility-hidden-visual-diff">
+			<span class="badge badge-sm text-wrap-pretty">
+				<span>Last updated on <local-time format="twoDigitNumeric"
+		datetime="2025-07-14T08:00:00.000Z"
+		data-article-date-source="calculated"
+		class="is-invisible"
+	>
+		2025-07-14
+	</local-time></span>
+			</span>
+		</li>
+			</ul>
+		</div>
+	
+			</div>
+		
+				</main>
+				<aside
+					id="layout-body-aside"
+					class="layout-body-aside  "
+					data-bi-name="aside"
+					aria-label="Additional resources"
+			  >
+					
+		<div
+			id="ms--additional-resources"
+			class="right-container padding-sm display-none display-block-desktop height-full"
+			data-bi-name="pageactions"
+		>
+			<div id="affixed-right-container" data-bi-name="right-column">
+				
+		<nav
+			id="side-doc-outline"
+			class="doc-outline border-bottom padding-bottom-xs margin-bottom-xs scrollbar-width-thin"
+			data-bi-name="intopic toc"
+			aria-label="In this article"
+		>
+			<h3>In this article</h3>
+		</nav>
+	
+				<!-- Feedback -->
+				
+		<section
+			id="ms--site-user-feedback-right-rail"
+			class="font-size-sm display-none-print"
+			data-test-id="site-user-feedback-right-rail"
+			data-bi-name="site-feedback-right-rail"
+		>
+			<div class="display-flex flex-wrap-wrap align-items-center">
+				<p class="font-weight-semibold margin-xxs margin-left-none">
+					Was this page helpful?
+				</p>
+				<div class="display-flex flex-wrap-nowrap">
+					<button
+						class="thumb-rating-button like inner-focus"
+						data-test-id="right-rail-rating-yes"
+						data-binary-rating-response="rating-yes"
+						type="button"
+						title="This article is helpful"
+						aria-label="This article is helpful"
+						data-bi-name="button-rating-yes"
+						aria-pressed="false"
+					>
+						<span class="icon" aria-hidden="true">
+							<span class="docon docon-like"></span>
+						</span>
+					</button>
+					<button
+						class="thumb-rating-button dislike inner-focus"
+						id="right-rail-no-button"
+						hidden
+						data-test-id="right-rail-rating-no"
+						data-binary-rating-response="rating-no"
+						type="button"
+						title="This article is not helpful"
+						aria-label="This article is not helpful"
+						data-bi-name="button-rating-no"
+						aria-pressed="false"
+					>
+						<span class="icon" aria-hidden="true">
+							<span class="docon docon-dislike"></span>
+						</span>
+					</button>
+					<details class="popover popover-right" id="help-popover" data-test-id="feedback-popover">
+						<summary
+							tabindex="0"
+							class="thumb-rating-button dislike inner-focus"
+							data-test-id="details-right-rail-rating-no"
+							data-binary-rating-response="rating-no"
+							title="This article is not helpful"
+							aria-label="This article is not helpful"
+							data-bi-name="button-rating-no"
+							aria-pressed="false"
+							data-bi-an="feedback-unhelpful-popover"
+						>
+							<span class="icon" aria-hidden="true">
+								<span class="docon docon-dislike"></span>
+							</span>
+						</summary>
+						<div
+							class="popover-content width-200 width-300-tablet"
+							role="dialog"
+							aria-labelledby="popover-heading-right-rail"
+							aria-describedby="popover-description-right-rail"
+						>
+							<p
+								id="popover-heading-right-rail"
+								class="font-size-lg margin-bottom-xxs font-weight-semibold"
+							>
+								Need help with this topic?
+							</p>
+							<p id="popover-description-right-rail" class="font-size-sm margin-bottom-xs">
+								Want to try using Ask Learn to clarify or guide you through this topic?
+							</p>
+							
+		<div class="buttons flex-direction-row flex-wrap justify-content-center gap-xxs">
+			<div>
+		<button
+			class="button button-sm border inner-focus display-none margin-right-xxs"
+			data-bi-name="ask-learn-assistant-entry-troubleshoot"
+			data-test-id="ask-learn-assistant-modal-entry-mobile-feedback"
+			data-ask-learn-modal-entry-feedback
+			data-bi-an=feedback-unhelpful-popover
+			type="button"
+			style="min-width: max-content;"
+			aria-expanded="false"
+			aria-label="Ask Learn"
+			hidden
+		>
+			<span class="icon" aria-hidden="true">
+				<span class="docon docon-chat-sparkle-fill gradient-ask-learn-logo"></span>
+			</span>
+		</button>
+		<button
+			class="button button-sm display-inline-flex display-none-desktop flex-shrink-0 margin-right-xxs border-color-ask-learn margin-right-xxs"
+			data-bi-name="ask-learn-assistant-entry-troubleshoot"
+			data-bi-an=feedback-unhelpful-popover
+			data-test-id="ask-learn-assistant-modal-entry-tablet-feedback"
+			data-ask-learn-modal-entry-feedback
+			type="button"
+			style="min-width: max-content;"
+			aria-expanded="false"
+			hidden
+		>
+			<span class="icon font-size-lg" aria-hidden="true">
+				<span class="docon docon-chat-sparkle-fill gradient-ask-learn-logo"></span>
+			</span>
+			<span>Ask Learn</span>
+		</button>
+		<button
+			class="button button-sm display-none flex-shrink-0 display-inline-flex-desktop margin-right-xxs border-color-ask-learn margin-right-xxs"
+			data-bi-name="ask-learn-assistant-entry-troubleshoot"
+			data-bi-an=feedback-unhelpful-popover
+			data-test-id="ask-learn-assistant-flyout-entry-feedback"
+			data-ask-learn-flyout-entry-show-only
+			data-flyout-button="toggle"
+			type="button"
+			style="min-width: max-content;"
+			aria-expanded="false"
+			aria-controls="ask-learn-flyout"
+			hidden
+		>
+			<span class="icon font-size-lg" aria-hidden="true">
+				<span class="docon docon-chat-sparkle-fill gradient-ask-learn-logo"></span>
+			</span>
+			<span>Ask Learn</span>
+		</button>
+	</div>
+			<button
+				type="button"
+				class="button button-sm margin-right-xxs"
+				data-help-option="suggest-fix"
+				data-bi-name="feedback-suggest"
+				data-bi-an="feedback-unhelpful-popover"
+				data-test-id="suggest-fix"
+			>
+				<span class="icon" aria-hidden="true">
+					<span class="docon docon-feedback"></span>
+				</span>
+				<span> Suggest a fix? </span>
+			</button>
+		</div>
+	
+						</div>
+					</details>
+				</div>
+			</div>
+		</section>
+	
+			</div>
+		</div>
+	
+			  </aside> <section
+					id="layout-body-flyout"
+					class="layout-body-flyout "
+					data-bi-name="flyout"
+			  >
+					 <div
+	class="height-full border-left background-color-body-medium"
+	id="ask-learn-flyout"
+></div>
+			  </section> <div class="layout-body-footer " data-bi-name="layout-footer">
+		<footer
+			id="footer"
+			data-test-id="footer"
+			data-bi-name="footer"
+			class="footer-layout padding-xs padding-sm-desktop has-default-focus border-top"
+			role="contentinfo"
+		>
+			<div class="display-flex gap-xs flex-wrap-wrap is-full-height padding-right-lg-desktop">
+				
+		<a
+			data-mscc-ic="false"
+			href="#"
+			data-bi-name="select-locale"
+			class="locale-selector-link flex-shrink-0 button button-sm button-clear external-link-indicator"
+			id=""
+			title=""
+			><span class="icon" aria-hidden="true"
+				><span class="docon docon-world"></span></span
+			><span class="local-selector-link-text">en-us</span></a
+		>
+	 <div class="ccpa-privacy-link" data-ccpa-privacy-link hidden>
+		
+		<a
+			data-mscc-ic="false"
+			href="https://aka.ms/yourcaliforniaprivacychoices"
+			data-bi-name="your-privacy-choices"
+			class="button button-sm button-clear flex-shrink-0 external-link-indicator"
+			id=""
+			title=""
+			>
+		<svg
+			xmlns="http://www.w3.org/2000/svg"
+			viewBox="0 0 30 14"
+			xml:space="preserve"
+			height="16"
+			width="43"
+			aria-hidden="true"
+			focusable="false"
+		>
+			<path
+				d="M7.4 12.8h6.8l3.1-11.6H7.4C4.2 1.2 1.6 3.8 1.6 7s2.6 5.8 5.8 5.8z"
+				style="fill-rule:evenodd;clip-rule:evenodd;fill:#fff"
+			></path>
+			<path
+				d="M22.6 0H7.4c-3.9 0-7 3.1-7 7s3.1 7 7 7h15.2c3.9 0 7-3.1 7-7s-3.2-7-7-7zm-21 7c0-3.2 2.6-5.8 5.8-5.8h9.9l-3.1 11.6H7.4c-3.2 0-5.8-2.6-5.8-5.8z"
+				style="fill-rule:evenodd;clip-rule:evenodd;fill:#06f"
+			></path>
+			<path
+				d="M24.6 4c.2.2.2.6 0 .8L22.5 7l2.2 2.2c.2.2.2.6 0 .8-.2.2-.6.2-.8 0l-2.2-2.2-2.2 2.2c-.2.2-.6.2-.8 0-.2-.2-.2-.6 0-.8L20.8 7l-2.2-2.2c-.2-.2-.2-.6 0-.8.2-.2.6-.2.8 0l2.2 2.2L23.8 4c.2-.2.6-.2.8 0z"
+				style="fill:#fff"
+			></path>
+			<path
+				d="M12.7 4.1c.2.2.3.6.1.8L8.6 9.8c-.1.1-.2.2-.3.2-.2.1-.5.1-.7-.1L5.4 7.7c-.2-.2-.2-.6 0-.8.2-.2.6-.2.8 0L8 8.6l3.8-4.5c.2-.2.6-.2.9 0z"
+				style="fill:#06f"
+			></path>
+		</svg>
+	
+			<span>Your Privacy Choices</span></a
+		>
+	
+	</div>
+				<div class="flex-shrink-0">
+		<div class="dropdown has-caret-up">
+			<button
+				data-test-id="theme-selector-button"
+				class="dropdown-trigger button button-clear button-sm inner-focus theme-dropdown-trigger"
+				aria-controls="{{ themeMenuId }}"
+				aria-haspopup="true"
+				aria-expanded="false"
+				data-bi-name="theme"
+			>
+				<span class="icon" aria-hidden="true"><span class="docon docon-sun"></span></span>
+				<span>Theme</span>
+				<span class="icon expanded-indicator" aria-hidden="true">
+					<span class="docon docon-chevron-down-light"></span>
+				</span>
+			</button>
+			<div class="dropdown-menu" id="{{ themeMenuId }}" role="menu">
+				<ul class="theme-selector padding-xxs" data-test-id="theme-dropdown-menu" role="none">
+					<li class="theme display-block" role="none">
+						<button
+							class="button button-clear button-sm theme-control button-block justify-content-flex-start text-align-left"
+							role="menuitemradio"
+							aria-checked="false"
+							data-theme-to="light"
+							tabindex="-1"
+						>
+							<span class="theme-light margin-right-xxs">
+								<span
+									class="theme-selector-icon border display-inline-block has-body-background"
+									aria-hidden="true"
+								>
+									<svg class="svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 14">
+										<rect width="22" height="14" class="has-fill-body-background" />
+										<rect x="5" y="5" width="12" height="4" class="has-fill-secondary" />
+										<rect x="5" y="2" width="2" height="1" class="has-fill-secondary" />
+										<rect x="8" y="2" width="2" height="1" class="has-fill-secondary" />
+										<rect x="11" y="2" width="3" height="1" class="has-fill-secondary" />
+										<rect x="1" y="1" width="2" height="2" class="has-fill-secondary" />
+										<rect x="5" y="10" width="7" height="2" rx="0.3" class="has-fill-primary" />
+										<rect x="19" y="1" width="2" height="2" rx="1" class="has-fill-secondary" />
+									</svg>
+								</span>
+							</span>
+							<span> Light </span>
+						</button>
+					</li>
+					<li class="theme display-block" role="none">
+						<button
+							class="button button-clear button-sm theme-control button-block justify-content-flex-start text-align-left"
+							role="menuitemradio"
+							aria-checked="false"
+							data-theme-to="dark"
+							tabindex="-1"
+						>
+							<span class="theme-dark margin-right-xxs">
+								<span
+									class="border theme-selector-icon display-inline-block has-body-background"
+									aria-hidden="true"
+								>
+									<svg class="svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 14">
+										<rect width="22" height="14" class="has-fill-body-background" />
+										<rect x="5" y="5" width="12" height="4" class="has-fill-secondary" />
+										<rect x="5" y="2" width="2" height="1" class="has-fill-secondary" />
+										<rect x="8" y="2" width="2" height="1" class="has-fill-secondary" />
+										<rect x="11" y="2" width="3" height="1" class="has-fill-secondary" />
+										<rect x="1" y="1" width="2" height="2" class="has-fill-secondary" />
+										<rect x="5" y="10" width="7" height="2" rx="0.3" class="has-fill-primary" />
+										<rect x="19" y="1" width="2" height="2" rx="1" class="has-fill-secondary" />
+									</svg>
+								</span>
+							</span>
+							<span> Dark </span>
+						</button>
+					</li>
+					<li class="theme display-block" role="none">
+						<button
+							class="button button-clear button-sm theme-control button-block justify-content-flex-start text-align-left"
+							role="menuitemradio"
+							aria-checked="false"
+							data-theme-to="high-contrast"
+							tabindex="-1"
+						>
+							<span class="theme-high-contrast margin-right-xxs">
+								<span
+									class="border theme-selector-icon display-inline-block has-body-background"
+									aria-hidden="true"
+								>
+									<svg class="svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 14">
+										<rect width="22" height="14" class="has-fill-body-background" />
+										<rect x="5" y="5" width="12" height="4" class="has-fill-secondary" />
+										<rect x="5" y="2" width="2" height="1" class="has-fill-secondary" />
+										<rect x="8" y="2" width="2" height="1" class="has-fill-secondary" />
+										<rect x="11" y="2" width="3" height="1" class="has-fill-secondary" />
+										<rect x="1" y="1" width="2" height="2" class="has-fill-secondary" />
+										<rect x="5" y="10" width="7" height="2" rx="0.3" class="has-fill-primary" />
+										<rect x="19" y="1" width="2" height="2" rx="1" class="has-fill-secondary" />
+									</svg>
+								</span>
+							</span>
+							<span> High contrast </span>
+						</button>
+					</li>
+				</ul>
+			</div>
+		</div>
+	</div>
+			</div>
+			<ul class="links" data-bi-name="footerlinks">
+				<li class="manage-cookies-holder" hidden=""></li>
+				<li>
+		
+		<a
+			data-mscc-ic="false"
+			href="https://learn.microsoft.com/en-us/principles-for-ai-generated-content"
+			data-bi-name="aiDisclaimer"
+			class=" external-link-indicator"
+			id=""
+			title=""
+			>AI Disclaimer</a
+		>
+	
+	</li><li>
+		
+		<a
+			data-mscc-ic="false"
+			href="https://learn.microsoft.com/en-us/previous-versions/"
+			data-bi-name="archivelink"
+			class=" external-link-indicator"
+			id=""
+			title=""
+			>Previous Versions</a
+		>
+	
+	</li> <li>
+		
+		<a
+			data-mscc-ic="false"
+			href="https://techcommunity.microsoft.com/t5/microsoft-learn-blog/bg-p/MicrosoftLearnBlog"
+			data-bi-name="bloglink"
+			class=" external-link-indicator"
+			id=""
+			title=""
+			>Blog</a
+		>
+	
+	</li> <li>
+		
+		<a
+			data-mscc-ic="false"
+			href="https://learn.microsoft.com/en-us/contribute"
+			data-bi-name="contributorGuide"
+			class=" external-link-indicator"
+			id=""
+			title=""
+			>Contribute</a
+		>
+	
+	</li><li>
+		
+		<a
+			data-mscc-ic="false"
+			href="https://go.microsoft.com/fwlink/?LinkId=521839"
+			data-bi-name="privacy"
+			class=" external-link-indicator"
+			id=""
+			title=""
+			>Privacy</a
+		>
+	
+	</li><li>
+		
+		<a
+			data-mscc-ic="false"
+			href="https://go.microsoft.com/fwlink/?linkid=2259814"
+			data-bi-name="consumer-health-privacy"
+			class=" external-link-indicator"
+			id=""
+			title=""
+			>Consumer Health Privacy</a
+		>
+	
+	</li><li>
+		
+		<a
+			data-mscc-ic="false"
+			href="https://learn.microsoft.com/en-us/legal/termsofuse"
+			data-bi-name="termsofuse"
+			class=" external-link-indicator"
+			id=""
+			title=""
+			>Terms of Use</a
+		>
+	
+	</li><li>
+		
+		<a
+			data-mscc-ic="false"
+			href="https://www.microsoft.com/legal/intellectualproperty/Trademarks/"
+			data-bi-name="trademarks"
+			class=" external-link-indicator"
+			id=""
+			title=""
+			>Trademarks</a
+		>
+	
+	</li>
+				<li>&copy; Microsoft 2026</li>
+			</ul>
+		</footer>
+	</footer>
+			</body>
+		</html>

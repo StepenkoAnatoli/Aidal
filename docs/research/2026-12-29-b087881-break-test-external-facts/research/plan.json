@@ -1,0 +1,103 @@
+{
+  "topic": "Facts the break test of Aidal PR 35 at b087881 could not observe: whether CPython on Windows can remove a file the same process holds open, and what os.replace guarantees on Windows",
+  "notes": "Fill queries and urls BEFORE collecting - every scrape spends a credit. q is the search query, why records which unknown in research/DISCOVERY.md it closes, prefer lists the official domains that carry the fact. depth sets the scrapes per run (probe 2, quick 4, normal 10, deep 25); maxScrapes can only lower that.",
+  "depth": "deep",
+  "refreshDays": 30,
+  "limit": 8,
+  "perQuery": 3,
+  "maxScrapes": 20,
+  "prefer": [
+    "docs.python.org",
+    "learn.microsoft.com",
+    "raw.githubusercontent.com/python/cpython",
+    "github.com/python/cpython"
+  ],
+  "queries": [],
+  "urls": [
+    {
+      "url": "https://docs.python.org/3.13/library/os.html",
+      "why": "U-1, U-2: the rendered 3.13 os page: os.remove and os.unlink on a file in use on Windows, and os.replace (atomicity, replacing an existing file)",
+      "type": "P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/Doc/library/os.rst",
+      "why": "U-1, U-2: the source of the 3.13 os page at v3.13.18: os.remove, os.unlink, os.rename and os.replace",
+      "type": "P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/Lib/pathlib/_local.py",
+      "why": "U-1: pathlib.Path.unlink at v3.13.18: the os call it makes",
+      "type": "P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/Modules/_io/fileio.c",
+      "why": "U-1: how _io.FileIO, which open() builds on, opens a file on Windows at v3.13.18 (the C runtime call and its flags)",
+      "type": "P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/Modules/posixmodule.c",
+      "why": "U-1, U-2: os.unlink/os.remove on Windows (DeleteFileW) and os.replace on Windows (MoveFileExW and its flags) at v3.13.18, and the error raised when they fail",
+      "type": "P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/PC/errmap.h",
+      "why": "U-1: which errno CPython 3.13.18 gives a Windows error code, ERROR_SHARING_VIOLATION (32) among them",
+      "type": "P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/Doc/library/exceptions.rst",
+      "why": "U-1: OSError's winerror and errno on Windows, and which errno values PermissionError corresponds to",
+      "type": "P"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-deletefilew",
+      "why": "U-1: DeleteFileW on a file that has other handles open",
+      "type": "P"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew",
+      "why": "U-1, U-2: CreateFileW's share modes: FILE_SHARE_DELETE, and the error of an open that conflicts with an open handle's share mode",
+      "type": "P"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/debug/system-error-codes--0-499-",
+      "why": "U-1: system error code 32 (ERROR_SHARING_VIOLATION) and its message",
+      "type": "P"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/open-wopen",
+      "why": "U-1: the C runtime's _wopen, which FileIO calls on Windows: the sharing it opens with, if the page says",
+      "type": "P"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/sopen-wsopen",
+      "why": "U-1: the C runtime's sharing flags (_SH_DENYNO and the others): what each permits",
+      "type": "P"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexw",
+      "why": "U-2: MoveFileExW with MOVEFILE_REPLACE_EXISTING: what it does to an existing destination, what it promises about atomicity, and when it fails",
+      "type": "P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/Doc/builtins/exceptions.rst",
+      "why": "U-1: OSError's winerror and errno on Windows, and which errno values PermissionError corresponds to (the rendered 3.13 os page links ../builtins/exceptions.html; Doc/library/exceptions.rst answered HTTP 404 at v3.13.18)",
+      "type": "P"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/ns-ntifs-_file_rename_information",
+      "why": "U-2: the rename that replaces an existing file: whether it may replace a file that has open handles, and the POSIX semantics flag",
+      "type": "P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/Doc/c-api/exceptions.rst",
+      "why": "U-1, U-2: PyErr_SetExcFromWindowsErr and its WithFilenameObject forms, which os.unlink and os.replace call on failure on Windows: where the error code comes from and the OSError they build",
+      "type": "P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/Doc/builtins/functions.rst",
+      "why": "U-1: open() at v3.13.18: that a binary-mode open returns a buffered object over a raw io.FileIO, and the 'x' mode",
+      "type": "P"
+    }
+  ]
+}
