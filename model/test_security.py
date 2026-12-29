@@ -149,10 +149,12 @@ SHELL_LINES = {"model/RESCORE.md": "git add -f"}
 
 def shell_sources(files, root=ROOT):
     """(name, text) for what runs through a shell: shell scripts, YAML files (the CI workflow's run steps), the
-    lines SHELL_LINES names (each other line left blank) and each notebook cell's !, % and %% text."""
+    lines SHELL_LINES names (each other line left blank) and each notebook cell's !, % and %% text. A file is read
+    with its carriage returns, as bash reads it: to bash a CR is a character of the line, so "PY\r" ends no heredoc
+    whose word is PY (break test of 6a9df8e, H6)."""
     for p in files:
         if p.suffix in SHELL_SUFFIXES:
-            yield p.relative_to(root).as_posix(), p.read_text(encoding="utf-8")
+            yield p.relative_to(root).as_posix(), p.read_bytes().decode("utf-8")
         elif (name := p.relative_to(root).as_posix()) in SHELL_LINES:
             yield name, "\n".join(line if line.strip().startswith(SHELL_LINES[name]) else ""
                                   for line in p.read_text(encoding="utf-8").split("\n"))
@@ -1197,6 +1199,17 @@ class CheckpointLoadingTests(unittest.TestCase):
                 with self.subTest(cells[-1]):
                     write_notebook(notebook, *cells)
                     self.assertEqual(loading_problems([notebook], Path(tmp)), expected)
+
+    def test_a_carriage_return_in_shell_text_is_read_as_bash_reads_it(self):
+        # Break test of 6a9df8e, H6: the file was read with universal newlines, so the line "pass\r" ended the heredoc
+        # for the check, while bash 5.2.21 compares the line as it is and hands python3 the load after it (seen).
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "x.sh"
+            for end, expected in {"pass\r\n": ["x.sh:4: torch.load without weights_only=True"], "pass\n": []}.items():
+                with self.subTest(end):
+                    script.write_bytes(planted("python3 - <<'pass'\nimport torch as t\n", end, "m = t.lo",
+                                               "ad(p)\npass\n").encode())
+                    self.assertEqual(loading_problems([script], Path(tmp)), expected)
 
     def test_a_comment_or_a_string_in_shell_text_is_not_an_argument(self):
         # Codex's review of b7a3577: a commented-out weights_only=True line passed for the call around it.
