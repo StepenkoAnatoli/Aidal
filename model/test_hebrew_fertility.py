@@ -185,6 +185,17 @@ class HebrewFertilityTests(unittest.TestCase):
                 hf.train(lines, Path(tmp) / "x", 400)
             self.assertEqual((Path(tmp) / "x.input.txt").read_text(encoding="utf-8"), "other\n")
 
+    def test_the_refusal_does_not_say_an_english_only_leftover_holds_he_il_train(self):
+        # break test of 11be2f7, T3: the refusal said every leftover training text holds MASSIVE he-IL train; an
+        # en-only-* candidate's holds its English sample alone
+        with tempfile.TemporaryDirectory() as tmp:
+            prefix = Path(tmp) / "en-only-he25-v450"
+            Path(f"{prefix}.input.txt").write_text("\n".join(english_lines(10)) + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "exists") as stop:
+                hf.train(english_lines(10), prefix, 450)
+        self.assertNotRegex(str(stop.exception), r"\bholds MASSIVE he-IL train")
+        self.assertIn("may hold MASSIVE he-IL train", str(stop.exception))
+
     def test_a_failed_training_leaves_no_training_text(self):
         # break test of 58ca942, H10: a vocabulary larger than the text supports is recorded as failed, for the
         # full-corpus candidate too, and the training text (English plus he-IL train) is not left in --out

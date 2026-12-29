@@ -160,13 +160,15 @@ def train(lines, prefix, vocab):
     data = ("\n".join(lines) + "\n").encode("utf-8")  # the bytes written, and hashed (break test of 11be2f7, T2)
     try:  # made here or refused, so that a second run training this candidate in this folder cannot rewrite or
         f = open(text, "xb")  # remove it (break test of 204506d, R4)
-    except FileExistsError:
+    except FileExistsError:  # what the text may hold, not what it holds (break test of 11be2f7, T3)
         raise SystemExit(f"Stop: {text} exists: another run is training {Path(prefix).name} in this folder, or a run "
-                         "that was killed left it (it holds MASSIVE he-IL train); remove it if no other run uses the "
+                         "that was killed left it (it may hold MASSIVE he-IL train: a mix-* or v9-plus-* candidate's "
+                         "does, an en-only-* candidate's does not); remove it if no other run uses the "
                          "folder") from None
-    try:  # the training text holds MASSIVE text: it is removed whether the training succeeds or fails, but not if
-        # the process is killed (SIGKILL, as the OOM killer sends, or SIGTERM with no handler); the next run of this
-        # candidate in the folder then stops at it (break test of 204506d, R3)
+    try:  # the training text may hold MASSIVE text (a mix-* or v9-plus-* candidate's holds he-IL train, an en-only-*
+        # candidate's does not; break test of 11be2f7, T3): it is removed whether the training succeeds or fails, but
+        # not if the process is killed (SIGKILL, as the OOM killer sends, or SIGTERM with no handler); the next run of
+        # this candidate in the folder then stops at it (break test of 204506d, R3)
         f.write(data)
         f.flush()  # all of it in the file before the trainer reads it; f stays open until the text is removed
         digest = hashlib.sha256(data).hexdigest()  # of the bytes written, not of the file the path names after the
