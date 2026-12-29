@@ -225,8 +225,9 @@ Wrong customer, an action nobody asked for, extra or missing fields.
   than `read`, `none` or `read-all` (quoted or not, in a flow or block mapping, top-level or a job's),
   a `uses` value that is not a one-line action reference, a step `shell` other than `bash` or `sh` (GitHub
   runs `shell: python` as Python: E-01 and E-02 of the external facts of the break test of 6a9df8e, kept in
-  `docs/research/2026-12-29-6a9df8e-break-test-external-facts/` on the branch `break-test/2026-12-29-6a9df8e`;
-  this check reads run text as shell only), a reusable workflow from
+  `docs/research/2026-12-29-6a9df8e-break-test-external-facts/` on the branch
+  `break-test/2026-12-29-6a9df8e-facts`, not in this tree; this check reads run text as shell only), a
+  reusable workflow from
   another repository (its steps are not here to read), or a checkout step (`actions/checkout` in any case,
   also under a path) whose own `with` does not set `persist-credentials: false`. It reads the YAML line by line,
   with no parser (CI installs none): a `#` inside quotes or a block scalar does not start a comment, and a line
