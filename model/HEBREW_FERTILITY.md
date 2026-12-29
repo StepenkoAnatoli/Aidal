@@ -93,7 +93,7 @@ Made by `python3 model/hebrew_fertility.py table model/hebrew/fertility.json`, a
 costs English" and the dev and train tables under "All splits". The business benchmark table under "Out of
 domain" comes from `hebrew/business_benchmark_tokens.json`, which `table` does not read.
 
-| Tokenizer | Pieces | Hebrew share of training characters | Hebrew letters as pieces | HE tokens/word | HE chars/token | HE byte fallback | EN tokens/word | EN chars/token | HE/EN tokens (same ids) |
+| Tokenizer | Pieces | he-IL utterances' share of training characters | Hebrew letters as pieces | HE tokens/word | HE chars/token | HE byte fallback | EN tokens/word | EN chars/token | HE/EN tokens (same ids) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | v9-count | 6,000 |  | 7/27 | 7.015 | 0.711 | 53.0% | 1.334 | 3.799 | 4.337 |
 | mix-he10-v6000 | 6,000 | 10.0% | 27/27 | 1.615 | 3.089 | 0.0% | 1.377 | 3.679 | 0.967 |
@@ -127,7 +127,7 @@ domain" comes from `hebrew/business_benchmark_tokens.json`, which `table` does n
 en-US test tokens per word, each mix against the English-only tokenizer of the same size trained on the same English
 records; the change is in English tokens.
 
-| Pieces | Hebrew share | English only | With Hebrew | Change |
+| Pieces | Target he-IL share (the mix's name) | English only | With Hebrew | Change |
 | ---: | ---: | ---: | ---: | ---: |
 | 6,000 | 10% | 1.349 | 1.377 | +2.1% |
 | 8,000 | 10% | 1.311 | 1.33 | +1.5% |
@@ -190,7 +190,7 @@ which says the test split is close to the train split's vocabulary, not that the
 
 Dev split:
 
-| Tokenizer | Pieces | Hebrew share of training characters | Hebrew letters as pieces | HE tokens/word | HE chars/token | HE byte fallback | EN tokens/word | EN chars/token | HE/EN tokens (same ids) |
+| Tokenizer | Pieces | he-IL utterances' share of training characters | Hebrew letters as pieces | HE tokens/word | HE chars/token | HE byte fallback | EN tokens/word | EN chars/token | HE/EN tokens (same ids) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | v9-count | 6,000 |  | 7/27 | 7.002 | 0.712 | 52.8% | 1.334 | 3.797 | 4.317 |
 | mix-he10-v6000 | 6,000 | 10.0% | 27/27 | 1.596 | 3.123 | 0.0% | 1.378 | 3.676 | 0.952 |
@@ -221,7 +221,7 @@ Dev split:
 
 Train split:
 
-| Tokenizer | Pieces | Hebrew share of training characters | Hebrew letters as pieces | HE tokens/word | HE chars/token | HE byte fallback | EN tokens/word | EN chars/token | HE/EN tokens (same ids) |
+| Tokenizer | Pieces | he-IL utterances' share of training characters | Hebrew letters as pieces | HE tokens/word | HE chars/token | HE byte fallback | EN tokens/word | EN chars/token | HE/EN tokens (same ids) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | v9-count | 6,000 |  | 7/27 | 6.998 | 0.712 | 52.8% | 1.331 | 3.801 | 4.321 |
 | mix-he10-v6000 | 6,000 | 10.0% | 27/27 | 1.587 | 3.142 | 0.0% | 1.372 | 3.687 | 0.95 |

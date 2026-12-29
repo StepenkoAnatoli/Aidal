@@ -295,6 +295,22 @@ class CountingContractTests(unittest.TestCase):
         out = hf.table({"tokenizers": {"mix-he25-v8000": row(105), "en-only-he25-v8000": row(100)}})
         self.assertIn("| 8,000 | 25% | 1.0 | 1.0 | +5.0% |", out)
 
+    def test_the_share_column_says_whose_share_it_is(self):
+        # break test of 11be2f7, T5: the column was headed "Hebrew share of training characters", but it holds the
+        # he-IL utterances' share, which candidates() records as 0.0 for an en-only control whatever Hebrew-block
+        # characters its English has; the cost table's share column holds SHARES, the target each mix is named
+        # by (mix-he50-v16000 measured 49.7%), so it says so
+        split = dict(tokens=100, tokens_per_word=1.0, characters_per_token=1.0, byte_fallback_share=0.0)
+        row = {"vocab_size": 8000, "hebrew_share": 0.0, "hebrew_letters_as_pieces": 7,
+               "by_locale": {loc: {s: split for s in hf.SPLITS} for loc in hf.LOCALES},
+               "hebrew_over_english_tokens": {s: 1.0 for s in hf.SPLITS}}
+        out = hf.table({"tokenizers": {"mix-he25-v8000": dict(row, hebrew_share=0.25), "en-only-he25-v8000": row}})
+        self.assertIn("| Tokenizer | Pieces | he-IL utterances' share of training characters | Hebrew letters as", out)
+        self.assertIn("| Pieces | Target he-IL share (the mix's name) | English only |", out)
+        self.assertIn("| 8,000 | 25% | 1.0 | 1.0 | +0.0% |", out)
+        self.assertIn("| en-only-he25-v8000 | 8,000 | 0.0% |", out)
+        self.assertNotIn("Hebrew share", out)
+
 
 if __name__ == "__main__":
     unittest.main()

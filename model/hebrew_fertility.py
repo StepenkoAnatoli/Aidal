@@ -8,8 +8,8 @@ predict it (HEBREW_FERTILITY.md).
 
   python3 model/hebrew_fertility.py candidates --massive DIR/1.1 --corpus corpus.records.jsonl --out DIR
       trains the candidate tokenizers with v9's counting recipe (build_v9_english.py tokens): English
-      records of the v9 corpus plus MASSIVE he-IL's train split, at each vocabulary size and Hebrew share
-      of the training characters, and an English-only control on the same English records
+      records of the v9 corpus plus MASSIVE he-IL's train split, at each vocabulary size and he-IL
+      utterances' share of the training characters, and an English-only control on the same English records
   python3 model/hebrew_fertility.py measure --massive DIR/1.1 --tokenizer v9-count=PATH.model \
       --candidates DIR > model/hebrew/fertility.json
       tokens per word, characters per token and the byte-fallback and unknown shares, per locale and split
@@ -282,8 +282,9 @@ def measure(data, tokenizers):
 def table(result):
     """Markdown tables for HEBREW_FERTILITY.md, from measure's output."""
     lines = []
-    head = ("| Tokenizer | Pieces | Hebrew share of training characters | Hebrew letters as pieces | HE tokens/word | "
-            "HE chars/token | HE byte fallback | EN tokens/word | EN chars/token | HE/EN tokens (same ids) |")
+    head = ("| Tokenizer | Pieces | he-IL utterances' share of training characters | Hebrew letters as pieces | "
+            "HE tokens/word | HE chars/token | HE byte fallback | EN tokens/word | EN chars/token | "
+            "HE/EN tokens (same ids) |")  # the share candidates() records (break test of 11be2f7, T5)
     for split in ("test", "dev", "train"):
         lines += [f"\n{split} split\n", head, "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
         for name, r in result["tokenizers"].items():
@@ -298,8 +299,9 @@ def table(result):
                          f"{en['tokens_per_word']} | {en['characters_per_token']} | {r['hebrew_over_english_tokens'][split]} |")
     toks = result["tokenizers"]
     lines += ["\nWhat Hebrew costs English: en-US test tokens per word, each mix against an English-only tokenizer "
-              "trained on the same English text\n", "| Pieces | Hebrew share | English only | With Hebrew | Change |",
-              "| ---: | ---: | ---: | ---: | ---: |"]
+              "trained on the same English text\n",
+              "| Pieces | Target he-IL share (the mix's name) | English only | With Hebrew | Change |",
+              "| ---: | ---: | ---: | ---: | ---: |"]  # SHARES, not the measured share (break test of 11be2f7, T5)
     for share in SHARES:
         for vocab in SIZES:
             mix, ctl = toks.get(f"mix-he{share}-v{vocab}"), toks.get(f"en-only-he{share}-v{vocab}")
