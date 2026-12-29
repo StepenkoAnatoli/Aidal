@@ -53,6 +53,20 @@ class CompareTests(unittest.TestCase):
         self.assertTrue(any("overlap.json" in p and "not made" in p for p in problems), problems)
         self.assertEqual(len(problems), 2)
 
+    def test_a_file_whose_bytes_differ_with_every_field_equal_is_named(self):
+        # break test of 4a22ae3, H8: compare read both files as JSON and compared their fields, so an integer written
+        # as a float, another indent or another key order matched, and "5 of 5 files match" did not mean the bytes did
+        write(self.tmp / "committed", self.files)
+        made = self.tmp / "made"
+        write(made, self.files)
+        (made / "arms.json").write_text(json.dumps({"corpus_sha256": "a" * 64, "n": 4.0}), encoding="utf-8")
+        (made / "counts.json").write_text(json.dumps(self.files["counts.json"], indent=2), encoding="utf-8")
+        (made / "overlap.json").write_text(json.dumps({"n": 1, "corpus_sha256": "a" * 64}), encoding="utf-8")
+        problems = v.compare(self.tmp / "committed", made)
+        self.assertEqual(sorted(p.split(":")[0] for p in problems), ["arms.json", "counts.json", "overlap.json"],
+                         problems)
+        self.assertTrue(all("bytes differ" in p for p in problems), problems)
+
 
 
 class ReproduceTests(unittest.TestCase):

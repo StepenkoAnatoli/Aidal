@@ -3,7 +3,9 @@
 
 GPT's review of 7400692 found the committed evidence tied to the lock only by the hashes it records: no check
 showed it came from a build. This script makes the five build outputs below again, from the raw files `pin`
-fetched, and compares each with the committed one, field by field. It does not make the privacy checks
+fetched, and compares each with the committed one byte for byte, naming each field that differs (break test of
+4a22ae3, H8: compared field by field only, 1 and 1.0, another indent or another key order matched). It does not make
+the privacy checks
 (oasst2-privacy-review.json, taskmaster1-privacy-check.json), which a hand-run scan and review made, not a build
 (tests tie their IDs to counts.json), or excluded.json, which `build` reads. What it makes:
 
@@ -57,18 +59,23 @@ def reproduce(raw, work):
 
 
 def compare(committed, made):
-    """Each difference between the committed evidence and the evidence made again, as a sentence."""
+    """Each difference between the committed evidence and the evidence made again, as a sentence: each field that
+    differs, or, where every field is equal, that the bytes differ."""
     problems = []
     for name in EVIDENCE_FILES:
         if not (Path(made) / name).exists():
             problems.append(f"{name}: not made")
             continue
-        want = json.loads((Path(committed) / name).read_text(encoding="utf-8"))
-        got = json.loads((Path(made) / name).read_text(encoding="utf-8"))
+        want_bytes, got_bytes = (Path(committed) / name).read_bytes(), (Path(made) / name).read_bytes()
+        want, got = json.loads(want_bytes.decode("utf-8")), json.loads(got_bytes.decode("utf-8"))
+        named = len(problems)
         for key in sorted(set(want) | set(got)):
             if want.get(key) != got.get(key):
                 problems.append(f"{name}: {key} differs (committed {json.dumps(want.get(key))[:80]}, "
                                 f"made {json.dumps(got.get(key))[:80]})")
+        if len(problems) == named and want_bytes != got_bytes:
+            problems.append(f"{name}: the bytes differ, though every field is equal (a number's form, spacing or key "
+                            "order)")
     return problems
 
 
