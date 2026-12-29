@@ -163,6 +163,98 @@ class CudaRngTests(unittest.TestCase):
             # --steps on a resume adds steps: 2 + 3
             self.assertEqual(torch.load(Path(tmp) / "aidal.pt", map_location="cpu", weights_only=True)["step"], 5)
 
+    def test_the_parent_loaded_is_the_parent_checked(self):
+        # Break test of 1da422d, H26: require_approved_data hashed the --finetune-from file, and torch.load opened it
+        # again after the corpus and tokenizer work, so a file replaced in between was loaded unchecked.
+        with tempfile.TemporaryDirectory() as tmp:
+            corpus = write_records(Path(tmp) / "text.jsonl")
+            argv = lambda name, *extra: ["train.py", "--out", tmp, "--run", "test", "--name", name, "--corpus",
+                                         str(corpus), "--ctx", "8", "--layers", "1", "--dim", "16", "--vocab-size",
+                                         "320", "--steps", "2", *extra]
+            with approved_toy_run(tmp, corpus), patch.object(sys, "argv", argv("parent")), \
+                    patch("train.os.cpu_count", return_value=1):
+                train.main()
+            parent = Path(tmp) / "parent.pt"
+            child = argv("child", "--finetune-from", str(parent))
+            with approved_toy_run(tmp, corpus, finetune_from=parent), patch.object(sys, "argv", child), \
+                    patch("train.os.cpu_count", return_value=1):
+                train.main()  # the parent the run file names is loaded
+            checked_bytes = parent.read_bytes()
+            checked = torch.load(parent, map_location="cpu", weights_only=True)
+            other = dict(checked, val_loss=0.0)
+            prepare = train.prepare
+
+            def prepare_then_swap(*args):
+                result = prepare(*args)
+                torch.save(other, parent)  # after the gate hashed the parent, before train.py loads it
+                return result
+            with approved_toy_run(tmp, corpus, finetune_from=parent), patch.object(sys, "argv", child), \
+                    patch("train.os.cpu_count", return_value=1), patch("train.prepare", prepare_then_swap), \
+                    self.assertRaises(SystemExit) as e:
+                train.main()
+            self.assertIn("parent checkpoint", str(e.exception))
+            # Break test of 6a9df8e, H13: a train.py that hashed the parent by path again and then loaded it by path
+            # passed the swap above, so the parent is also swapped just before train.py's own torch.load: what it
+            # loads must be the parent it checked.
+            parent.write_bytes(checked_bytes)
+            loaded = []
+
+            def swap_then_load(f, *args, **kwargs):  # train.py's torch.load; torch.serialization.load is not patched
+                if not loaded:
+                    torch.save(other, parent)  # after every check train.py makes, just before its load
+                loaded.append(torch.serialization.load(f, map_location="cpu", weights_only=True))
+                return loaded[-1]
+            with approved_toy_run(tmp, corpus, finetune_from=parent), patch.object(sys, "argv", child), \
+                    patch("train.os.cpu_count", return_value=1), patch("train.torch.load", swap_then_load):
+                train.main()
+            self.assertNotEqual(checked["val_loss"], other["val_loss"])
+            self.assertEqual(loaded[0]["val_loss"], checked["val_loss"])
+
+    def test_the_tokenizer_copied_is_the_tokenizer_checked(self):
+        # Break test of 6a9df8e, H22: with --tokenizer-from, require_approved_data hashed the source tokenizer, and
+        # train.py hashed it again after the corpus work, copied it and compared the copy with that new hash, so a
+        # tokenizer replaced in between was copied and trained with, unchecked against the run file.
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            corpus = write_records(tmp / "text.jsonl")
+            other_corpus = write_records(tmp / "other.jsonl", text="Sample {i} describes moving heavy boxes between "
+                                         "wooden shelves in a quiet warehouse at night.")
+            argv = lambda out, data, *extra: ["train.py", "--out", str(out), "--run", "test", "--name", "m",
+                                              "--corpus", str(data), "--ctx", "8", "--layers", "1", "--dim", "16",
+                                              "--vocab-size", "320", "--steps", "2", *extra]
+            for out, data in ((tmp / "a", corpus), (tmp / "b", other_corpus)):  # two tokenizers of one size
+                out.mkdir()
+                with approved_toy_run(out, data), patch.object(sys, "argv", argv(out, data)), \
+                        patch("train.os.cpu_count", return_value=1):
+                    train.main()
+            checked, other = ((tmp / n / "tokenizer.model").read_bytes() for n in "ab")
+            self.assertNotEqual(checked, other)
+            source = tmp / "source"
+            source.mkdir()
+            (source / "tokenizer.model").write_bytes(checked)
+            child = lambda out: argv(out, corpus, "--tokenizer-from", str(source))
+            out = tmp / "control"
+            out.mkdir()
+            with approved_toy_run(out, corpus, tokenizer_from=source), patch.object(sys, "argv", child(out)), \
+                    patch("train.os.cpu_count", return_value=1):
+                train.main()  # the tokenizer the run file names is copied, and trained with
+            self.assertEqual((out / "tokenizer.model").read_bytes(), checked)
+            prepare = train.prepare
+
+            def prepare_then_swap(*args):
+                result = prepare(*args)
+                (source / "tokenizer.model").write_bytes(other)  # after the gate hashed the source, before the copy
+                return result
+            out = tmp / "swapped"
+            out.mkdir()
+            with approved_toy_run(out, corpus, tokenizer_from=source), patch.object(sys, "argv", child(out)), \
+                    patch("train.os.cpu_count", return_value=1), patch("train.prepare", prepare_then_swap), \
+                    self.assertRaises(SystemExit) as e:
+                train.main()
+            self.assertIn("tokenizer", str(e.exception))
+            self.assertFalse((out / "tokenizer.model").exists())
+            self.assertFalse((out / "m.pt").exists())
+
     def test_train_py_refuses_barred_data_even_with_the_approval_set(self):
         # Fable's review of #29 (M2): with the approval set, the core dialogues trained; against the
         # repository's own lock, their run file approved, train.py now stops before reading them

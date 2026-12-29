@@ -9,7 +9,7 @@ eval) that scales to adapters/distillation/bigger runs in research/OWN-MODEL.md 
   node model/build-corpus.cjs
   python3 model/train.py [--steps 1500] [--out model/build]
 """
-import argparse, json, math, os, random, re, time
+import argparse, hashlib, io, json, math, os, random, re, time
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -189,13 +189,17 @@ def main():
     sp_meta = os.path.join(args.out, "tokenizer-meta.json")
     train_hash = split_manifest["train_sha256"]
     if args.tokenizer_from:
-        import shutil
         source = os.path.join(args.tokenizer_from, "tokenizer.model")
-        source_hash = file_sha256(source)
+        with open(source, "rb") as f:  # read once, so the bytes copied are the bytes checked (break test of 6a9df8e, H22)
+            source_bytes = f.read()
+        source_hash = hashlib.sha256(source_bytes).hexdigest()
+        if source_hash != run.get("tokenizer_sha256"):
+            raise SystemExit("Stop: the tokenizer changed after it was checked against the run file")
         if not os.path.exists(sp_model):
             if args.resume:
                 raise ValueError("resume requires the original matching tokenizer")
-            shutil.copyfile(source, sp_model + ".tmp")
+            with open(sp_model + ".tmp", "wb") as f:
+                f.write(source_bytes)
             os.replace(sp_model + ".tmp", sp_model)
         if file_sha256(sp_model) != source_hash:
             raise ValueError("copied tokenizer differs from source")
@@ -276,7 +280,11 @@ def main():
     else:
         ckpt = None
     if args.finetune_from and not args.resume:
-        ft = torch.load(args.finetune_from, map_location="cpu", weights_only=True)
+        with open(args.finetune_from, "rb") as f:  # read once, so the bytes loaded are the bytes checked
+            parent = f.read()
+        if hashlib.sha256(parent).hexdigest() != run.get("parent_sha256"):
+            raise SystemExit("Stop: the parent checkpoint changed after it was checked against the run file")
+        ft = torch.load(io.BytesIO(parent), map_location="cpu", weights_only=True)
         if ft.get("tokenizer_sha256") != token_meta["model_sha256"]:
             raise ValueError("finetune checkpoint/tokenizer mismatch")
         if (ft["ctx"], ft.get("dim"), ft.get("layers")) != (ctx, args.dim, args.layers):

@@ -968,7 +968,7 @@ except ImportError:
     torch = None
 
 
-@unittest.skipUnless(spm and torch, "sentencepiece and torch not installed")
+@unittest.skipUnless(spm is not None and torch is not None, "sentencepiece and torch not installed")
 class RegenerationTests(unittest.TestCase):
     """With --checkpoints and --regenerate N, the taught replies and N replies per file,
     drawn by the seed, are generated again by the checkpoint and must be identical."""

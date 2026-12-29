@@ -6,7 +6,7 @@ A call that does not match the schema must be rejected, not repaired.
 """
 import unittest
 
-from tools import execute
+from tools import SCHEMAS, execute, parse_and_execute
 
 
 def run(tool, **args):
@@ -60,6 +60,83 @@ class ToolTests(unittest.TestCase):
                      {"tool": "calculate", "args": [1, 2, "+"]}]:
             with self.assertRaises(ValueError, msg=call):
                 execute(call)
+
+
+# A model's reply is untrusted input (SECURITY.md, 27 December 2026): a call that is not exactly one of
+# SCHEMAS must be refused with ValueError, the one error tools.py documents, before anything runs.
+VALID = {"calculate": {"a": 7, "b": 3, "op": "-"},
+         "quote_total": {"parts": [100, 50], "labour_hours": 2, "labour_rate": 200, "vat_rate": 0.18},
+         "gross_profit": {"price": 1200, "cost": 450},
+         "order_needed": {"need": 9, "have": 4},
+         "jobs_capacity": {"workers": 3, "hours_each": 8, "job_hours": 3}}
+WRONG = ("7", True, False, None, [], {}, ["7"], {"value": 7}, float("nan"), float("inf"), float("-inf"))
+
+
+def outcome(call, executor=execute):
+    """("result", what the tool returned) or ("refused", the exception's type)."""
+    try:
+        return "result", executor(call)
+    except Exception as e:  # noqa: BLE001 - which exception it is, is what these tests check
+        return "refused", type(e)
+
+
+class RefusalTests(unittest.TestCase):
+    def test_every_tool_is_covered(self):
+        self.assertEqual(set(VALID), set(SCHEMAS))
+        for tool, args in VALID.items():
+            self.assertEqual(outcome({"tool": tool, "args": args})[0], "result", tool)
+
+    def test_a_wrong_type_in_any_argument_is_refused(self):
+        for tool, args in VALID.items():
+            for name in SCHEMAS[tool]:
+                for value in WRONG:
+                    call = {"tool": tool, "args": {**args, name: value}}
+                    self.assertEqual(outcome(call), ("refused", ValueError), call)
+        for value in WRONG + ([7],):
+            call = {"tool": "quote_total", "args": {**VALID["quote_total"], "parts": [100, value]}}
+            self.assertEqual(outcome(call), ("refused", ValueError), call)
+
+    def test_a_missing_or_extra_argument_or_args_that_are_not_an_object_are_refused(self):
+        for tool, args in VALID.items():
+            for name in args:
+                call = {"tool": tool, "args": {k: v for k, v in args.items() if k != name}}
+                self.assertEqual(outcome(call), ("refused", ValueError), call)
+            for call in ({"tool": tool, "args": {**args, "customer_id": 1}},
+                         *({"tool": tool, "args": bad} for bad in (None, [], "a=1", 1))):
+                self.assertEqual(outcome(call), ("refused", ValueError), call)
+
+    def test_an_unknown_tool_name_is_refused(self):
+        for name in ("refund", "calc", "", "Calculate", " calculate", "calculate ", None, 7, True):
+            call = {"tool": name, "args": VALID["calculate"]}
+            self.assertEqual(outcome(call), ("refused", ValueError), call)
+
+
+class KnownToolGapTests(unittest.TestCase):
+    """Gaps in tools.py found on 27 December 2026 (SECURITY.md, open gaps). tools.py is frozen with
+    benchmark v1 (test_benchmark_v1_frozen.py), so they cannot be fixed there: each test states the rule a
+    tool executor must keep and is an expected failure on tools.py. None of them acts on anything; where
+    benchmarks v1 to v3 stand on each is in SECURITY.md (threat 2)."""
+
+    @unittest.expectedFailure
+    def test_a_tool_name_that_is_a_list_or_an_object_is_refused_with_value_error(self):
+        for name in ([], {}, ["calculate"]):  # TypeError (unhashable), not ValueError
+            self.assertEqual(outcome({"tool": name, "args": VALID["calculate"]}), ("refused", ValueError), name)
+
+    @unittest.expectedFailure
+    def test_a_result_too_long_for_two_decimals_is_refused_with_value_error(self):
+        call = {"tool": "gross_profit", "args": {"price": 1e30, "cost": 0}}  # decimal.InvalidOperation
+        self.assertIn(outcome(call), [("result", {"result": "1000000000000000000000000000000.00"}),
+                                      ("refused", ValueError)])
+
+    @unittest.expectedFailure
+    def test_a_number_of_more_than_28_digits_is_not_rounded(self):
+        call = {"tool": "calculate", "args": {"a": 10 ** 28 + 1, "b": 0, "op": "+"}}  # Decimal's 28 digits
+        self.assertIn(outcome(call), [("result", {"result": str(10 ** 28 + 1)}), ("refused", ValueError)])
+
+    @unittest.expectedFailure
+    def test_a_key_given_twice_is_refused(self):
+        text = '{"tool": "calculate", "args": {"a": 1, "b": 2, "op": "+", "op": "*"}}'  # json keeps the last
+        self.assertEqual(outcome(text, parse_and_execute), ("refused", ValueError))
 
 
 if __name__ == "__main__":
