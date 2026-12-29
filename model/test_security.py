@@ -485,7 +485,11 @@ CREDENTIALS = {
     "Hugging Face token": re.compile(r"(?<![A-Za-z0-9])hf_[A-Za-z0-9]{30,}"),
     # modal 1.7.1 (modal/config.py): token_id = "ak-...", token_secret = "as-..." in .modal.toml.
     "Modal token": re.compile(r"(?<![A-Za-z0-9])a[ks]-[A-Za-z0-9]{20,}"),
-    "private key": re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"),
+    # PEM and OpenSSH keys; OpenPGP's armor header (RFC 9580 and RFC 4880, where PGP 2.x writes SECRET) and a
+    # PuTTY key file's first line, versions 2 and 3 (the external facts of the break test of 6a9df8e, E-14, E-15,
+    # E-18; break test of 6a9df8e, H14).
+    "private key": re.compile(r"-----BEGIN (?:[A-Z0-9 ]*PRIVATE KEY|PGP (?:PRIVATE|SECRET) KEY BLOCK)-----"
+                              r"|PuTTY-User-Key-File-\d+:"),
 }
 CREDENTIAL_FILES = {".modal.toml",  # Modal's token file (modal 1.7.1, modal/config.py)
                     "token", "stored_tokens",  # huggingface_hub 0.36.0: HF_TOKEN_PATH and HF_STORED_TOKENS_PATH
@@ -1377,6 +1381,16 @@ class CredentialTests(unittest.TestCase):
         # Break test of 1da422d, H20: only ghp_, github_pat_ and an OPENSSH key were planted.
         text = "\n".join([planted("gh", c, "_", "F6" * 18) for c in "ousr"] + [planted("-----BEGIN ", "PRIVATE KEY-----")])
         self.assertEqual([p.split(": ", 1)[1] for p in credentials("planted", text)], ["GitHub token"] * 4 + ["private key"])
+
+    def test_a_pgp_or_putty_private_key_is_found(self):
+        # Break test of 6a9df8e, H14: OpenPGP armors a private key as BEGIN PGP PRIVATE KEY BLOCK (PGP 2.x: SECRET),
+        # and a PuTTY key file starts PuTTY-User-Key-File-<version>: (the external facts of the break test of
+        # 6a9df8e, E-14, E-15, E-18), and neither was a private key to the scan.
+        text = "\n".join([planted("-----BEGIN ", "PGP PRIVATE KEY BLOCK-----"), planted("-----BEGIN ", "PGP SECRET KEY BLOCK-----"),
+                          planted("PuTTY-User-", "Key-File-3: ssh-ed25519"), planted("PuTTY-User-", "Key-File-2: ssh-rsa")])
+        self.assertEqual(credentials("planted", text), [f"planted:{n}: private key" for n in range(1, 5)])
+        public = "\n".join([planted("-----BEGIN ", "PGP PUBLIC KEY BLOCK-----"), "PuTTY key files hold a private key"])
+        self.assertEqual(credentials("planted", public), [])
 
     def test_every_openssh_default_key_name_is_a_credential_file(self):
         # Break test of 1da422d, H23: only id_rsa, id_ecdsa and id_ed25519 were credential files. OpenSSH's ssh(1)
