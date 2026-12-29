@@ -78,11 +78,14 @@ class HebrewFertilityTests(unittest.TestCase):
             sp = spm.SentencePieceProcessor(model_file=str(Path(tmp) / rec["model"]))
             he = hf.fertility(sp, ["שלום לכם", "מה שלומך היום"])
             en = hf.fertility(sp, ["my order did not arrive"])
+            encoded = [len(sp.encode(t)) for t in ("שלום לכם", "מה שלומך היום", "my order did not arrive")]
         self.assertEqual((he["utterances"], he["words"], he["characters"]), (2, 5, 21))
         self.assertGreater(he["byte_fallback_share"], 0.8)  # an English-only tokenizer spells Hebrew in bytes
         self.assertGreater(he["tokens_per_word"], 4)
         self.assertEqual(en["byte_fallback_share"], 0.0)
         self.assertEqual(en["tokens"], round(en["tokens_per_word"] * 5))
+        # break test of 204506d, R2: tokens are len(sp.encode(utt)), with no BOS or EOS added
+        self.assertEqual((he["tokens"], en["tokens"]), (encoded[0] + encoded[1], encoded[2]))
 
     def test_candidates_mix_and_control_share_one_english_sample(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -189,6 +192,27 @@ class HebrewFertilityTests(unittest.TestCase):
         self.assertEqual(len(trained), 3)
         self.assertFalse(any("zqzq" in line for lines in trained for line in lines))  # trained on the first version
         self.assertEqual(m["corpus_sha256"], hashlib.sha256(first).hexdigest())
+
+class CountingContractTests(unittest.TestCase):
+    """break test of 204506d, R2: the context boundary and the cost table's change, without sentencepiece"""
+
+    def test_an_utterance_of_256_tokens_is_not_over_the_context(self):
+        class Pieces:  # n pieces for the text "n", none of them a byte or an unknown piece
+            def encode(self, text):
+                return [7] * int(text)
+            is_byte = is_unknown = staticmethod(lambda i: False)
+        row = hf.fertility(Pieces(), ["256", "257"])
+        self.assertEqual((row["tokens"], row["over_256_tokens"], row["max_tokens"]), (513, 1, 257))
+
+    def test_the_cost_tables_change_is_against_the_english_only_control(self):
+        def row(tokens):
+            split = dict(tokens=tokens, tokens_per_word=1.0, characters_per_token=1.0, byte_fallback_share=0.0)
+            return {"vocab_size": 8000, "hebrew_share": 0.25, "hebrew_letters_as_pieces": 27,
+                    "by_locale": {loc: {s: split for s in hf.SPLITS} for loc in hf.LOCALES},
+                    "hebrew_over_english_tokens": {s: 1.0 for s in hf.SPLITS}}
+        out = hf.table({"tokenizers": {"mix-he25-v8000": row(105), "en-only-he25-v8000": row(100)}})
+        self.assertIn("| 8,000 | 25% | 1.0 | 1.0 | +5.0% |", out)
+
 
 if __name__ == "__main__":
     unittest.main()
