@@ -1,0 +1,26 @@
+H1	0	NOT REPRODUCED: every ask was read and the dialogue dropped		0
+H2	0	NOT REPRODUCED		0
+H3	0	NOT REPRODUCED		0
+H4	0	NOT REPRODUCED		0
+H5	0	NOT REPRODUCED		0
+H6	0	NOT REPRODUCED		0
+H7	1	REPRODUCED: two near-copies sharing 80% of their runs (all counted) are not joined, and at seed 1 one is held out and the other trains in arm 60-40		0
+H8	0	NOT REPRODUCED		0
+H9	0	NOT REPRODUCED		0
+H10	1	REPRODUCED: 1 of 8 street forms after an own-place cue are not found, even as an answer to a place ask		0
+H11	1	REPRODUCED: with variant 4, copies #1..#6 of one Taskmaster-1 id that differ by one word are split between train and validation by corpus_split.split_records		0
+H12-committed	0	NOT REPRODUCED: a committed scan exists		0
+H13	0	NOT REPRODUCED		0
+H14	2	PROBE DEFECT: the four tests did not run, or reproduce() never reached the mutant		0
+H15	0	NOT REPRODUCED		0
+H12-scan	0	arm-80-20.records.jsonl: holdout 2159, arm dialogues 4283; over half by the holdout's own runs: 0; by the shorter one's runs: 0		0
+KEPT	0	4fe9b44:CE-H10 0 NOT REPRODUCED 0		0
+new-H7	0	NOT REPRODUCED: the SYSTEM turn is dropped as ['address']		0
+new-H5	0	NOT REPRODUCED: dlg-z kept=False joined=True		0
+new-H9	0	NOT REPRODUCED: hash calls on the corpus 0, prepare hash matches False, refused as pending		0
+new-H4	0	NOT REPRODUCED: accepted=False (forged manifest refused) holdout_as_arm_problems=['refused by _arm']		0
+new-H8	0	NOT REPRODUCED: byte-different files ['arms.json', 'counts.json'], compare problems 2		0
+new-H1	0	NOT REPRODUCED: all 22 forms dropped		0
+new-H2	0	NOT REPRODUCED: all 3 split dialogues dropped		0
+new-H3	0	NOT REPRODUCED: all 2 dropped		0
+new-H6	0	NOT REPRODUCED: unread=['slash-after-cue', 'unseparated-then-(cell)', 'unseparated-then-cell', 'Number:-unseparated', 'Contact:-unseparated'] missing_from_list=[]		0

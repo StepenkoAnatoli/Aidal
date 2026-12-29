@@ -1,0 +1,26 @@
+H1	0	NOT REPRODUCED: every ask was read and the dialogue dropped		0
+H2	0	NOT REPRODUCED		0
+H3	0	NOT REPRODUCED		0
+H4	0	NOT REPRODUCED		0
+H5	0	NOT REPRODUCED		0
+H6	0	NOT REPRODUCED		0
+H7	1	REPRODUCED: two near-copies sharing 80% of their runs (all counted) are not joined, and at seed 1 one is held out and the other trains in arm 60-40		0
+H8	0	NOT REPRODUCED		0
+H9	0	NOT REPRODUCED		0
+H10	1	REPRODUCED: 1 of 8 street forms after an own-place cue are not found, even as an answer to a place ask		0
+H11	1	REPRODUCED: with variant 4, copies #1..#6 of one Taskmaster-1 id that differ by one word are split between train and validation by corpus_split.split_records		0
+H12-committed	3	UNVERIFIED: no committed scan or output reproduces the 0; the number needs the arms rebuilt from raw (NOT PROBED here)		0
+H13	0	NOT REPRODUCED		0
+H14	2	PROBE DEFECT: the four tests did not run, or reproduce() never reached the mutant		0
+H15	0	NOT REPRODUCED		0
+H12-scan	0	arm-80-20.records.jsonl: holdout 2189, arm dialogues 4272; over half by the holdout's own runs: 0; by the shorter one's runs: 0		0
+KEPT	0	4fe9b44:CE-H10 0 NOT REPRODUCED 0		0
+new-H7	1	REPRODUCED: a SYSTEM turn giving the address back is kept and trains as 'Agent:' (controls: the same turn as ASSISTANT is dropped as address; a SYSTEM phone is dropped); SYSTEM utterances in the pinned files: 0	not captured	not captured
+new-H5	1	REPRODUCED: dlg-y dropped (phone) in self-dialogs, its near-copy dlg-z kept in woz-dialogs, though _holdout_units over both files makes them one unit (control: in one file dlg-z is dropped as copy)	not captured	not captured
+new-H9	1	REPRODUCED: with the corpus swapped between the gate's hash and its source scan, require_approved_data accepts a pending-source corpus and its hash matches what prepare() compares (control: no swap, refused as pending)	not captured	not captured
+new-H4	1	REPRODUCED: run_plan, run_file and require_approved_data accept arm 80-20 of a manifest that is not the committed arms.json (control: the committed one refuses the same corpus); a rewritten manifest naming the committed holdout's hash as arm 80-20 gives _arm_problems []	not captured	not captured
+new-H8	1	REPRODUCED: compare gives [] ('5 of 5 files match') with 2 files whose bytes differ (an integer as a float, a re-indented file); controls: exact copy [], one changed value 1 problem	not captured	not captured
+new-H1	1	REPRODUCED: 22 of 22 made-up address forms are kept (controls: 5 of 5 dropped as address)	not captured	not captured
+new-H2	1	REPRODUCED: 3 of 3 split cue/value dialogues are kept, their halves on adjacent Customer lines in 3; the same statements in one turn: 3 of 3 dropped	not captured	not captured
+new-H3	1	REPRODUCED: 2 of 2 answers after an asker's filler turn are kept; with the filler pair removed or only the customer's filler: 4 of 4 dropped	not captured	not captured
+new-H6	1	REPRODUCED: 5 of 5 made-up phone forms give private_data [] (controls: 4 of 4 phone), none of the 3 groups in the report's list; report names 0 of 3 newest rules	not captured	not captured
