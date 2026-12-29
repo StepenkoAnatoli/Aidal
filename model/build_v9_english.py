@@ -385,8 +385,9 @@ def taskmaster_dialogues(path, dropped=None):
             customer = who == "USER"
             before = "\n".join([*runs[not customer], prev])
             kinds |= set(private_data(t, phone_asked=bool(PHONE_ASKED.search(before))))
-            if who in ("USER", "ASSISTANT") and customer_address(t, agent=who == "ASSISTANT",
-                                                                 asked=customer and bool(PLACE_ASKED.search(before))):
+            # a SYSTEM turn trains as "Agent:", so the address rule reads it as the agent's (break test of 4a22ae3, H7)
+            if who in ("USER", "ASSISTANT", "SYSTEM") and customer_address(
+                    t, agent=who != "USER", asked=customer and bool(PLACE_ASKED.search(before))):
                 kinds.add("address")
             if t:
                 if customer != last:  # this side speaks again: a new run

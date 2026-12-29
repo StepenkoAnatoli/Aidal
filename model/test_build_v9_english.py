@@ -1742,6 +1742,23 @@ class PrivacyFilterTests(unittest.TestCase):
         self.assertEqual([k[0] for k in kept], [*others, "agent"])
         self.assertEqual(dropped, [(f"ask{i}", ["address"]) for i in range(len(asks))])
 
+    def test_a_system_turn_giving_the_customer_s_address_back_is_read_as_the_agent_s(self):
+        # break test of 4a22ae3, H7: a SYSTEM turn trains as "Agent:", but the address rule read USER and ASSISTANT
+        # turns only, so "The car will pick you up at <street>" in a SYSTEM turn was kept
+        cases = {"echo": [("USER", "Book the blorvat car, Zub."),
+                          ("SYSTEM", "The car will pick you up at 77 Zibber Lane.")],
+                 "shop": [("USER", "Where is the frindle shop?"),
+                          ("SYSTEM", "The frindle shop is at 12 Zibber Street.")]}  # the business's own place
+        dropped = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "self-dialogs.json"
+            path.write_text(json.dumps([{"conversation_id": k, "utterances": [{"speaker": s, "text": t} for s, t in v]}
+                                        for k, v in cases.items()]))
+            kept = list(b.taskmaster_dialogues(path, dropped=dropped))
+        self.assertEqual([k[0] for k in kept], ["shop"])
+        self.assertEqual(dropped, [("echo", ["address"])])
+        self.assertTrue(kept[0][1].split("\n")[1].startswith("Agent: "))  # a SYSTEM turn trains as the agent's
+
 
 class SourceSelectionTests(unittest.TestCase):
     def setUp(self):
