@@ -257,6 +257,20 @@ class TestSplitStaysOutTests(unittest.TestCase):
         self.assertEqual(len(rows), 7)
         self.assertEqual([("utt" in r) for r in rows], [True] * 5 + [False] * 2)
 
+    def test_loaders_refuse_a_data_file_that_is_not_the_recorded_one(self):
+        # break test of 204506d, R1: with LICENSE and NOTICE.md the recorded files and one data file not, each loader
+        # stops at the data file (the test above stops at LICENSE, before any data file is checked)
+        for loc in hf.LOCALES:
+            with self.subTest(loc=loc), tempfile.TemporaryDirectory() as tmp:
+                hashes = fake_massive(Path(tmp))
+                hashes[f"data/{loc}.jsonl"] = "0" * 64
+                with patch.dict(hf.FILES, hashes):
+                    with self.assertRaisesRegex(SystemExit, f"{loc}.jsonl has sha256 .*not the recorded"):
+                        hf.load_massive(tmp)
+                    if loc == "he-IL":
+                        with self.assertRaisesRegex(SystemExit, "he-IL.jsonl has sha256 .*not the recorded"):
+                            hr.load_rows(tmp, ("dev",))
+
 
 if __name__ == "__main__":
     unittest.main()
