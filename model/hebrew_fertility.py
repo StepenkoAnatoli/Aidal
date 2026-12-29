@@ -163,7 +163,8 @@ def train(lines, prefix, vocab):
     text = Path(f"{prefix}.input.txt")
     data = ("\n".join(lines) + "\n").encode("utf-8")  # the bytes written, and hashed (break test of 11be2f7, T2)
     try:  # made here or refused, so that a second run training this candidate in this folder cannot rewrite or
-        f = open(text, "xb")  # remove it (break test of 204506d, R4)
+        f = open(text, "xb+")  # remove it (break test of 204506d, R4); "+": read back after the training (break
+        # test of b087881, T4)
     except FileExistsError:  # what the text may hold, not what it holds (break test of 11be2f7, T3)
         raise SystemExit(f"Stop: {text} exists: another run is training {Path(prefix).name} in this folder, or a run "
                          "that was killed left it (it may hold MASSIVE he-IL train: a mix-* or v9-plus-* candidate's "
@@ -181,6 +182,18 @@ def train(lines, prefix, vocab):
         digest = hashlib.sha256(data).hexdigest()  # of the bytes written, not of the file the path names after the
         del data  # training, which can be another run's (break test of 11be2f7, T2); not kept through the training
         spm.SentencePieceTrainer.train(input=str(text), model_prefix=str(prefix), minloglevel=2, **settings(vocab))
+        # read back through the handle: a text rewritten in place during the training (the same file, so remove_own
+        # removes it) is not the bytes hashed, and the model can be of other bytes (break test of b087881, T4). A
+        # rewrite undone before the training ends is not seen
+        f.seek(0)
+        back = hashlib.sha256()
+        for block in iter(lambda: f.read(1 << 20), b""):
+            back.update(block)
+        if back.hexdigest() != digest:
+            for name in (f"{prefix}.model", f"{prefix}.vocab"):
+                Path(name).unlink(missing_ok=True)
+            raise SystemExit(f"Stop: {text} was rewritten during the training: its model is neither recorded nor "
+                             "kept, and this run stops")
         sp = spm.SentencePieceProcessor(model_file=f"{prefix}.model")  # while the text is held, so that no other run
         # of this candidate can have started
     except BaseException as e:

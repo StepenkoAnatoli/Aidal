@@ -193,10 +193,9 @@ class HebrewFertilityTests(unittest.TestCase):
         # file rewritten at the path during the training was hashed as this run's text, and a file another run made
         # there after this run's was removed (on a refusal's advice) was removed while that run trained on it
         real, lines = spm.SentencePieceTrainer.train, english_lines(300)
-        own = hashlib.sha256(("\n".join(lines) + "\n").encode("utf-8")).hexdigest()
 
-        def rewrite(*a, **k):  # the same file, other bytes: the record keeps the hash of the bytes this run wrote
-            real(*a, **k)
+        def rewrite(*a, **k):  # the same file, other bytes: the run stops, and keeps neither the text nor the model
+            real(*a, **k)  # (break test of b087881, T4; it recorded the hash of the bytes this run wrote)
             Path(k["input"]).write_text("other\n", encoding="utf-8")
 
         def replace(*a, **k):  # another file at the path once this run's is removed: it is left, and the run stops
@@ -205,14 +204,27 @@ class HebrewFertilityTests(unittest.TestCase):
             Path(k["input"]).write_text("other\n", encoding="utf-8")
         with self.subTest("the same file, rewritten"), tempfile.TemporaryDirectory() as tmp, \
                 patch.object(spm.SentencePieceTrainer, "train", rewrite):
-            rec = hf.train(lines, Path(tmp) / "x", 400)
-            self.assertEqual(rec["training_text_sha256"], own)
-            self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), ["x.model", "x.vocab"])
+            with self.assertRaisesRegex(SystemExit, "was rewritten during the training"):
+                hf.train(lines, Path(tmp) / "x", 400)
+            self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), [])
         with self.subTest("another file at the path"), tempfile.TemporaryDirectory() as tmp, \
                 patch.object(spm.SentencePieceTrainer, "train", replace):
             with self.assertRaisesRegex(SystemExit, "is not the file this run wrote"):
                 hf.train(lines, Path(tmp) / "x", 400)
             self.assertEqual((Path(tmp) / "x.input.txt").read_text(encoding="utf-8"), "other\n")
+
+    def test_a_text_rewritten_during_the_training_stops_the_run(self):
+        # break test of b087881, T4: the record's training_text_sha256 is of the bytes written, and a text rewritten
+        # in place before the trainer read it gave a model of other bytes under that hash, with no stop
+        real = spm.SentencePieceTrainer.train
+
+        def rewritten(*a, **k):  # in place (the same file), before the trainer reads it
+            Path(k["input"]).write_text("\n".join(english_lines(250)) + "\n", encoding="utf-8")
+            real(*a, **k)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(spm.SentencePieceTrainer, "train", rewritten):
+            with self.assertRaisesRegex(SystemExit, "was rewritten during the training"):
+                hf.train(english_lines(300), Path(tmp) / "x", 400)
+            self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), [])  # neither the text nor the model
 
     def test_the_refusal_does_not_say_an_english_only_leftover_holds_he_il_train(self):
         # break test of 11be2f7, T3: the refusal said every leftover training text holds MASSIVE he-IL train; an
