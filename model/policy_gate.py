@@ -169,14 +169,45 @@ def _has_v9(corpus):
         return any(_v9(json.loads(line).get("source")) for line in f if line.strip())
 
 
+SAMPLING = {"seed": 9, "holdout_fraction": 0.2}  # the first experiment's: 20% held out (POLICY.md), seed 9 (HANDOFF.md)
+
+
+def _manifest_problems(manifest):
+    """Why a manifest is not the experiment's: `sample` of the approved build that counts-approved.json beside it
+    reports, counted with that build's tokenizer, at SAMPLING, with no arm its holdout ([] when it is). Break test of
+    4a22ae3, H4: any arms.json at ARMS_PATH passed, so the approved build sampled again with another seed, or a
+    manifest written by hand, could name the committed holdout's records as an arm. The same build, tokenizer, seed
+    and fraction make the same holdout. Git is not read: a Modal image has the repository's files, not its history."""
+    try:
+        counts = json.loads(ARMS_PATH.with_name("counts-approved.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        counts = {}
+    vocab = ((counts.get("tokens") or {}).get("tokenizer") or {}).get("vocab_sha256")
+    files, problems = manifest.get("files") or {}, []
+    if not counts.get("corpus_sha256") or manifest.get("corpus_sha256") != counts["corpus_sha256"]:
+        problems.append("its corpus is not the approved build counts-approved.json reports")
+    if not vocab or (manifest.get("count_tokenizer") or {}).get("vocab_sha256") != vocab:
+        problems.append("it was not counted with that build's counting tokenizer")
+    if {k: manifest.get(k) for k in SAMPLING} != SAMPLING:
+        problems.append(f"it was not sampled with seed {SAMPLING['seed']} and a {SAMPLING['holdout_fraction']:.0%} holdout")
+    holdout = files.get("holdout.records.jsonl")
+    if not holdout or any(h == holdout for n, h in files.items() if n != "holdout.records.jsonl"):
+        problems.append("it names no holdout, or names its holdout as an arm")
+    return problems
+
+
 def _arm(name, data=None):
     """The arm `name` of the experiment manifest (ARMS_PATH, or its bytes `data`): the manifest's hash, the arm's
-    file hash and mix (books/dialogue) and the holdout's hash, as the plan records them."""
+    file hash and mix (books/dialogue) and the holdout's hash, as the plan records them. A manifest that is not the
+    experiment's (_manifest_problems) is refused."""
     data = ARMS_PATH.read_bytes() if data is None else data
     manifest = json.loads(data.decode("utf-8"))
     arm, files = manifest.get("arms", {}).get(name), manifest.get("files", {})
     if not isinstance(arm, dict) or f"arm-{name}.records.jsonl" not in files:
         raise SystemExit(f"Stop: {ARMS_PATH.name} has no arm {name!r} (it has {', '.join(manifest.get('arms', {}))}).")
+    problems = _manifest_problems(manifest)
+    if problems:
+        raise SystemExit(f"Stop: {ARMS_PATH.name} is not the experiment's manifest: " + "; ".join(problems) + ".")
     mix = f"{round(arm['mix']['books'] * 100)}/{round(arm['mix']['dialogue'] * 100)}"
     return {"arms_sha256": hashlib.sha256(data).hexdigest(), "name": name, "mix": mix,
             "file_sha256": files[f"arm-{name}.records.jsonl"], "holdout_sha256": files.get("holdout.records.jsonl")}

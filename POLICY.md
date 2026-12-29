@@ -72,7 +72,12 @@ record, books or dialogue, must be an arm of the committed `model/v9-english/arm
 the arm's file hash; GPT's review of b11aa03):
 the run file records the manifest's hash, the arm, its file's hash and its mix, and the corpus must hash
 to that file and `--mix` must be that mix. So the shared holdout, the unsampled corpus and an arm at
-another mix are refused, by `run-file` and again by `train.py` (GPT's review of 7de46fe). Each checkpoint records
+another mix are refused, by `run-file` and again by `train.py` (GPT's review of 7de46fe). So is a manifest that is
+not the experiment's: it must sample the approved build `counts-approved.json` reports, counted with that build's
+tokenizer, with seed 9 and a 20% holdout, and name no holdout as an arm, so the approved build sampled again with
+another seed is refused too (break test of 4a22ae3, H4). Git is not read, since a Modal image has the repository's
+files, not its history, so a manifest edited by hand to copy these fields is not caught where training runs: only the
+committed file (git) or a hash pinned in the code would catch it. Each checkpoint records
 the hash of the run file it was trained under, and `--resume` refuses one made under another. That
 hash shows which run file a checkpoint claims, not who made the checkpoint: like the approval, it
 guards against mistakes, not against someone writing a checkpoint by hand. `model/v7.py`, `v8.py`, `v8b.py` and their Modal launchers refuse

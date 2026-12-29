@@ -523,10 +523,15 @@ class ArmBindingTests(unittest.TestCase):
                       "holdout.records.jsonl": write_records(self.tmp / "held.jsonl", dia, n=20, text="Held {i} out.")}
         self.unsampled = write_records(self.tmp / "corpus.jsonl", dia, n=120, text="All {i} of it.")
         arms = self.tmp / "arms.json"
-        arms.write_text(json.dumps({"arms": {"80-20": {"mix": {"books": 0.8, "dialogue": 0.2}},
-                                             "60-40": {"mix": {"books": 0.6, "dialogue": 0.4}}},
-                                    "files": {k: policy_gate.sha256_file(v) for k, v in self.files.items()}}),
-                        encoding="utf-8")
+        # as `sample` writes it from the approved build beside it (break test of 4a22ae3, H4)
+        self.manifest = {"arms": {"80-20": {"mix": {"books": 0.8, "dialogue": 0.2}},
+                                  "60-40": {"mix": {"books": 0.6, "dialogue": 0.4}}},
+                         "files": {k: policy_gate.sha256_file(v) for k, v in self.files.items()},
+                         "corpus_sha256": "c" * 64, "count_tokenizer": {"vocab_sha256": "v" * 64},
+                         "seed": 9, "holdout_fraction": 0.2}
+        (self.tmp / "counts-approved.json").write_text(json.dumps({"corpus_sha256": "c" * 64, "tokens": {
+            "tokenizer": {"vocab_sha256": "v" * 64}}}), encoding="utf-8")
+        arms.write_text(json.dumps(self.manifest), encoding="utf-8")
         self.arms_patch = patch.object(policy_gate, "ARMS_PATH", arms)
         self.arms_patch.start()
         self.addCleanup(self.arms_patch.stop)
@@ -630,6 +635,46 @@ class ArmBindingTests(unittest.TestCase):
         corpus = write_records(self.tmp / "toy.jsonl", n=30)
         with approved_toy_run(self.tmp, corpus) as run:
             self.assertIsNone(policy_gate.require_approved_data(run.approval, corpus, run="test")["arm"])
+
+    def test_an_arm_of_a_manifest_that_is_not_the_experiment_s_is_refused(self):
+        # break test of 4a22ae3, H4: the gate took any arms.json at ARMS_PATH, so a manifest sampled again from the
+        # approved build with another seed, or of another build, or one naming the holdout as an arm, approved its arm
+        # (and so the committed holdout's records could train); run-file and train.py now refuse it
+        corpus, sha = self.files["arm-80-20.records.jsonl"], policy_gate.sha256_file(self.files["arm-80-20.records.jsonl"])
+        bad = {"seed": dict(self.manifest, seed=10), "fraction": dict(self.manifest, holdout_fraction=0.3),
+               "build": dict(self.manifest, corpus_sha256="d" * 64), "none": {k: x for k, x in self.manifest.items()
+                                                                         if k != "corpus_sha256"},
+               "tokenizer": dict(self.manifest, count_tokenizer={"vocab_sha256": "w" * 64}),
+               "holdout as an arm": dict(self.manifest, files=dict(self.manifest["files"], **{
+                   "arm-60-40.records.jsonl": self.manifest["files"]["holdout.records.jsonl"]}))}
+        for name, manifest in bad.items():
+            with self.subTest(name):
+                data = json.dumps(manifest).encode()
+                policy_gate.ARMS_PATH.write_bytes(data)
+                with self.assertRaises(SystemExit) as e:
+                    with self.run_for(corpus, "80-20", "80/20"):
+                        pass
+                self.assertIn("arms.json is not the experiment's manifest", str(e.exception))
+                # a run file made for it by other code: train.py refuses it too
+                with self.run_for(write_records(self.tmp / "toy.jsonl", n=30), None, "80/20") as run:
+                    run_file = json.loads(run.run_path.read_text(encoding="utf-8"))
+                    run_file.update(corpus_sha256=sha, arm={"arms_sha256": __import__("hashlib").sha256(data).hexdigest(),
+                                                            "name": "80-20", "mix": "80/20", "file_sha256": sha,
+                                                            "holdout_sha256": manifest["files"]["holdout.records.jsonl"]})
+                    run_file["plan_sha256"] = policy_gate.plan_sha256(run_file)
+                    approval = run_file["approval"] = f"{run.approval} plan_sha256 {run_file['plan_sha256']}"
+                    run.run_path.write_text(json.dumps(run_file), encoding="utf-8")
+                    with patch.dict(os.environ, {"AIDAL_TRAINING_APPROVED": approval}), self.assertRaises(SystemExit) as e:
+                        policy_gate.require_approved_data(approval, corpus, run="test")
+                    self.assertIn("arms.json is not the experiment's manifest", str(e.exception))
+        policy_gate.ARMS_PATH.write_text(json.dumps(self.manifest), encoding="utf-8")
+        with self.run_for(corpus, "80-20", "80/20"):  # the experiment's manifest passes
+            pass
+        self.arms_patch.stop()  # and so does the committed one, beside the committed counts-approved.json
+        try:
+            self.assertEqual(policy_gate._arm("80-20")["name"], "80-20")
+        finally:
+            self.arms_patch.start()
 
     def test_every_source_the_lock_approves_needs_an_arm(self):
         # the arm check covers every source ending -v9, so a relabelled record needs an arm whatever approved source
