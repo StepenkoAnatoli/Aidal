@@ -120,8 +120,10 @@ class HebrewFertilityTests(unittest.TestCase):
 
     def test_a_second_run_of_the_same_candidate_in_the_folder_is_stopped(self):
         # break test of 204506d, R4: a second run training the same candidate in the same --out while the first
-        # trained rewrote the first one's training text and model, and removed the text before the first hashed it
-        real, mine = spm.SentencePieceTrainer.train, []
+        # trained rewrote the first one's training text and model, and removed the text before the first hashed it.
+        # Break test of 11be2f7, T1: and the model is loaded while the text is held, so another run's model written at
+        # the path as soon as the text is removed is not the one recorded (with the load after the finally, it was)
+        real, mine, remove_own = spm.SentencePieceTrainer.train, [], hf.remove_own
 
         def first(*a, **k):
             real(*a, **k)
@@ -129,14 +131,24 @@ class HebrewFertilityTests(unittest.TestCase):
                 mine.append(hf.vocab_sha256(spm.SentencePieceProcessor(model_file=f"{k['model_prefix']}.model")))
                 with self.assertRaisesRegex(SystemExit, "another run is training"):
                     hf.train(english_lines(250) + hebrew_lines(50), Path(k["model_prefix"]), 420)
+        with tempfile.TemporaryDirectory() as tmp:  # another run's model, made beforehand
+            hf.train(english_lines(250), Path(tmp) / "o", 420)
+            other = (Path(tmp) / "o.model").read_bytes()
+
+        def removed_then_replaced(path, made):  # that run's model lands at the path once the text is gone
+            remove_own(path, made)
+            (path.parent / "x.model").write_bytes(other)
         lines = english_lines(300)
-        with tempfile.TemporaryDirectory() as tmp, patch.object(spm.SentencePieceTrainer, "train", first):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(spm.SentencePieceTrainer, "train", first), \
+                patch.object(hf, "remove_own", removed_then_replaced):
             rec = hf.train(lines, Path(tmp) / "x", 400)
             left = sorted(p.name for p in Path(tmp).iterdir())
+            replaced = hf.vocab_sha256(spm.SentencePieceProcessor(model_file=str(Path(tmp) / "x.model")))
         with tempfile.TemporaryDirectory() as tmp:
             (Path(tmp) / "t").write_text("\n".join(lines) + "\n", encoding="utf-8")
             given = hf.sha256(Path(tmp) / "t")
         self.assertEqual((rec["training_text_sha256"], rec["vocab_sha256"]), (given, mine[0]))
+        self.assertNotEqual(replaced, mine[0])  # the other model did land there: a load after the removal records it
         self.assertEqual(left, ["x.model", "x.vocab"])
 
     def test_the_run_hashes_and_removes_its_own_training_text(self):
