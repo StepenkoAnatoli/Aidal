@@ -1,0 +1,74 @@
+H1	0	NOT REPRODUCED: HEBREW_FERTILITY.md no longer claims a recorded v9-count vocabulary hash		0
+H2	1		Stop: <tmp> has vocabulary sha256 83a9b21abcdfa7f8ab5406641a2baf7bf8ee82f1283ae825e2847945a3ca7847, not the recorded 6160afd952f0673ea08da7176af8021966d14c7da34f3220e46541a9ca741e53	0
+H2-control	0	NOT REPRODUCED: published 6160afd9, training record 6160afd9, file measured 6160afd9; measured mix letters as pieces 22, he-IL test byte fallback 0.0 (control's: 0, 0.8904)		0
+H3	0	NOT REPRODUCED: found none; claims still made: ["fertility 'no digits'", "fertility 'marks MASSIVE does not use'", "router 'no digits'"]	test (2974 utts): U+05F4 gershayim 0 in 0, U+05BE maqaf 0 in 0, U+05F3 geresh 4 in 4, U+0022 0 in 0, U+0027 50 in 46, U+2019 0 in 0, U+00A0 0 in 0, ASCII digits 0 in 0, any digit (isdigit) 0 in 0, punctuation (category P) 59 in 53	0
+H3-pieces	0	NOT REPRODUCED: found none; claims still made: ["fertility 'no digits'", "fertility 'marks MASSIVE does not use'", "router 'no digits'"]	train characters that are not pieces of mix-he25-v8000.model: {'U+05F3': 11}	0
+H4	1	REPRODUCED: keywords with U+0027: [('iot', 18), ('music', 6)]; made-up variant with U+05F3 matches: [False, False]; utterances matched only after folding (scenario, index, split): (all, of that scenario) {'iot#18/train': (2, 2), 'iot#18/dev': (0, 0), 'music#6/train': (0, 0), 'music#6/dev': (0, 0)}; dev routes changed by folding 0, correct +0		0
+H5	1	REPRODUCED: (a) rules say the test split is not read; 3814488 ran main through hf.load_massive (2 calls), which keeps utt for every split; (b) 'the one run on the dev split' still stated; ['58ca942'] says the dev result was made again; (c) 'seed 1' draw stated; no committed version of the Hebrew scripts (22 commits) uses random		0
+H6	0	NOT REPRODUCED: dev rows in the file checked 2, dev rows scored 2 (output utterances 2); rules scored original, reported rules_sha256 matches the rules scored		0
+H6-control	0	NOT REPRODUCED: dev rows in the file checked 2, dev rows scored 2 (output utterances 2); rules scored original, reported rules_sha256 matches the rules scored		0
+H6-data	0	NOT REPRODUCED: (1) he-IL.jsonl opened 1 time(s); dev rows in the file checked 2, scored 2; (2) product_map.json opened 1 time(s); reported product_map_sha256 matches the map used		0
+H6-data-control	0	NOT REPRODUCED: (1) he-IL.jsonl opened 1 time(s); dev rows in the file checked 2, scored 2; (2) product_map.json opened 1 time(s); reported product_map_sha256 matches the map used		0
+H6-fert	0	NOT REPRODUCED: (1) he-IL opened 1 time(s), rows parsed from the checked version; (1) en-US opened 1 time(s), rows parsed from the checked version; (2) corpus opened 1 time(s); recorded corpus_sha256 matches the corpus trained on		0
+H6-fert-control	0	NOT REPRODUCED: (1) he-IL opened 1 time(s), rows parsed from the checked version; (1) en-US opened 1 time(s), rows parsed from the checked version; (2) corpus opened 1 time(s); recorded corpus_sha256 matches the corpus trained on		0
+H7-cp1252	1	REPRODUCED: measure under stdout cp1252 exits 1: UnicodeEncodeError: 'charmap' codec can't encode characters in position 1242-1268: character maps to <undefined>; 0 bytes written		0
+H7-utf-8	0	NOT REPRODUCED: measure under stdout utf-8 exits 0, 4088 bytes written		0
+H7-C	0	NOT REPRODUCED: measure under stdout C exits 0, 4088 bytes written		0
+H8	0	NOT REPRODUCED: the recipe test catches the regression (RAN 1 FAILED 1 SKIPPED 0); effect: VOCAB differ ENCODE differ		0
+H8-control	0	NOT REPRODUCED: the recipe test catches the regression (RAN 1 FAILED 1 SKIPPED 0); effect: VOCAB same ENCODE same		0
+H9	0	NOT REPRODUCED: the tests catch the regression (RAN 2 FAILED 2 TEST_TEXT_ROWS_READ 2)		0
+H9-control	0	NOT REPRODUCED: the tests catch the regression (RAN 2 FAILED 2 TEST_TEXT_ROWS_READ 0)		0
+H10	1		RuntimeError: Internal: could not write the model file (made-up error)	0
+H10-control	1		RuntimeError: Internal: could not write the model file (made-up error)	0
+H10-variant	0	NOT REPRODUCED: vocab 5000: failed ['en-only-he25-v5000', 'mix-he25-v5000']; training text left in --out: [] holding 0 made-up he-IL train lines; measure and table ran (26 table lines); a made-up trainer RuntimeError was raised, input left: 0; full candidate trained		0
+H10-variant-control	0	NOT REPRODUCED: vocab 450: failed []; training text left in --out: [] holding 0 made-up he-IL train lines; measure and table ran (26 table lines); a made-up trainer RuntimeError was raised, input left: 0; full candidate trained		0
+H11	1	REPRODUCED: train: 65528 runs, 215 with no Hebrew letter (214 other-script, 1 no letter at all); dev: 11485 runs, 26 with no Hebrew letter (26 other-script, 0 no letter at all); test: 16726 runs, 42 with no Hebrew letter (42 other-script, 0 no letter at all)		0
+H12	0	NOT REPRODUCED: all 15 files read by tokenizer_report.py (from ['candidates2', 'v9count']) hash to the committed vocab_sha256 in both JSON files, and the committed figures equal the report runs		0
+H13	1		Stop: <tmp> has sha256 ed9fcf58bbb15c5ff398f7f19a95e6718fb0720a3953a4a4dcdde78dfc6a8087, not the recorded 21190f24f5f067f11a33fc23d5cd524ae5df6443255252365fb19e74e4a00e13	0
+H13-control	1		Stop: <tmp> has sha256 ed9fcf58bbb15c5ff398f7f19a95e6718fb0720a3953a4a4dcdde78dfc6a8087, not the recorded 21190f24f5f067f11a33fc23d5cd524ae5df6443255252365fb19e74e4a00e13	0
+H13-variant	1	REPRODUCED: same rules_sha256, different result; 18 made-up dev rows; identifying fields equal: True (['rules', 'rules_sha256', 'split']); correct 18 vs 0, answered 18 vs 0		0
+H13-variant-control	0	NOT REPRODUCED: 18 made-up dev rows; identifying fields equal: True (['rules', 'rules_sha256', 'split']); correct 18 vs 18, answered 18 vs 18		0
+H14	1	REPRODUCED: 68 Hebrew lines in 12 PR files; distinct whole utterances contained, by words: {'train': {1: 31, 2: 17, 3: 5, 4: 1}, 'dev': {1: 6, 2: 3, 3: 1}, 'test': {1: 7, 2: 4, 4: 1}}; test hits of 2+ words at ['model/hebrew/keyword_rules.json:6', 'model/hebrew/keyword_rules.json:8', 'model/test_hebrew_router_baseline.py:109', 'model/test_hebrew_router_baseline.py:73']; keywords / made-up helper l		0
+H16	1		TypeError: a bytes-like object is required, not 'PosixPath'	0
+H17	0	NOT REPRODUCED: byte pieces / all pieces 0.53; Hebrew letters not pieces (spelled in bytes) 0.448 of 69397; Hebrew-block characters 0.448; document reads 53.0% as Hebrew spelled in bytes: False		0
+H18	0	NOT REPRODUCED: (1) v9-count pieces: letters 7, points ['U+05B8', 'U+05BC']; (2) 42231 chars in {'oasst2-v9': 5, 'gutenberg-v9': 310}; (3) 25/25 hashes equal across the two runs; (4) measure outputs identical and equal to the committed file: True; (5) 26/26 committed hashes = model files		0
+H19	0	NOT REPRODUCED: comment "noqa: E402  (check_files and FILES: MASSIVE's recorded file hashes)"; calls hf.['check_files']		0
+H20	1		TypeError: a bytes-like object is required, not 'PosixPath'	0
+H16a	0	NOT REPRODUCED: 56993 records + 11514 he-IL train lines; longest 7856 UTF-8 bytes / 5999 characters; limit 65536; lines over it 0		0
+H20a	0	NOT REPRODUCED: every sample holds every source; (records, % of characters) per source: he10: {'abcd-v9': (184, 6.1), 'gutenberg-v9': (409, 76.0), 'multiwoz22-v9': (193, 7.1), 'oasst2-v9': (82, 3.3), 'taskmaster1-v9': (190, 7.5)}; he25: {'abcd-v9': (66, 6.6), 'gutenberg-v9': (131, 73.7), 'multiwoz22-v9': (71, 8.1), 'oasst2-v9': (32, 3.8), 'taskmaster1-v9': (66, 7.8)}; he50: {'abcd-v9': (18, 5.0),		0
+R1	0	NOT REPRODUCED: every mutant fails a test		0
+R2	0	NOT REPRODUCED: every mutant fails a test		0
+R3-term	0	NOT REPRODUCED: the text is left, as the comment now says it can be		0
+R3-kill	0	NOT REPRODUCED: the text is left, as the comment now says it can be		0
+R3-control	0	NOT REPRODUCED: no training text left	KeyboardInterrupt	0
+R4	0	NOT REPRODUCED: each record is of A's text and A's model (B stopped)		0
+R4-control	0	NOT REPRODUCED: each record is of A's text and A's model		0
+R5	0	NOT REPRODUCED: the summary's bound holds and agrees with the tables		0
+R6	0	NOT REPRODUCED: every table the sentence names is in table()'s output		0
+R7	0	NOT REPRODUCED: --split test is refused		0
+R7-control	0	NOT REPRODUCED: --split test is refused		0
+R8	0	NOT REPRODUCED: all 15 rows are the tool's output for the model each names		0
+R9	0	NOT REPRODUCED: no such phrase		0
+R10	0	NOT REPRODUCED: B is measured under A's record, as the docstring now says it can be		0
+R10-control	0	NOT REPRODUCED		0
+R6-facts	0	FACTS HOLD: the four MASSIVE tables are table()'s output; the business table agrees with the file		0
+T2	0	NOT REPRODUCED: A stopped (not the file this run wrote) and recorded nothing; B's text kept=True; B returned		0
+T1	0	NOT REPRODUCED: regression breaks the guarantee=True; a test detects it=True		0
+T7	0	NOT REPRODUCED: published counts change=True; a test detects it=True (['test_hebrew_fertility.HebrewFertilityTests.test_measure_publishes_the_file_it_measured'])		0
+T8-control	0	NOT REPRODUCED: on Python 3.13.18 pathlib reaches io.open (2 calls) and every committed seam catches its pathlib regression; but no-op seam lets the regression pass in 0/5 (nothing checks the seam engaged); an os.open read passes the committed seam in 5/5		0
+T3	0	NOT REPRODUCED: {"leftover": "en-only-he25-v450.input.txt", "lines": 263, "hebrew_block_chars": 0, "stopped": true, "says_holds_massive_he_train": false}		0
+T4	0	NOT REPRODUCED: SentencePiece ended the process natively (signal SIGABRT) under RLIMIT_AS +8 MB and x.input.txt was left, as the comment now says it can be; the next run stops at it: True (5 of 5 limits)		0
+T5	0	NOT REPRODUCED: the column is headed 'he-IL utterances' share of training characters' in table() and the report, which is 0.0 for an en-only text by definition (3 of 3 committed controls count Hebrew-block characters in their English, and print 0.0% under it)		0
+T6	0	NOT REPRODUCED: model files that differ outside the pieces and scores are measured under the record, as the docstring now says they can be: busiest piece type USER_DEFINED: en_tokens 353->587; trainer_spec.treat_whitespace_as_suffix=True: en_tokens 353->367		0
+T9	0	NOT REPRODUCED: the report no longer calls these shares 'of the Hebrew pieces' (business benchmark mixes 4.8-6.1% of prompt pieces, 5.2-6.7% of q's pieces; v9-count on he-IL test 53.0% of all pieces)		0
+T10	0	NOT REPRODUCED: the listed command, run unchanged, plus the transformation made_by states, gives 15 of 15 entries exactly (as parsed JSON; vocab_sha256 computed from each file run); tokenizer_report.py's own keys differ ('tokenizer' in place of 'vocab_sha256', no wrapper), and no committed code does the transformation		0
+b087881-T1	1	REPRODUCED: run A returned a record (no stop) with run B's model under run A's text hash; calls=2 unlinked=True left=['x.model', 'x.vocab'] A_own_vocab=a6da08f9cefa/400 recorded_vocab=ebb18f70a286/420 recorded_text_is_A=True B_vocab=ebb18f70a286/420	not captured	not captured
+b087881-T1-unlink	1	REPRODUCED: run A's text was removed during the training and A returned a record with no stop; calls=1 unlinked=True left=['x.model', 'x.vocab'] A_own_vocab=a6da08f9cefa/400 recorded_vocab=a6da08f9cefa/400	not captured	not captured
+b087881-T1-control	0	NOT REPRODUCED: run A recorded its own model; calls=1 unlinked=False left=['x.model', 'x.vocab'] A_own_vocab=a6da08f9cefa/400 recorded_vocab=a6da08f9cefa/400 recorded_text_is_A=True	not captured	not captured
+b087881-T2	1	REPRODUCED: run A returned a record (no stop) with run B's model under run A's text hash; calls=1 overwritten=True left=['x.model', 'x.vocab'] A_own_vocab=a6da08f9cefa/400 B_vocab=ebb18f70a286/420 recorded_vocab=ebb18f70a286/420 recorded_text_is_A=True	not captured	not captured
+b087881-T2-control	0	NOT REPRODUCED: run A recorded its own model; calls=1 overwritten=False left=['x.model', 'x.vocab'] A_own_vocab=a6da08f9cefa/400 B_vocab=ebb18f70a286/420 recorded_vocab=a6da08f9cefa/400 recorded_text_is_A=True	not captured	not captured
+b087881-T3	1	REPRODUCED: (Linux stand-in for a sharing violation) the error propagates and the text is left; trainer_calls=3 unlink_calls=3 refused=3 train=PermissionError left=True train_or_failed=PermissionError candidates=PermissionError candidate_trainings=1 candidate_texts_left=['mix-he25-v450.input.txt'] candidates_json=False next_run=stops at exists	not captured	not captured
+b087881-T3-control	0	NOT REPRODUCED: every training returned and removed its text; trainer_calls=4 unlink_calls=4 refused=0 train=returned left=False train_or_failed=record candidates=returned candidate_trainings=2 candidate_texts_left=[] candidates_json=True next_run=returned	not captured	not captured
+b087881-T4	1	REPRODUCED: the record pairs the written text's hash with a model trained on other bytes; calls=1 same_inode=True text_removed=True on_300=a6da08f9cefa on_250=5ea18e2fac14 recorded_vocab=5ea18e2fac14 recorded_text_is_written=True	not captured	not captured
+b087881-T4-control	0	NOT REPRODUCED: the recorded model is the one trained on the written text; calls=1 same_inode=True text_removed=True on_300=a6da08f9cefa on_250=5ea18e2fac14 recorded_vocab=a6da08f9cefa recorded_text_is_written=True	not captured	not captured
+b087881-T5	1	REPRODUCED: the report states a share the mix does not have at line 16 50%, line 75 50%, line 22 50% (recorded mix-he50 hebrew_share [0.4972])	not captured	not captured
