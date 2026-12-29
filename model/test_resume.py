@@ -179,7 +179,9 @@ class CudaRngTests(unittest.TestCase):
             with approved_toy_run(tmp, corpus, finetune_from=parent), patch.object(sys, "argv", child), \
                     patch("train.os.cpu_count", return_value=1):
                 train.main()  # the parent the run file names is loaded
-            other = dict(torch.load(parent, map_location="cpu", weights_only=True), val_loss=0.0)
+            checked_bytes = parent.read_bytes()
+            checked = torch.load(parent, map_location="cpu", weights_only=True)
+            other = dict(checked, val_loss=0.0)
             prepare = train.prepare
 
             def prepare_then_swap(*args):
@@ -191,6 +193,22 @@ class CudaRngTests(unittest.TestCase):
                     self.assertRaises(SystemExit) as e:
                 train.main()
             self.assertIn("parent checkpoint", str(e.exception))
+            # Break test of 6a9df8e, H13: a train.py that hashed the parent by path again and then loaded it by path
+            # passed the swap above, so the parent is also swapped just before train.py's own torch.load: what it
+            # loads must be the parent it checked.
+            parent.write_bytes(checked_bytes)
+            loaded = []
+
+            def swap_then_load(f, *args, **kwargs):  # train.py's torch.load; torch.serialization.load is not patched
+                if not loaded:
+                    torch.save(other, parent)  # after every check train.py makes, just before its load
+                loaded.append(torch.serialization.load(f, map_location="cpu", weights_only=True))
+                return loaded[-1]
+            with approved_toy_run(tmp, corpus, finetune_from=parent), patch.object(sys, "argv", child), \
+                    patch("train.os.cpu_count", return_value=1), patch("train.torch.load", swap_then_load):
+                train.main()
+            self.assertNotEqual(checked["val_loss"], other["val_loss"])
+            self.assertEqual(loaded[0]["val_loss"], checked["val_loss"])
 
     def test_train_py_refuses_barred_data_even_with_the_approval_set(self):
         # Fable's review of #29 (M2): with the approval set, the core dialogues trained; against the
