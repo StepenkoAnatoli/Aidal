@@ -400,11 +400,15 @@ def taskmaster_dialogues(path, dropped=None):
         for who, t in turns:
             customer = who == "USER"
             before = "\n".join([*runs[not customer], prev])
-            kinds |= set(private_data(t, phone_asked=bool(PHONE_ASKED.search(before))))
-            # a SYSTEM turn trains as "Agent:", so the address rule reads it as the agent's (break test of 4a22ae3, H7)
-            if who in ("USER", "ASSISTANT", "SYSTEM") and customer_address(
-                    t, agent=who != "USER", asked=customer and bool(PLACE_ASKED.search(before))):
-                kinds.add("address")
+            # the turn alone and, where it goes on its side's run, joined with that run: a cue in one turn and its
+            # value in the next train on adjacent lines ("I live at" / "77 Zibber Lane"; break test of 4a22ae3, H2)
+            for view in ([t, " ".join([*runs[customer], t])] if t and last == customer else [t]):
+                kinds |= set(private_data(view, phone_asked=bool(PHONE_ASKED.search(before))))
+                # a SYSTEM turn trains as "Agent:", so the address rule reads it as the agent's (break test of
+                # 4a22ae3, H7)
+                if who in ("USER", "ASSISTANT", "SYSTEM") and customer_address(
+                        view, agent=who != "USER", asked=customer and bool(PLACE_ASKED.search(before))):
+                    kinds.add("address")
             if t:
                 if customer != last:  # this side speaks again: a new run
                     runs[customer], last = [], customer

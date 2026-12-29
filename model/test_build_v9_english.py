@@ -1827,6 +1827,27 @@ class PrivacyFilterTests(unittest.TestCase):
             kept = list(b.taskmaster_dialogues(path, dropped=dropped))
         self.assertEqual((kept, dropped), ([], [("picked", ["address"])]))
 
+    def test_a_cue_and_its_value_in_two_turns_of_one_side_are_read_together(self):
+        # break test of 4a22ae3, H2: each turn was read alone, so a cue in one turn and its value in the next turn of
+        # the same side, which the record trains on adjacent lines, were read by no rule
+        cases = {"home": ([("USER", "We live at"), ("USER", "77 Zibber Lane, Zub."), ("ASSISTANT", "Noted.")], ["address"]),
+                 "reach": ([("USER", "You can reach me at"), ("USER", "555-0142 for the blorvat."),
+                            ("ASSISTANT", "Got it.")], ["phone"]),
+                 "halves": ([("USER", "Zub here, my number is 555"), ("USER", "0142"), ("ASSISTANT", "Thank you.")],
+                            ["phone"]),
+                 "agent": ([("USER", "Book the frindle cab."), ("ASSISTANT", "The cab will pick you up at"),
+                            ("ASSISTANT", "77 Zibber Lane.")], ["address"])}
+        others = {"table": [("USER", "A table for two at 7, Zub."), ("USER", "And 12 blorvats."),
+                            ("ASSISTANT", "Booked.")]}  # nothing to join into personal data
+        dropped = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "self-dialogs.json"
+            path.write_text(json.dumps([{"conversation_id": k, "utterances": [{"speaker": s, "text": t} for s, t in v]}
+                                        for k, v in [*((k, v) for k, (v, _) in cases.items()), *others.items()]]))
+            kept = list(b.taskmaster_dialogues(path, dropped=dropped))
+        self.assertEqual([k[0] for k in kept], ["table"])
+        self.assertEqual(dropped, [(k, kinds) for k, (_, kinds) in cases.items()])
+
 
 class SourceSelectionTests(unittest.TestCase):
     def setUp(self):

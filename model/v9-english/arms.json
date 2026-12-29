@@ -1,25 +1,25 @@
 {
   "seed": 9,
   "holdout_fraction": 0.2,
-  "budget_tokens": 6591878,
+  "budget_tokens": 6580605,
   "budget_rule": "dialogue tokens outside the holdout / the largest dialogue share; a target each arm meets or passes by part of a record on each side (over_budget), so the arms' totals differ by arm_total_spread",
-  "arm_total_spread": 468,
+  "arm_total_spread": 46,
   "dialogue_tokens": {
-    "taskmaster1-v9": 3296160
+    "taskmaster1-v9": 3290400
   },
   "dialogue_tokens_outside_holdout": {
-    "taskmaster1-v9": 2636751
+    "taskmaster1-v9": 2632242
   },
   "book_tokens": 31752308,
   "holdout": {
     "records": {
-      "taskmaster1-v9": 2150
+      "taskmaster1-v9": 2170
     },
     "tokens": {
-      "taskmaster1-v9": 659409
+      "taskmaster1-v9": 658158
     },
-    "groups": 2150,
-    "units": 2132,
+    "groups": 2170,
+    "units": 2149,
     "unit_rule": "records sharing a group, an id up to its #n suffix, or at least 50% of the shorter one's 10-word runs (runs in more than 100 records not counted) are held out together"
   },
   "arms": {
@@ -29,15 +29,15 @@
         "dialogue": 0.2
       },
       "records": {
-        "gutenberg-v9": 3521,
-        "taskmaster1-v9": 4302
+        "gutenberg-v9": 3516,
+        "taskmaster1-v9": 4270
       },
       "tokens": {
-        "gutenberg-v9": 5274217,
-        "taskmaster1-v9": 1318500,
-        "total": 6592717
+        "gutenberg-v9": 5265778,
+        "taskmaster1-v9": 1316225,
+        "total": 6582003
       },
-      "over_budget": 839,
+      "over_budget": 1398,
       "dialogue_share": 0.2
     },
     "60-40": {
@@ -46,26 +46,26 @@
         "dialogue": 0.4
       },
       "records": {
-        "gutenberg-v9": 2657,
-        "taskmaster1-v9": 8591
+        "gutenberg-v9": 2653,
+        "taskmaster1-v9": 8557
       },
       "tokens": {
-        "gutenberg-v9": 3955498,
-        "taskmaster1-v9": 2636751,
-        "total": 6592249
+        "gutenberg-v9": 3949715,
+        "taskmaster1-v9": 2632242,
+        "total": 6581957
       },
-      "over_budget": 371,
-      "dialogue_share": 0.4
+      "over_budget": 1352,
+      "dialogue_share": 0.3999
     }
   },
-  "corpus_sha256": "32c7910bb48b6e4f82313eb0170f88f2bb082d9be4bac6411726d91868934077",
+  "corpus_sha256": "282d09fc5f91995e13e8e7ec88093895e5e5857e77c9f80ae9694d1009e4ae29",
   "count_tokenizer": {
     "model": "count-tokenizer.model",
-    "vocab_sha256": "40ddc34d8d1358fd29bfcb4a748abd62cf3d7e1ae7480d951707efb6f28990e3"
+    "vocab_sha256": "c226d93eed400f5961f02d539a9c8ba17a4c3676e00357b2f92ddc76dc5b1785"
   },
   "files": {
-    "holdout.records.jsonl": "68cf21ff9422f613d60ede903bba3d085efe3c809df2add5d5341dd87dc890b9",
-    "arm-80-20.records.jsonl": "c1c5a57f915bb82689861bdec3213b2e8168a8999d6a1b4d12de6d3af4332ae9",
-    "arm-60-40.records.jsonl": "ee6d60d7eea014e1ffb2f5cfb73cc8ff8e589b949bdcfdaf3cfb7ae674c934e1"
+    "holdout.records.jsonl": "eb77104443c508a76b37a7920cb39059889ab60c51b3df0f916df7b8d103b7f0",
+    "arm-80-20.records.jsonl": "7b5f234734baf8ba5a01cd0755267348e0a08c5624335ae895701cb621f14d0e",
+    "arm-60-40.records.jsonl": "ca97c02bee661a877f330f370ece16f9122d76f82bb00770b9ecb2ed51e2a789"
   }
 }

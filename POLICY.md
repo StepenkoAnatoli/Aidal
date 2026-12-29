@@ -45,7 +45,7 @@ and its run file approved.
 - **Stays pending: OASST2.** Its privacy check did not pass: the review found one kept pair naming a private person's online username, which the new filter does not catch ([`model/v9-english/oasst2-privacy-review.md`](model/v9-english/oasst2-privacy-review.md)).
 - **Stays pending: ABCD and MultiWOZ 2.2.**
 - **Added as a pending entry: MultiWOZ 2.1** (CC BY 4.0), with no files. It must never be approved together with 2.2 without an overlap check.
-- **The first experiment:** one target token budget for the 80/20 and 60/40 books/dialogue arms (6,591,878 tokens; whole records take them to 6,592,717 (+839) and 6,592,249 (+371), 468 apart), with 20% of each dialogue source held out first.
+- **The first experiment:** one target token budget for the 80/20 and 60/40 books/dialogue arms (6,580,605 tokens; whole records take them to 6,582,003 (+1,398) and 6,581,957 (+1,352), 46 apart), with 20% of each dialogue source held out first.
 - **Run files** also bind a hash of the training configuration and a token cap, which `train.py` enforces.
 
 No run starts until the owner approves its run file.

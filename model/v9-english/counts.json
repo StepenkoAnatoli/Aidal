@@ -10,21 +10,21 @@
     "oasst2-v9": 4324,
     "abcd-v9": 10042,
     "gutenberg-v9": 21197,
-    "taskmaster1-v9": 10741,
+    "taskmaster1-v9": 10727,
     "multiwoz22-v9": 10417
   },
   "words": {
     "oasst2-v9": 809419,
     "abcd-v9": 1703193,
     "gutenberg-v9": 20258405,
-    "taskmaster1-v9": 2160010,
+    "taskmaster1-v9": 2156476,
     "multiwoz22-v9": 2043166
   },
   "characters": {
     "oasst2-v9": 4861950,
     "abcd-v9": 9458292,
     "gutenberg-v9": 115714533,
-    "taskmaster1-v9": 12112465,
+    "taskmaster1-v9": 12092292,
     "multiwoz22-v9": 11359673
   },
   "duplicates_dropped": 24,
@@ -9165,6 +9165,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-04dd0912-a3d4-4d9b-b56f-2cb372755d0c",
+      "categories": [
+        "phone"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-0504736e-a1c9-4cd5-9eb8-59629e388294",
       "categories": [
         "phone"
@@ -9439,6 +9445,7 @@
     {
       "id": "taskmaster1:woz-dialogs:dlg-0e40c341-e039-4a74-a1dc-a64d5d1da4e4",
       "categories": [
+        "id",
         "phone"
       ]
     },
@@ -9529,6 +9536,7 @@
     {
       "id": "taskmaster1:woz-dialogs:dlg-12013720-8444-44be-a0a3-ae99ee96611d",
       "categories": [
+        "id",
         "phone"
       ]
     },
@@ -10006,9 +10014,21 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-21d5efd7-c1ee-40c9-975e-27717f291e20",
+      "categories": [
+        "phone"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-21f98f3c-c250-4515-8f14-06f252da6cf3",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:woz-dialogs:dlg-2230cf79-e97b-4f37-94a0-abbacbf74db6",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -10439,6 +10459,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-2db5373c-4c70-4784-b153-0eea14b74619",
+      "categories": [
+        "phone"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-2dec900d-e12c-4664-950d-79b0a28592c7",
       "categories": [
         "phone"
@@ -10543,6 +10569,7 @@
     {
       "id": "taskmaster1:woz-dialogs:dlg-322f96c9-d4f8-4573-b179-f77148e2b7ea",
       "categories": [
+        "id",
         "phone"
       ]
     },
@@ -10883,6 +10910,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-42e48df2-0822-4bba-b476-e47ff3b3a3d6",
+      "categories": [
+        "phone"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-42f85e06-dc2c-46f6-aab2-bca767d1f981",
       "categories": [
         "phone"
@@ -10961,6 +10994,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-446b23c5-f443-46ce-bbac-4efb6f3eecc5",
+      "categories": [
+        "phone"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-4497baff-4707-4501-bc33-d160c2b2eaa5",
       "categories": [
         "phone"
@@ -11022,6 +11061,12 @@
     },
     {
       "id": "taskmaster1:woz-dialogs:dlg-47a64284-a5bd-45b5-b1b0-c61cf8582530",
+      "categories": [
+        "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:woz-dialogs:dlg-47c17571-8549-4a61-b5c6-f64b65e5463c",
       "categories": [
         "phone"
       ]
@@ -11553,6 +11598,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-59e9655e-7380-4fe0-b053-f1f5b3cd81fe",
+      "categories": [
+        "phone"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-5a8b05f7-688e-429c-be0d-3e634039ee62",
       "categories": [
         "phone"
@@ -11693,6 +11744,12 @@
     },
     {
       "id": "taskmaster1:woz-dialogs:dlg-5eb1ee23-4f2e-4982-bf3c-5282c2234f45",
+      "categories": [
+        "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:woz-dialogs:dlg-5ef0d907-dc03-4e85-8fe1-931744c86a95",
       "categories": [
         "phone"
       ]
@@ -13769,6 +13826,18 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-aa96bef8-51b9-43ab-a376-8a7bf1a59d24",
+      "categories": [
+        "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:woz-dialogs:dlg-ab143286-9c01-4fd8-9643-faefc3c441ce",
+      "categories": [
+        "phone"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-ab424329-bff1-4ff6-b809-b788a77b9fa4",
       "categories": [
         "phone"
@@ -14500,6 +14569,12 @@
       ]
     },
     {
+      "id": "taskmaster1:woz-dialogs:dlg-c4cd42cb-2882-4475-b446-d003115b5455",
+      "categories": [
+        "phone"
+      ]
+    },
+    {
       "id": "taskmaster1:woz-dialogs:dlg-c4e86a32-a7ce-4e84-a1a6-59a2b4dece5f",
       "categories": [
         "phone"
@@ -14521,6 +14596,12 @@
       "id": "taskmaster1:woz-dialogs:dlg-c5da4871-a979-4edf-9d12-44551ccf3913",
       "categories": [
         "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:woz-dialogs:dlg-c5efc530-1f52-4ba6-a266-a506c81d270c",
+      "categories": [
+        "address"
       ]
     },
     {
@@ -14940,6 +15021,12 @@
     },
     {
       "id": "taskmaster1:woz-dialogs:dlg-d69b4c9a-4a17-4aa0-8d2c-68a72d628f46",
+      "categories": [
+        "phone"
+      ]
+    },
+    {
+      "id": "taskmaster1:woz-dialogs:dlg-d6c044c4-a5d7-47c4-a272-e36db5ebc6ed",
       "categories": [
         "phone"
       ]
@@ -15513,6 +15600,7 @@
     {
       "id": "taskmaster1:woz-dialogs:dlg-ecf2477a-71d5-467b-80f2-8d4f9172f694",
       "categories": [
+        "id",
         "phone"
       ]
     },
@@ -15943,6 +16031,7 @@
     {
       "id": "taskmaster1:woz-dialogs:dlg-fd9c19fd-a228-4923-8981-f6082be893a0",
       "categories": [
+        "id",
         "phone"
       ]
     },
@@ -16007,15 +16096,15 @@
       ]
     }
   ],
-  "corpus_sha256": "b34ca9fcdfd1fa2d53080fc81802d749d295cd60e9121fe21e3bd71acebc6364",
+  "corpus_sha256": "ad3716ef91a363e8d65781f074aff04af8a216ae52a1a8b7812d3ddf38cf5c20",
   "lock_sha256": "5958692df77bc5016b96851856b4ebf9d19d66767a9383806afaf4a6c3285240",
   "tokens": {
-    "oasst2-v9": 1405723,
-    "abcd-v9": 2438612,
-    "gutenberg-v9": 31941568,
-    "taskmaster1-v9": 3268564,
-    "multiwoz22-v9": 2844509,
-    "total": 41898976,
+    "oasst2-v9": 1405720,
+    "abcd-v9": 2438562,
+    "gutenberg-v9": 31941077,
+    "taskmaster1-v9": 3263023,
+    "multiwoz22-v9": 2844933,
+    "total": 41893315,
     "tokenizer": {
       "sentencepiece": "0.2.1",
       "settings": {
@@ -16030,8 +16119,8 @@
         "shuffle_input_sentence": false,
         "max_sentence_length": 65536
       },
-      "vocab_sha256": "b904d0d94929c37f9cb4a58bb4cf20f980f600bf7664b1306306c87b5e92cc78",
-      "corpus_sha256": "b34ca9fcdfd1fa2d53080fc81802d749d295cd60e9121fe21e3bd71acebc6364",
+      "vocab_sha256": "22e88e2d2059523945b806e2b87c52329ddb7125500da0e739a98727194c70e6",
+      "corpus_sha256": "ad3716ef91a363e8d65781f074aff04af8a216ae52a1a8b7812d3ddf38cf5c20",
       "note": "trained on this corpus for counting only, not v9-C's tokenizer; the vocabulary hash, not the model file's (which records its own path), identifies it"
     }
   }
