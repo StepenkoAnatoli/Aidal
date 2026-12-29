@@ -13,14 +13,16 @@ On MASSIVE 1.1's he-IL test split (2,974 utterances), with the same utterances i
   per word** and 0.711 characters per token, and **53.0% of all the pieces it spells he-IL test with are byte
   fallback**. The same utterances in English take 1.334 tokens per word, so Hebrew needs **4.34 times the tokens** of
   English.
-- **Every `mix` candidate**, in which he-IL's train split is 10%, 25% or 50% of the training characters, has all 27
+- **Every `mix` candidate**, in which the target for he-IL's train split is 10%, 25% or 50% of the training
+  characters (measured: 10.0%, 25.0% and 49.7%, the `hebrew_share` in `fertility.json`; break test of b087881, T5), has all 27
   Hebrew letters as pieces and spells he-IL test at **1.16 to 1.62 tokens per word**, with at most 0.05% byte fallback on
   any split (the largest, `mix-he50-v16000` on dev, is 6 byte pieces in 13,290 tokens, 0.045%, counted for the break
   test of 204506d; the dev table prints it as 0.1%: fertility.json keeps the share to four places, 0.0005, and the
   table prints one). 8,000 pieces with 25% Hebrew: 1.349 tokens per word.
 - **What Hebrew costs English**, against an English-only tokenizer of the same size trained on the same English text:
-  +0.9% to +2.1% more English tokens at 10% Hebrew, +1.8% to +4.7% at 25%, +2.9% to +8.0% at 50%. At 25% and 50% the
-  cost falls as the vocabulary grows (at 10% it is uneven). 8,000 pieces with 25% Hebrew: +4.2%.
+  +0.9% to +2.1% more English tokens at 10% Hebrew, +1.8% to +4.7% at 25%, +2.9% to +8.0% at the 50% target (break
+  test of b087881, T5). At 25% and 50% the cost falls as the vocabulary grows (at 10% it is uneven). 8,000 pieces with
+  25% Hebrew: +4.2%.
 - **Appending he-IL train to the whole v9 corpus** (0.2% of the characters) is not enough: with `character_coverage`
   0.9995 three final letters, ך ף ץ, stay out of the vocabulary, and Hebrew costs 3.561 tokens per word with 1.8% byte
   fallback. A Hebrew-phase tokenizer should keep every Hebrew letter whatever its share (for example with
@@ -72,7 +74,8 @@ across the languages; the same-ids ratio does.
    on the same text and compares the vocabulary hashes), vocabulary 6,000, 8,000, 12,000 or 16,000:
    - `mix-heS-vN`: English records of the v9 corpus plus every he-IL train utterance once (326,685 characters,
      spaces included, of which 271,470 are in the Hebrew Unicode block, counted for the break test of 204506d); the
-     he-IL utterances are S% of the training characters. The English is the corpus's records in sha256-of-id order, as many as reach the
+     target for the he-IL utterances is S% of the training characters, and the shares measured are 10.0%, 25.0% and
+     49.7% (`hebrew_share` in `fertility.json`; break test of b087881, T5). The English is the corpus's records in sha256-of-id order, as many as reach the
      share: 1,058 records (2,941,680 characters) at 10%, 366 (980,841) at 25%, 115 (330,389) at 50%; each smaller
      sample is the start of the larger.
    - `en-only-heS-vN`: the same English records without the Hebrew, as the control for what Hebrew costs English.
