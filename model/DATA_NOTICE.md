@@ -12,6 +12,7 @@ The builder takes each source at the pinned revision recorded below and makes th
 - It collapses runs of whitespace into single spaces.
 - It leaves out records that repeat another record's text.
 - It leaves out the records that the benchmark overlap check found (listed by ID in `model/v9-english/excluded.json`).
+- A run may train on a sample of these records, not all of them (see "Holdout and arms" below).
 
 What else each source loses, and the speaker labels it gets, is listed under it. No wording is rewritten or translated; the builder adds only those speaker labels and an end-of-record marker, `<|end|>`, after each dialogue.
 
@@ -20,6 +21,7 @@ What else each source loses, and the speaker labels it gets, is listed under it.
 - Source: OpenAssistant Conversations, release 2 (oasst2), https://huggingface.co/datasets/OpenAssistant/oasst2 at revision `179dd21fc55192153d94adb0e0ce8f69e222bf75`, file `2023-11-05_oasst2_ready.messages.jsonl.gz`.
 - Licence: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0.
 - Kept: English prompts that open a conversation, each with its first-ranked reply, written as `User:` and `Aidal:` turns. The rest is left out: synthetic, deleted or unreviewed rows; rows naming a model; and replies that speak as another AI.
+- Privacy filter: a pair is also left out if its prompt or its reply holds an email address, a phone number, a URL (bare domains under any ICANN top-level domain included; inside markdown code, only in quoted strings and template literals, config values and nginx server names, and under the classic suffixes such as .com, since there a.name is code), an IP address or an ID-like number (an SSN-style number, or a run of 9 or more digits, grouped or not). A phone number of 7 or 8 digits counts after a word such as "call" or with a leading + or (; written with no separator, only after a word that names a phone, such as "phone", "mobile" or "my number", or before words that name it one, such as "is my phone number" or "call me" (Codex's review of 4c24dda). At the pinned revision this drops 209 of 4,533 pairs. The top-level domains come from the Public Suffix List (MPL 2.0), copied into `model/tlds.txt` with its version and hash. The filter does not detect names or usernames. `model/v9-english/oasst2-privacy-review.md` reports the record-by-record review of its results.
 
 ## ABCD (`abcd-v9`)
 
@@ -39,7 +41,7 @@ What else each source loses, and the speaker labels it gets, is listed under it.
 - Credit: Taskmaster-1 by Bill Byrne, Karthik Krishnamoorthi, Chinnadhurai Sankar, Arvind Neelakantan, Amit Dubey, Kyu-Young Kim and Andy Cedilnik, Google LLC, CC BY 4.0.
 - Licence: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/. The dataset's README states it as: "This is the work of Bill Byrne, Karthik Krishnamoorthi, Chinnadhurai Sankar, Arvind Neelakantan, Amit Dubey, Kyu-Young Kim and Andy Cedilnik from Google LLC, made available under the Creative Commons Attribution 4.0 License."
 - Paper: Byrne et al., "Taskmaster-1: Toward a Realistic and Diverse Dialog Dataset", EMNLP-IJCNLP 2019.
-- Changes made: the dialogues were modified. USER turns are written as `Customer:` and ASSISTANT turns as `Agent:`. Turns with no speaker are left out, and so are dialogues where only one side speaks. The annotations are not used.
+- Changes made: the dialogues were modified. USER turns are written as `Customer:` and ASSISTANT turns as `Agent:`. Turns with no speaker are left out, and so are dialogues where only one side speaks. The annotations are not used. A dialogue holding an email address, phone number, URL, IP address or ID-like number in any kept turn is left out, as for OASST2 (the owner's request, 24 December 2026): 2,118 of the 13,175 dialogues the earlier rules kept, a number given in answer to a request for a phone number included (the break test of 4fe9b44; more ways of asking for or naming one since the break test of 9c9c127, and one split over two turns of one side, or given after turns of the asker that ask nothing, since the break test of 4a22ae3). So is a dialogue where the customer gives their own street address, as where they are, live or want something delivered, or the agent gives it back (GPT's review of b11aa03; numbered streets such as 5th Avenue too, Codex's review of ff27851; an address given in answer to where the customer is, and more street forms, the break test of 4fe9b44; more ways of asking for or giving it, the break tests of 9c9c127 and 4a22ae3): 311 more. So is a numbered copy or near-copy of a dropped dialogue (the break test of 9c9c127): 23 more. All 2,452 are listed by ID and category in `counts.json` ([check](v9-english/taskmaster1-privacy-check.md)).
 
 ## MultiWOZ 2.2 (`multiwoz22-v9`)
 
@@ -49,6 +51,16 @@ What else each source loses, and the speaker labels it gets, is listed under it.
   - Budzianowski et al., "MultiWOZ - A Large-Scale Multi-Domain Wizard-of-Oz Dataset for Task-Oriented Dialogue Modelling", EMNLP 2018.
   - Zang, Rastogi, Sunkara, Gupta, Zhang and Chen, "MultiWOZ 2.2: A Dialogue Dataset with Additional Annotation Corrections and State Tracking Baselines", NLP4ConvAI workshop, ACL 2020.
 - Changes made: only the utterances are used, with USER turns written as `Customer:` and SYSTEM turns as `Agent:`. The frames, the services and the dialogue-act file `dialog_acts.json` are not used.
+
+## Holdout and arms (the v9-C first experiment)
+
+`build_v9_english.py sample` splits a built corpus for the first v9-C experiment:
+
+- **Holdout.** First, 20% of each dialogue source's tokens are set aside, as whole dialogues (whole groups) in an order fixed by a seed. Numbered copies of one dialogue, and near-duplicates (at least half of the shorter one's 10-word runs shared; a run found in more than 100 records, a stock phrase, is not counted), go to the same side, across every dialogue source. A stock phrase still counts among the shorter one's runs, so near-copies whose shared runs are mostly stock phrases are not joined and can fall on both sides: more than 100 near-copies of one text, which share only such runs, and as few as two copies whose shared runs are mostly stock lines (the break test of 9c9c127, H7). This one holdout is shared by every arm. No arm trains on it, and its held-out dialogue loss is what compares the arms, on one tokenizer fitted without it (the counting tokenizer was fitted on the whole build, this holdout included). Books are not held out.
+- **Arms.** Each arm is then sampled from the rest to the same target budget. The budget is the dialogue tokens outside the holdout divided by the largest dialogue share, 0.8 x dialogue / 0.4. Records are taken whole, so each arm passes the target by part of a record on each side, and the arms' actual totals differ slightly. At the committed build the target is 6,575,712 tokens; the 80/20 arm has 6,577,591 (+1,879) and the 60/40 arm 6,576,764 (+1,052), 827 tokens apart (`arms.json`: `over_budget`, `arm_total_spread`). Arms differ only in their books/dialogue mix: 80/20 and 60/40.
+- **How each arm is filled.** Dialogue is taken from each source in proportion to its tokens. Books are taken record by record in a seeded order of books.
+
+A model trained on an arm has learned from that arm's records only, except its tokenizer: one passed from the other arm with `train.py --tokenizer-from` was fitted on that arm's training split, which holds records this arm does not (each arm holds book or dialogue records the other does not). The notice above still covers every source the arm draws from.
 
 ## MIT License text (ABCD and the MultiWOZ repository)
 

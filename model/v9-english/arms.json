@@ -1,0 +1,71 @@
+{
+  "seed": 9,
+  "holdout_fraction": 0.2,
+  "budget_tokens": 6575712,
+  "budget_rule": "dialogue tokens outside the holdout / the largest dialogue share; a target each arm meets or passes by part of a record on each side (over_budget), so the arms' totals differ by arm_total_spread",
+  "arm_total_spread": 827,
+  "dialogue_tokens": {
+    "taskmaster1-v9": 3287877
+  },
+  "dialogue_tokens_outside_holdout": {
+    "taskmaster1-v9": 2630285
+  },
+  "book_tokens": 31751684,
+  "holdout": {
+    "records": {
+      "taskmaster1-v9": 2159
+    },
+    "tokens": {
+      "taskmaster1-v9": 657592
+    },
+    "groups": 2159,
+    "units": 2142,
+    "unit_rule": "records sharing a group, an id up to its #n suffix, or at least 50% of the shorter one's 10-word runs (runs in more than 100 records not counted) are held out together"
+  },
+  "arms": {
+    "80-20": {
+      "mix": {
+        "books": 0.8,
+        "dialogue": 0.2
+      },
+      "records": {
+        "gutenberg-v9": 3514,
+        "taskmaster1-v9": 4283
+      },
+      "tokens": {
+        "gutenberg-v9": 5262234,
+        "taskmaster1-v9": 1315357,
+        "total": 6577591
+      },
+      "over_budget": 1879,
+      "dialogue_share": 0.2
+    },
+    "60-40": {
+      "mix": {
+        "books": 0.6,
+        "dialogue": 0.4
+      },
+      "records": {
+        "gutenberg-v9": 2651,
+        "taskmaster1-v9": 8560
+      },
+      "tokens": {
+        "gutenberg-v9": 3946479,
+        "taskmaster1-v9": 2630285,
+        "total": 6576764
+      },
+      "over_budget": 1052,
+      "dialogue_share": 0.3999
+    }
+  },
+  "corpus_sha256": "e69df8149da5ebf31d2aac4b0dac35c88f1ce2f49b17f74a5ea10928e1babfc9",
+  "count_tokenizer": {
+    "model": "count-tokenizer.model",
+    "vocab_sha256": "ab9500e970426d39f65d37010a4b62265862980d936a36761fa8048a6ad8c65b"
+  },
+  "files": {
+    "holdout.records.jsonl": "c510fbb96444cb8c3cc547e5fc9b2c20941d27f721de1747e84bc0379ab9d911",
+    "arm-80-20.records.jsonl": "505b89a09740befb7de948ce16c9660ff8f615c9a85afead47ed3124b4518d86",
+    "arm-60-40.records.jsonl": "769b89e89e9cf383b4b49aecb91aeb520faaa36ed697f89f0f81d5980ad2a468"
+  }
+}
