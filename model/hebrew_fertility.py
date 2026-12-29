@@ -137,30 +137,42 @@ def english_sample(lines, chars):
     return out
 
 
-def remove_own(path, made, failure=None):
-    """Remove the training text at path if the path still names the file this run made (made: that file's os.fstat,
-    taken while it is open, so that no other file can have its st_dev and st_ino). Otherwise leave what is there and
-    stop, as train_or_failed stops at every failure but the vocabulary size: this run's text was removed during the
-    training, and another run's can be there now (break test of 11be2f7, T2). If the path names nothing, this run's
-    text was removed during the training too, and another run of this candidate may have trained in this folder
-    since: the run stops as well, and its model is not recorded (break test of b087881, T1). failure is the error on
-    its way when train()'s finally calls this: a stop keeps it as its cause. The check and the removal are two calls:
-    a file put at the path between them is removed."""
+def not_own(path, made):
+    """None if the path still names the file this run made (made: that file's os.fstat, taken while it is open, so
+    that no other file can have its st_dev and st_ino), else why not, as the stop's message: this run's text was
+    removed during the training, and another run's can be there now (break test of 11be2f7, T2), or the path names
+    nothing, and another run of this candidate may have trained in this folder since (break test of b087881, T1). The
+    check is kept apart so that train() can make it before it moves its model into place (break test of b087881,
+    T2)."""
     try:
         now = os.stat(path)
     except FileNotFoundError:  # break test of b087881, T1
-        raise SystemExit(f"Stop: {path} was removed during the training: another run may have trained this candidate "
-                         "in this folder since, so this run's model is not recorded, and this run stops") from failure
+        return (f"Stop: {path} was removed during the training: another run may have trained this candidate in this "
+                "folder since, so this run's model is not recorded, and this run stops")
     if (now.st_dev, now.st_ino) != (made.st_dev, made.st_ino):
-        raise SystemExit(f"Stop: {path} is not the file this run wrote: that one was removed during the training, and "
-                         "another file, perhaps another run's text, is there now. It is left as it is, and this run "
-                         "stops") from failure
+        return (f"Stop: {path} is not the file this run wrote: that one was removed during the training, and another "
+                "file, perhaps another run's text, is there now. It is left as it is, and this run stops")
+    return None
+
+
+def remove_own(path, made, failure=None):
+    """Remove the training text at path if the path still names the file this run made (not_own). Otherwise leave
+    what is there and stop, as train_or_failed stops at every failure but the vocabulary size: the run's model is
+    not recorded (break test of 11be2f7, T2, and of b087881, T1). failure is the error on its way when train()'s
+    finally calls this: a stop keeps it as its cause. The check and the removal are two calls: a file put at the path
+    between them is removed."""
+    why = not_own(path, made)
+    if why is not None:
+        raise SystemExit(why) from failure
     path.unlink()
 
 
 def train(lines, prefix, vocab):
     import sentencepiece as spm
     text = Path(f"{prefix}.input.txt")
+    own = f"{prefix}.run-{os.urandom(8).hex()}"  # this run's own model prefix in the folder: the model is trained,
+    # loaded and hashed there, and moved to the candidate's name only while the text is still this run's, so that
+    # another run's model written at that name is not the one recorded (break test of b087881, T2)
     data = ("\n".join(lines) + "\n").encode("utf-8")  # the bytes written, and hashed (break test of 11be2f7, T2)
     try:  # made here or refused, so that a second run training this candidate in this folder cannot rewrite or
         f = open(text, "xb+")  # remove it (break test of 204506d, R4); "+": read back after the training (break
@@ -176,12 +188,13 @@ def train(lines, prefix, vocab):
         # not if the process ends without running Python's finally: if it is killed (SIGKILL, as the OOM killer
         # sends, or SIGTERM with no handler), or if SentencePiece aborts natively on an uncaught C++ exception (as
         # under a memory or thread limit; break test of 11be2f7, T4). The next run of this candidate in the folder
-        # then stops at it (break test of 204506d, R3)
+        # then stops at it (break test of 204506d, R3). Such an end also leaves this run's own model files,
+        # {prefix}.run-<hex>.model and .vocab, which the finally removes on every failure (break test of b087881, T2)
         f.write(data)
         f.flush()  # all of it in the file before the trainer reads it; f stays open until the text is removed
         digest = hashlib.sha256(data).hexdigest()  # of the bytes written, not of the file the path names after the
         del data  # training, which can be another run's (break test of 11be2f7, T2); not kept through the training
-        spm.SentencePieceTrainer.train(input=str(text), model_prefix=str(prefix), minloglevel=2, **settings(vocab))
+        spm.SentencePieceTrainer.train(input=str(text), model_prefix=own, minloglevel=2, **settings(vocab))
         # read back through the handle: a text rewritten in place during the training (the same file, so remove_own
         # removes it) is not the bytes hashed, and the model can be of other bytes (break test of b087881, T4). A
         # rewrite undone before the training ends is not seen
@@ -189,21 +202,28 @@ def train(lines, prefix, vocab):
         back = hashlib.sha256()
         for block in iter(lambda: f.read(1 << 20), b""):
             back.update(block)
-        if back.hexdigest() != digest:
-            for name in (f"{prefix}.model", f"{prefix}.vocab"):
-                Path(name).unlink(missing_ok=True)
+        if back.hexdigest() != digest:  # the finally removes this run's model files (break test of b087881, T2)
             raise SystemExit(f"Stop: {text} was rewritten during the training: its model is neither recorded nor "
                              "kept, and this run stops")
-        sp = spm.SentencePieceProcessor(model_file=f"{prefix}.model")  # while the text is held, so that no other run
-        # of this candidate can have started
+        sp = spm.SentencePieceProcessor(model_file=f"{own}.model")  # this run's own model, whatever another run of
+        # this candidate writes at the candidate's name meanwhile (break test of b087881, T2)
+        rec = {"model": f"{Path(prefix).name}.model", "vocab_size": sp.get_piece_size(),
+               "vocab_sha256": vocab_sha256(sp), "training_text_sha256": digest}
+        # moved into place only while the text is still this run's, checked just before; otherwise remove_own stops
+        # the run below and the model is not kept. The check and the moves are separate calls, as the check and the
+        # removal are: a text removed between them stops the run with its model moved (break test of b087881, T2)
+        if not_own(text, os.fstat(f.fileno())) is None:
+            for ext in (".model", ".vocab"):
+                os.replace(f"{own}{ext}", f"{prefix}{ext}")
     except BaseException as e:
         failure = e
         raise
     finally:
+        for ext in (".model", ".vocab"):  # this run's own model files, if not moved: on every failure (break test
+            Path(f"{own}{ext}").unlink(missing_ok=True)  # of b087881, T2)
         with f:  # closed after the check: while it is open, no other file can have its st_dev and st_ino
             remove_own(text, os.fstat(f.fileno()), failure)
-    return {"model": f"{Path(prefix).name}.model", "vocab_size": sp.get_piece_size(), "vocab_sha256": vocab_sha256(sp),
-            "training_text_sha256": digest}
+    return rec
 
 
 def train_or_failed(lines, prefix, vocab):

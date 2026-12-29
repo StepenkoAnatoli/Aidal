@@ -137,8 +137,9 @@ class HebrewFertilityTests(unittest.TestCase):
             real(*a, **k)
             if not mine:
                 mine.append(hf.vocab_sha256(spm.SentencePieceProcessor(model_file=f"{k['model_prefix']}.model")))
-                with self.assertRaisesRegex(SystemExit, "another run is training"):
-                    hf.train(english_lines(250) + hebrew_lines(50), Path(k["model_prefix"]), 420)
+                candidate = Path(k["input"].removesuffix(".input.txt"))  # not the model prefix, which is this run's
+                with self.assertRaisesRegex(SystemExit, "another run is training"):  # own (break test of b087881, T2)
+                    hf.train(english_lines(250) + hebrew_lines(50), candidate, 420)
         with tempfile.TemporaryDirectory() as tmp:  # another run's model, made beforehand
             hf.train(english_lines(250), Path(tmp) / "o", 420)
             other = (Path(tmp) / "o.model").read_bytes()
@@ -225,6 +226,26 @@ class HebrewFertilityTests(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "was rewritten during the training"):
                 hf.train(english_lines(300), Path(tmp) / "x", 400)
             self.assertEqual(sorted(p.name for p in Path(tmp).iterdir()), [])  # neither the text nor the model
+
+    def test_the_run_records_the_model_its_own_trainer_wrote(self):
+        # break test of b087881, T2: the model was trained to the candidate's name and loaded from there, so another
+        # run's model written there between this run's training and its load (a run of the candidate whose text was
+        # removed, still training) was recorded as this run's
+        real, lines = spm.SentencePieceTrainer.train, english_lines(300)
+        with tempfile.TemporaryDirectory() as tmp:
+            mine = hf.train(lines, Path(tmp) / "a", 400)["vocab_sha256"]  # this run's model, trained alone
+            hf.train(english_lines(250), Path(tmp) / "o", 420)
+            other = (Path(tmp) / "o.model").read_bytes()  # the other run's
+        with tempfile.TemporaryDirectory() as tmp:
+            def other_lands(*a, **k):  # the other run's trainer writes the candidate's model after this run's
+                real(*a, **k)
+                (Path(tmp) / "x.model").write_bytes(other)
+            with patch.object(spm.SentencePieceTrainer, "train", other_lands):
+                rec = hf.train(lines, Path(tmp) / "x", 400)
+            kept = hf.vocab_sha256(spm.SentencePieceProcessor(model_file=str(Path(tmp) / "x.model")))
+            left = sorted(p.name for p in Path(tmp).iterdir())
+        self.assertEqual((rec["vocab_size"], rec["vocab_sha256"]), (400, mine))
+        self.assertEqual((kept, left), (mine, ["x.model", "x.vocab"]))  # moved into place, over the other model
 
     def test_the_refusal_does_not_say_an_english_only_leftover_holds_he_il_train(self):
         # break test of 11be2f7, T3: the refusal said every leftover training text holds MASSIVE he-IL train; an
