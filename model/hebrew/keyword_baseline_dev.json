@@ -1,0 +1,217 @@
+{
+  "rules": "model/hebrew/keyword_rules.json",
+  "rules_sha256": "abf6f683c4e65bce84a305e7d7b240e5f21b5560b54ae306e27d122cf359030f",
+  "split": "dev",
+  "utterances": 2033,
+  "answered": 1362,
+  "abstained": 671,
+  "correct": 1251,
+  "coverage": 0.67,
+  "precision_when_answering": 0.919,
+  "accuracy_abstain_counted_wrong": 0.615,
+  "scenario_macro_f1": 0.701,
+  "majority_floor": {
+    "scenario": "calendar",
+    "scenario_accuracy": 0.138,
+    "intent": "calendar_set",
+    "intent_accuracy": 0.064
+  },
+  "by_scenario": {
+    "alarm": {
+      "gold": 64,
+      "predicted": 55,
+      "abstained": 12,
+      "precision": 0.927,
+      "recall": 0.797,
+      "f1": 0.857
+    },
+    "audio": {
+      "gold": 35,
+      "predicted": 25,
+      "abstained": 9,
+      "precision": 1.0,
+      "recall": 0.714,
+      "f1": 0.833
+    },
+    "calendar": {
+      "gold": 280,
+      "predicted": 206,
+      "abstained": 71,
+      "precision": 0.937,
+      "recall": 0.689,
+      "f1": 0.794
+    },
+    "cooking": {
+      "gold": 43,
+      "predicted": 29,
+      "abstained": 16,
+      "precision": 0.931,
+      "recall": 0.628,
+      "f1": 0.75
+    },
+    "datetime": {
+      "gold": 73,
+      "predicted": 34,
+      "abstained": 34,
+      "precision": 1.0,
+      "recall": 0.466,
+      "f1": 0.636
+    },
+    "email": {
+      "gold": 157,
+      "predicted": 124,
+      "abstained": 36,
+      "precision": 0.976,
+      "recall": 0.771,
+      "f1": 0.861
+    },
+    "general": {
+      "gold": 122,
+      "predicted": 13,
+      "abstained": 88,
+      "precision": 0.923,
+      "recall": 0.098,
+      "f1": 0.178
+    },
+    "iot": {
+      "gold": 118,
+      "predicted": 99,
+      "abstained": 20,
+      "precision": 0.99,
+      "recall": 0.831,
+      "f1": 0.903
+    },
+    "lists": {
+      "gold": 112,
+      "predicted": 97,
+      "abstained": 15,
+      "precision": 0.959,
+      "recall": 0.83,
+      "f1": 0.89
+    },
+    "music": {
+      "gold": 56,
+      "predicted": 8,
+      "abstained": 23,
+      "precision": 0.625,
+      "recall": 0.089,
+      "f1": 0.156
+    },
+    "news": {
+      "gold": 82,
+      "predicted": 55,
+      "abstained": 30,
+      "precision": 0.927,
+      "recall": 0.622,
+      "f1": 0.745
+    },
+    "play": {
+      "gold": 260,
+      "predicted": 199,
+      "abstained": 90,
+      "precision": 0.834,
+      "recall": 0.638,
+      "f1": 0.723
+    },
+    "qa": {
+      "gold": 214,
+      "predicted": 97,
+      "abstained": 116,
+      "precision": 0.918,
+      "recall": 0.416,
+      "f1": 0.572
+    },
+    "recommendation": {
+      "gold": 69,
+      "predicted": 43,
+      "abstained": 26,
+      "precision": 0.721,
+      "recall": 0.449,
+      "f1": 0.554
+    },
+    "social": {
+      "gold": 68,
+      "predicted": 47,
+      "abstained": 20,
+      "precision": 0.957,
+      "recall": 0.662,
+      "f1": 0.783
+    },
+    "takeaway": {
+      "gold": 44,
+      "predicted": 35,
+      "abstained": 15,
+      "precision": 0.8,
+      "recall": 0.636,
+      "f1": 0.709
+    },
+    "transport": {
+      "gold": 110,
+      "predicted": 88,
+      "abstained": 27,
+      "precision": 0.92,
+      "recall": 0.736,
+      "f1": 0.818
+    },
+    "weather": {
+      "gold": 126,
+      "predicted": 108,
+      "abstained": 23,
+      "precision": 0.935,
+      "recall": 0.802,
+      "f1": 0.863
+    }
+  },
+  "top_confusions": [
+    {
+      "gold": "music",
+      "predicted": "play",
+      "count": 27
+    },
+    {
+      "gold": "recommendation",
+      "predicted": "calendar",
+      "count": 6
+    },
+    {
+      "gold": "general",
+      "predicted": "weather",
+      "count": 5
+    },
+    {
+      "gold": "general",
+      "predicted": "qa",
+      "count": 4
+    },
+    {
+      "gold": "calendar",
+      "predicted": "recommendation",
+      "count": 4
+    },
+    {
+      "gold": "recommendation",
+      "predicted": "takeaway",
+      "count": 4
+    },
+    {
+      "gold": "general",
+      "predicted": "transport",
+      "count": 3
+    },
+    {
+      "gold": "general",
+      "predicted": "recommendation",
+      "count": 3
+    },
+    {
+      "gold": "datetime",
+      "predicted": "calendar",
+      "count": 2
+    },
+    {
+      "gold": "play",
+      "predicted": "music",
+      "count": 2
+    }
+  ]
+}

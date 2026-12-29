@@ -1,0 +1,467 @@
+{
+  "product_map_sha256": "c9c0e0181f796ecad6f9ac77c41f14d00a2165008ed50b125394054afc55d4ac",
+  "intents": 60,
+  "scenarios": 18,
+  "utterances": {
+    "train": 11514,
+    "dev": 2033,
+    "test": 2974
+  },
+  "intents_absent": {
+    "train": [],
+    "dev": [
+      "audio_volume_other"
+    ],
+    "test": [
+      "cooking_query"
+    ]
+  },
+  "by_product": {
+    "customer-service": {
+      "train": 565,
+      "dev": 96,
+      "test": 139,
+      "intents": 4
+    },
+    "business-assistant": {
+      "train": 2557,
+      "dev": 460,
+      "test": 615,
+      "intents": 12
+    },
+    "automation-agent": {
+      "train": 2358,
+      "dev": 405,
+      "test": 613,
+      "intents": 10
+    },
+    "out-of-scope": {
+      "train": 6034,
+      "dev": 1072,
+      "test": 1607,
+      "intents": 34
+    }
+  },
+  "by_intent": {
+    "alarm_query": {
+      "scenario": "alarm",
+      "product": "business-assistant",
+      "train": 130,
+      "dev": 19,
+      "test": 34
+    },
+    "alarm_remove": {
+      "scenario": "alarm",
+      "product": "automation-agent",
+      "train": 78,
+      "dev": 14,
+      "test": 21
+    },
+    "alarm_set": {
+      "scenario": "alarm",
+      "product": "automation-agent",
+      "train": 182,
+      "dev": 31,
+      "test": 41
+    },
+    "audio_volume_down": {
+      "scenario": "audio",
+      "product": "out-of-scope",
+      "train": 52,
+      "dev": 8,
+      "test": 11
+    },
+    "audio_volume_mute": {
+      "scenario": "audio",
+      "product": "out-of-scope",
+      "train": 110,
+      "dev": 15,
+      "test": 32
+    },
+    "audio_volume_other": {
+      "scenario": "audio",
+      "product": "out-of-scope",
+      "train": 18,
+      "dev": 0,
+      "test": 6
+    },
+    "audio_volume_up": {
+      "scenario": "audio",
+      "product": "out-of-scope",
+      "train": 110,
+      "dev": 12,
+      "test": 13
+    },
+    "calendar_query": {
+      "scenario": "calendar",
+      "product": "business-assistant",
+      "train": 566,
+      "dev": 102,
+      "test": 126
+    },
+    "calendar_remove": {
+      "scenario": "calendar",
+      "product": "automation-agent",
+      "train": 312,
+      "dev": 47,
+      "test": 67
+    },
+    "calendar_set": {
+      "scenario": "calendar",
+      "product": "automation-agent",
+      "train": 810,
+      "dev": 131,
+      "test": 209
+    },
+    "cooking_query": {
+      "scenario": "cooking",
+      "product": "out-of-scope",
+      "train": 4,
+      "dev": 2,
+      "test": 0
+    },
+    "cooking_recipe": {
+      "scenario": "cooking",
+      "product": "out-of-scope",
+      "train": 207,
+      "dev": 41,
+      "test": 72
+    },
+    "datetime_convert": {
+      "scenario": "datetime",
+      "product": "business-assistant",
+      "train": 52,
+      "dev": 9,
+      "test": 15
+    },
+    "datetime_query": {
+      "scenario": "datetime",
+      "product": "business-assistant",
+      "train": 350,
+      "dev": 64,
+      "test": 88
+    },
+    "email_addcontact": {
+      "scenario": "email",
+      "product": "automation-agent",
+      "train": 54,
+      "dev": 5,
+      "test": 12
+    },
+    "email_query": {
+      "scenario": "email",
+      "product": "business-assistant",
+      "train": 418,
+      "dev": 73,
+      "test": 119
+    },
+    "email_querycontact": {
+      "scenario": "email",
+      "product": "business-assistant",
+      "train": 127,
+      "dev": 16,
+      "test": 26
+    },
+    "email_sendemail": {
+      "scenario": "email",
+      "product": "automation-agent",
+      "train": 354,
+      "dev": 63,
+      "test": 114
+    },
+    "general_greet": {
+      "scenario": "general",
+      "product": "customer-service",
+      "train": 25,
+      "dev": 2,
+      "test": 1
+    },
+    "general_joke": {
+      "scenario": "general",
+      "product": "out-of-scope",
+      "train": 72,
+      "dev": 15,
+      "test": 19
+    },
+    "general_quirky": {
+      "scenario": "general",
+      "product": "out-of-scope",
+      "train": 555,
+      "dev": 105,
+      "test": 169
+    },
+    "iot_cleaning": {
+      "scenario": "iot",
+      "product": "out-of-scope",
+      "train": 93,
+      "dev": 19,
+      "test": 26
+    },
+    "iot_coffee": {
+      "scenario": "iot",
+      "product": "out-of-scope",
+      "train": 124,
+      "dev": 14,
+      "test": 36
+    },
+    "iot_hue_lightchange": {
+      "scenario": "iot",
+      "product": "out-of-scope",
+      "train": 125,
+      "dev": 22,
+      "test": 36
+    },
+    "iot_hue_lightdim": {
+      "scenario": "iot",
+      "product": "out-of-scope",
+      "train": 76,
+      "dev": 17,
+      "test": 21
+    },
+    "iot_hue_lightoff": {
+      "scenario": "iot",
+      "product": "out-of-scope",
+      "train": 153,
+      "dev": 17,
+      "test": 43
+    },
+    "iot_hue_lighton": {
+      "scenario": "iot",
+      "product": "out-of-scope",
+      "train": 22,
+      "dev": 5,
+      "test": 3
+    },
+    "iot_hue_lightup": {
+      "scenario": "iot",
+      "product": "out-of-scope",
+      "train": 76,
+      "dev": 12,
+      "test": 27
+    },
+    "iot_wemo_off": {
+      "scenario": "iot",
+      "product": "out-of-scope",
+      "train": 52,
+      "dev": 5,
+      "test": 18
+    },
+    "iot_wemo_on": {
+      "scenario": "iot",
+      "product": "out-of-scope",
+      "train": 48,
+      "dev": 7,
+      "test": 10
+    },
+    "lists_createoradd": {
+      "scenario": "lists",
+      "product": "automation-agent",
+      "train": 177,
+      "dev": 25,
+      "test": 39
+    },
+    "lists_query": {
+      "scenario": "lists",
+      "product": "business-assistant",
+      "train": 198,
+      "dev": 50,
+      "test": 51
+    },
+    "lists_remove": {
+      "scenario": "lists",
+      "product": "automation-agent",
+      "train": 164,
+      "dev": 37,
+      "test": 52
+    },
+    "music_dislikeness": {
+      "scenario": "music",
+      "product": "out-of-scope",
+      "train": 14,
+      "dev": 2,
+      "test": 4
+    },
+    "music_likeness": {
+      "scenario": "music",
+      "product": "out-of-scope",
+      "train": 113,
+      "dev": 16,
+      "test": 36
+    },
+    "music_query": {
+      "scenario": "music",
+      "product": "out-of-scope",
+      "train": 154,
+      "dev": 30,
+      "test": 35
+    },
+    "music_settings": {
+      "scenario": "music",
+      "product": "out-of-scope",
+      "train": 51,
+      "dev": 8,
+      "test": 6
+    },
+    "news_query": {
+      "scenario": "news",
+      "product": "out-of-scope",
+      "train": 503,
+      "dev": 82,
+      "test": 124
+    },
+    "play_audiobook": {
+      "scenario": "play",
+      "product": "out-of-scope",
+      "train": 150,
+      "dev": 35,
+      "test": 41
+    },
+    "play_game": {
+      "scenario": "play",
+      "product": "out-of-scope",
+      "train": 112,
+      "dev": 22,
+      "test": 35
+    },
+    "play_music": {
+      "scenario": "play",
+      "product": "out-of-scope",
+      "train": 639,
+      "dev": 123,
+      "test": 176
+    },
+    "play_podcasts": {
+      "scenario": "play",
+      "product": "out-of-scope",
+      "train": 193,
+      "dev": 34,
+      "test": 63
+    },
+    "play_radio": {
+      "scenario": "play",
+      "product": "out-of-scope",
+      "train": 283,
+      "dev": 46,
+      "test": 72
+    },
+    "qa_currency": {
+      "scenario": "qa",
+      "product": "business-assistant",
+      "train": 142,
+      "dev": 32,
+      "test": 39
+    },
+    "qa_definition": {
+      "scenario": "qa",
+      "product": "out-of-scope",
+      "train": 267,
+      "dev": 55,
+      "test": 57
+    },
+    "qa_factoid": {
+      "scenario": "qa",
+      "product": "out-of-scope",
+      "train": 544,
+      "dev": 90,
+      "test": 141
+    },
+    "qa_maths": {
+      "scenario": "qa",
+      "product": "business-assistant",
+      "train": 78,
+      "dev": 13,
+      "test": 25
+    },
+    "qa_stock": {
+      "scenario": "qa",
+      "product": "business-assistant",
+      "train": 152,
+      "dev": 24,
+      "test": 26
+    },
+    "recommendation_events": {
+      "scenario": "recommendation",
+      "product": "out-of-scope",
+      "train": 190,
+      "dev": 26,
+      "test": 43
+    },
+    "recommendation_locations": {
+      "scenario": "recommendation",
+      "product": "out-of-scope",
+      "train": 173,
+      "dev": 31,
+      "test": 31
+    },
+    "recommendation_movies": {
+      "scenario": "recommendation",
+      "product": "out-of-scope",
+      "train": 70,
+      "dev": 12,
+      "test": 20
+    },
+    "social_post": {
+      "scenario": "social",
+      "product": "customer-service",
+      "train": 283,
+      "dev": 50,
+      "test": 81
+    },
+    "social_query": {
+      "scenario": "social",
+      "product": "out-of-scope",
+      "train": 108,
+      "dev": 18,
+      "test": 25
+    },
+    "takeaway_order": {
+      "scenario": "takeaway",
+      "product": "customer-service",
+      "train": 135,
+      "dev": 20,
+      "test": 22
+    },
+    "takeaway_query": {
+      "scenario": "takeaway",
+      "product": "customer-service",
+      "train": 122,
+      "dev": 24,
+      "test": 35
+    },
+    "transport_query": {
+      "scenario": "transport",
+      "product": "business-assistant",
+      "train": 227,
+      "dev": 36,
+      "test": 51
+    },
+    "transport_taxi": {
+      "scenario": "transport",
+      "product": "automation-agent",
+      "train": 100,
+      "dev": 27,
+      "test": 23
+    },
+    "transport_ticket": {
+      "scenario": "transport",
+      "product": "automation-agent",
+      "train": 127,
+      "dev": 25,
+      "test": 35
+    },
+    "transport_traffic": {
+      "scenario": "transport",
+      "product": "business-assistant",
+      "train": 117,
+      "dev": 22,
+      "test": 15
+    },
+    "weather_query": {
+      "scenario": "weather",
+      "product": "out-of-scope",
+      "train": 573,
+      "dev": 126,
+      "test": 156
+    }
+  }
+}
