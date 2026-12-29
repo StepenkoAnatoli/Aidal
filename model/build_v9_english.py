@@ -99,7 +99,10 @@ PRIVATE = (("email", re.compile(rf"[\w.+-]+@{LABEL}(?:\.{LABEL})*\.[^\W\d_]{{2,}
                                r"(?:/\S*)?(?![.-]?\w|\()", re.I)),  # not a call: a.run(
            ("ip", re.compile(r"(?<![\w.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?!\.?\d|\w)|"
                              r"(?<![\w:])(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}(?![\w:])|"
-                             r"(?<![\w:])(?:[0-9A-Fa-f]{1,4}:)+:(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?(?![\w:])")),
+                             r"(?<![\w:])(?:[0-9A-Fa-f]{1,4}:)+:(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?(?![\w:])|"
+                             # :: first (::ffff:c000:201), with two groups or more: one alone is a slice, a[::2]
+                             # (Codex's review of 5a6c7e7)
+                             r"(?<![\w:])::[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})+(?![\w:])")),
            ("id", re.compile(r"(?<!\d)\d{3}-\d{2}-\d{4}(?!\d)|(?<![\d.,])\d{9,}(?!\d)")),  # an SSN, a long number
            # grouped digits: a phone or a card. Separators include Unicode dashes and _; an extension (x12, ext. 12)
            # may follow; a letter and a dot (Mob.) may come before, a digit and a dot (a decimal) may not

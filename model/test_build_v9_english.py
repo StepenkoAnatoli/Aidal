@@ -1298,6 +1298,28 @@ class PrivacyFilterTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(b.private_data(text), [])
 
+    def test_an_ipv6_address_that_starts_with_two_colons_is_found(self):
+        # Codex's review of 5a6c7e7: the compressed form needed a group before ::, so an IPv4-mapped address written
+        # in hexadecimal (::ffff:c000:201) was no address, and a Taskmaster-1 dialogue that gave one was kept
+        for text in ("My IP address is ::ffff:c000:201.", "::ffff:c000:201", "It is [::ffff:c0a8:10c]:443 here.",
+                     "Ping ::ffff:192.0.2.1 now.", "Try ::ffff:cafe:beef."):
+            with self.subTest(text=text):
+                self.assertEqual(b.private_data(text), ["ip"])
+        # a single group after :: is not taken for one: a[::2] is a Python slice (and ::1, the loopback, is no one's)
+        for text in ("Take a[::2] in Python.", "Reverse it with s[::-1].", "Use ::std::vector here.", "x[::10]"):
+            with self.subTest(text=text):
+                self.assertEqual(b.private_data(text), [])
+        turn = lambda u, a: [{"speaker": "USER", "text": u}, {"speaker": "ASSISTANT", "text": a}]
+        dropped = []
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "self-dialogs.json"
+            path.write_text(json.dumps([
+                {"conversation_id": "ip", "utterances": turn("My IP address is ::ffff:c000:201.", "Thanks, checking.")},
+                {"conversation_id": "ok", "utterances": turn("Two tickets, please.", "Done.")}]))
+            kept = list(b.taskmaster_dialogues(path, dropped=dropped))
+        self.assertEqual([k[0] for k in kept], ["ok"])
+        self.assertEqual(dropped, [("ip", ["ip"])])
+
     def test_code_list_numbers_years_and_dates_are_not_domains_or_phones(self):
         for text in ("```python\nself.name = item.id\nplt.show()\napp.run()\n```", "Call `asyncio.run()` there.",
                      "Steps: 3.La salle, 4.In the end.", "Barack Obama (2009-2017) and Bush (2001-2009).",
