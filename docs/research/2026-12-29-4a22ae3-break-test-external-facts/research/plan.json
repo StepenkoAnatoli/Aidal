@@ -1,0 +1,136 @@
+{
+  "topic": "Facts the break test of Aidal PR 31 at 4a22ae3 could not observe: what modal 1.7.1's image calls put into the image (and whether a .git folder goes in), whether python -I leaves the script's directory off sys.path in 3.13, the published advisories that affect torch 2.8.0, and Taskmaster-1's domains (ride service among them)",
+  "notes": "Fill queries and urls BEFORE collecting - every scrape spends a credit. q is the search query, why records which unknown in research/DISCOVERY.md it closes, prefer lists the official domains that carry the fact. depth sets the scrapes per run (probe 2, quick 4, normal 10, deep 25); maxScrapes can only lower that.",
+  "depth": "deep",
+  "refreshDays": 30,
+  "limit": 8,
+  "perQuery": 3,
+  "maxScrapes": 25,
+  "prefer": [
+    "modal.com",
+    "raw.githubusercontent.com/modal-labs/modal-client",
+    "docs.python.org",
+    "raw.githubusercontent.com/python/cpython",
+    "github.com/pytorch/pytorch",
+    "github.com/advisories",
+    "raw.githubusercontent.com/google-research-datasets/Taskmaster"
+  ],
+  "queries": [],
+  "urls": [
+    {
+      "url": "https://modal.com/docs/reference/modal.Image",
+      "type": "P",
+      "why": "U-1: modal.Image's reference: what add_local_file, add_local_dir and add_local_python_source put into the image, and their copy and ignore arguments"
+    },
+    {
+      "url": "https://modal.com/docs/guide/images",
+      "type": "P",
+      "why": "U-1: Modal's guide on images: adding local files and directories, and what is ignored by default"
+    },
+    {
+      "url": "https://modal.com/docs/reference/modal.App",
+      "type": "P",
+      "why": "U-1: App.function's include_source, which the launchers set to True: which source it adds to the container"
+    },
+    {
+      "url": "https://docs.python.org/3.13/using/cmdline.html",
+      "type": "P",
+      "why": "U-2: Python 3.13's command line: -I (isolated mode) and what it implies, -P, -E and -s"
+    },
+    {
+      "url": "https://docs.python.org/3.13/library/sys_path_init.html",
+      "type": "P",
+      "why": "U-2: the initialization of sys.path in 3.13: when the script's directory is prepended, and isolated mode"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/Doc/using/cmdline.rst",
+      "type": "P",
+      "why": "U-2: the source of the 3.13 command-line page at v3.13.18 (the 3.13 of this run), -I and -P"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/Doc/library/sys_path_init.rst",
+      "type": "P",
+      "why": "U-2: the source of the sys.path initialization page at v3.13.18"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/google-research-datasets/Taskmaster/master/README.md",
+      "type": "P",
+      "why": "U-4: the Taskmaster repository's README: Taskmaster-1's domains, and the paper it names"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/google-research-datasets/Taskmaster/master/TM-1-2019/README.md",
+      "type": "P",
+      "why": "U-4: the TM-1-2019 folder's README: the domains of Taskmaster-1"
+    },
+    {
+      "url": "https://modal.com/docs/sdk/py/latest/modal.Image",
+      "type": "P",
+      "why": "U-1: the page reference/modal.Image redirects to: the same methods in the latest reference"
+    },
+    {
+      "url": "https://modal.com/docs/guide/project-structure",
+      "type": "P",
+      "why": "U-1: Modal's guide on file and project structure: which local source a Function's container gets (include_source)"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/modal-labs/modal-client/main/README.md",
+      "type": "P",
+      "why": "U-1: the modal-client repository's README on main: whether the repository and its layout are as named"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/modal-labs/modal-client/py/v1.7.1/py/modal_version/__init__.py",
+      "type": "P",
+      "why": "U-1: the same file at a tag py/v1.7.1, if the monorepo prefixes its tags"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/modal-labs/modal-client/main/py/modal_version/__init__.py",
+      "type": "P",
+      "why": "U-1: the Python SDK's version on main"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/modal-labs/modal-client/main/py/CHANGELOG.md",
+      "type": "P",
+      "why": "U-1: the Python SDK's changelog on main: 1.7.1, and changes to add_local_* or include_source"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/modal-labs/modal-client/py/v1.7.1/py/modal/image.py",
+      "type": "P",
+      "why": "U-1: py/modal/image.py at tag py/v1.7.1 (the CI pin): what the public modal.Image is"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/modal-labs/modal-client/py/v1.7.1/py/modal/_image.py",
+      "type": "P",
+      "why": "U-1: py/modal/_image.py at py/v1.7.1: add_local_file, add_local_dir and add_local_python_source, their copy and ignore defaults"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/modal-labs/modal-client/py/v1.7.1/py/modal/mount.py",
+      "type": "P",
+      "why": "U-1: py/modal/mount.py at py/v1.7.1: how a local file and a local directory are walked, and what is skipped by default"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/modal-labs/modal-client/py/v1.7.1/py/modal/file_pattern_matcher.py",
+      "type": "P",
+      "why": "U-1: py/modal/file_pattern_matcher.py at py/v1.7.1: what an empty ignore list matches, and NON_PYTHON_FILES"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/modal-labs/modal-client/py/v1.7.1/py/modal/_utils/function_utils.py",
+      "type": "P",
+      "why": "U-1: py/modal/_utils/function_utils.py at py/v1.7.1: the entrypoint mount that include_source adds (a script's file, or its package)"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/modal-labs/modal-client/py/v1.7.1/py/modal/_functions.py",
+      "type": "P",
+      "why": "U-1: py/modal/_functions.py at py/v1.7.1: where include_source selects the entrypoint mount"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/modal-labs/modal-client/py/v1.7.1/py/modal/app.py",
+      "type": "P",
+      "why": "U-1: py/modal/app.py at py/v1.7.1: the include_source argument of App and App.function"
+    },
+    {
+      "url": "https://modal.com/docs/sdk/py/latest/App",
+      "type": "P",
+      "why": "U-1: App.function's include_source in the latest rendered reference"
+    }
+  ]
+}
