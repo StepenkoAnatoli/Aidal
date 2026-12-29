@@ -723,8 +723,15 @@ def workflow_problems(name, text, action=False):
     uses = list(uses_values(structure))
     if any(not ACTION.fullmatch(value) for _, value in uses):
         problems.append(f"{name}: a uses value this check cannot read")
-    for at, value in uses:  # owner and repository in any case: whether GitHub ignores case is not established
-        found = checkout_credentials(structure, at) if value.lower().startswith("actions/checkout@") else ["false"]
+    # A reusable workflow in another repository runs as this workflow's jobs, with its token (the external facts of
+    # the break test of 6a9df8e, E-06, E-07), and its steps are not here to read (break test of 6a9df8e, H20).
+    if any(re.fullmatch(r"[\w.-]+/[\w.-]+/[^\s@]*\.ya?ml@\S+", value, re.I) for _, value in uses):
+        problems.append(f"{name}: uses a reusable workflow from another repository, whose steps this check cannot read")
+    for at, value in uses:  # owner and repository in any case, and under any path (actions/checkout/.@v4): whether
+        # GitHub ignores case, and what it does with such a path, are not established (E-08 of the break test of
+        # 6a9df8e reads the runner taking it as the repository actions/checkout)
+        checkout = re.match(r"actions/checkout(?:/[^@]*)?@", value, re.I)
+        found = checkout_credentials(structure, at) if checkout else ["false"]
         if not found or any(v != "false" for v in found):
             problems.append(f"{name}: a checkout step without persist-credentials: false keeps the token on disk")
             break
@@ -1244,6 +1251,34 @@ class WorkflowTests(unittest.TestCase):
                 "w.yml: uses ./.github/actions/gone, a local action this check cannot find",
                 ".github/actions/inner/action.yaml: a checkout step without persist-credentials: false keeps the token "
                 "on disk"])
+
+    def test_a_remote_reusable_workflow_and_a_checkout_under_a_path_are_problems(self):
+        # Break test of 6a9df8e, H20: a reusable workflow in another repository runs as the caller's jobs with its
+        # token (the external facts of the break test of 6a9df8e, E-06, E-07), but it gave no problem, and nor did
+        # actions/checkout/.@v4 without persist-credentials: false.
+        head = "on:\n  pull_request:\npermissions:\n  contents: read\njobs:\n  call:\n"
+        remote = "planted: uses a reusable workflow from another repository, whose steps this check cannot read"
+        for value in ("other/repo/.github/workflows/w.yml@v1", "Other/Repo/.github/workflows/W.YAML@main"):
+            with self.subTest(value):
+                self.assertEqual(workflow_problems("planted", head + f"    uses: {value}\n"), [remote])
+        keep = "planted: a checkout step without persist-credentials: false keeps the token on disk"
+        for value in ("actions/checkout/.@v4", "Actions/Checkout/sub/dir@v4"):
+            with self.subTest(value):
+                self.assertEqual(workflow_problems("planted", self.workflow(steps=f"      - uses: {value}\n")), [keep])
+                steps = f"      - uses: {value}\n        with:\n          persist-credentials: false\n"
+                self.assertEqual(workflow_problems("planted", self.workflow(steps=steps)), [])
+        # GitHub documents $/path and $/.github/workflows/f same-repository references (E-01 of the break test of
+        # 6a9df8e), which this check does not follow, so each stays a value it cannot read.
+        unread = "a uses value this check cannot read"
+        checkout = "      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n"
+        for text in (self.workflow(steps=checkout + "      - uses: $/.github/actions/x\n"),
+                     head + "    uses: $/.github/workflows/f.yml\n"):
+            with self.subTest(text):
+                self.assertEqual(workflow_problems("planted", text), [f"planted: {unread}"])
+                with tempfile.TemporaryDirectory() as tmp:
+                    (Path(tmp) / ".github" / "workflows").mkdir(parents=True)
+                    (Path(tmp) / ".github" / "workflows" / "w.yml").write_text(text, encoding="utf-8")
+                    self.assertEqual(ci_problems(Path(tmp)), [f"w.yml: {unread}"])
 
     def test_the_check_finds_each_widening(self):
         bad = ("on:\n  pull_request_target:\njobs:\n  a:\n    permissions:\n      contents: write\n    steps:\n"
