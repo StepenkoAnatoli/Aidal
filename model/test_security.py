@@ -124,7 +124,8 @@ LOADERS = {**dict.fromkeys(TORCH_LOADS | {("torch", "hub", "load_state_dict_from
                ("multiprocessing", "reduction", "ForkingPickler"), *ALLOWLIST])}
 PICKLE_FAMILY = {"pickle", "_pickle", "cPickle", "dill", "cloudpickle", "joblib", "shelve"}
 MODULES = {key[:i] for key in LOADERS for i in range(1, len(key))}  # the modules a loader is reached through
-DYNAMIC = {"__import__", "builtins.__import__", "importlib.import_module", "importlib.__import__", "sys.modules.get"}
+DYNAMIC = {"__import__", "builtins.__import__", "importlib.import_module", "importlib.__import__", "sys.modules.get",
+           "pkgutil.resolve_name"}  # resolve_name("torch:load") is torch.load (break test of 6a9df8e, H11)
 LOADER_CALL = re.compile(r"\b(?:%s)\s*\(" % "|".join(sorted({key[-1] for key in LOADERS})))
 
 
@@ -154,8 +155,9 @@ def unsafe_loading(name, source, where=None):
     unchecked; or an import of a pickle-family module. A name bound by several imports is read as each of them, and
     each loader it can name is checked by that loader's rule. A
     module in MODULES used as a value (not the base of a lookup, a call or an operand of a comparison) is a problem,
-    as is a dynamic import or sys.modules lookup that names one or a pickle-family module, and a getattr of a
-    loader."""
+    as is a dynamic import, sys.modules lookup or pkgutil.resolve_name that names one or a pickle-family module, a
+    getattr of a loader, a lookup in such a module's namespace (__dict__, __getattribute__) and a pickle-family module
+    reached as its attribute."""
     where = where or (lambda n: f"{name}:{n}")
     tree = ast.parse(source, name)
     alias, problems = {}, []
@@ -224,8 +226,17 @@ def unsafe_loading(name, source, where=None):
                 and "sys.modules" in resolved(node.value):
             arg = node.slice if isinstance(node, ast.Subscript) else (node.args or [None])[0]
             if isinstance(arg, ast.Constant) and isinstance(arg.value, str) \
-                    and arg.value.split(".")[0] in {m[0] for m in MODULES} | PICKLE_FAMILY:
+                    and re.split(r"[.:]", arg.value)[0] in {m[0] for m in MODULES} | PICKLE_FAMILY:
                 problems.append(f"{where(node.lineno)}: imports {arg.value} dynamically, so a load through it goes unread")
+        if isinstance(node, ast.Attribute) and node.attr in PICKLE_FAMILY | {"__dict__", "__getattribute__"}:
+            base = next((".".join(m) for d in resolved(node.value) for m in MODULES
+                         if tuple(d.split("."))[-len(m):] == m), None)  # torch.serialization.pickle is pickle
+            if base and node.attr in PICKLE_FAMILY:
+                problems.append(f"{where(node.lineno)}: {base}.{node.attr}, a pickle-family module, which can run code "
+                                "from the file it loads")
+            elif base:
+                problems.append(f"{where(node.lineno)}: {base}.{node.attr} looks a name up in {base}, so a load "
+                                "through it goes unread")
         if isinstance(node, ast.Call) and {"getattr", "builtins.getattr"} & set(resolved(node.func)) \
                 and len(node.args) > 1 and isinstance(node.args[1], ast.Constant) and isinstance(node.args[1].value, str):
             keys = dict.fromkeys(filter(None, (loader(f"{d}.{node.args[1].value}") for d in resolved(node.args[0]))))
@@ -810,6 +821,26 @@ class CheckpointLoadingTests(unittest.TestCase):
                 self.assertEqual(len(unsafe_loading("planted", src)), n)
         self.assertEqual(unsafe_loading("planted", "import pandas as pd\npd.read_pickle(p)"),
                          ["planted:2: pandas.read_pickle, which can run code from the file it loads"])
+
+    def test_a_loader_reached_through_a_module_namespace_or_a_resolver_is_found(self):
+        # Break test of 6a9df8e, H11: a module that is the base of a lookup is not a value, so a lookup that does not
+        # end in a loader's name went unread. With torch 2.8.0, torch.serialization.pickle is pickle and the other
+        # three are torch.load (seen).
+        cases = {"import torch\nm = torch.serialization.pickle.load(open(p, 'rb'))":
+                 "torch.serialization.pickle, a pickle-family module, which can run code from the file it loads",
+                 "import torch\nm = torch.__dict__['load'](p)":
+                 "torch.__dict__ looks a name up in torch, so a load through it goes unread",
+                 "import torch as t\nm = t.__getattribute__('load')(p)":
+                 "torch.__getattribute__ looks a name up in torch, so a load through it goes unread",
+                 "import pkgutil\nm = pkgutil.resolve_name('torch:load')(p)":
+                 "imports torch:load dynamically, so a load through it goes unread"}
+        for src, problem in cases.items():
+            with self.subTest(src):
+                self.assertEqual(unsafe_loading("planted", src), [f"planted:2: {problem}"])
+        for src in ("import torch\nname = torch.__name__\nf = torch.nn.functional.relu",
+                    "import pkgutil\nf = pkgutil.resolve_name('os.path:join')"):
+            with self.subTest(src):
+                self.assertEqual(unsafe_loading("planted", src), [])
 
     def test_a_widened_weights_only_allowlist_is_found(self):
         # Break test of 1da422d, H14: after add_safe_globals or inside safe_globals, torch 2.8.0's weights_only=True
