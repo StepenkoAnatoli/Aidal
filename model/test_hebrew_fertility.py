@@ -238,8 +238,10 @@ class HebrewFertilityTests(unittest.TestCase):
                 first = path.read_bytes()
                 rows = [json.loads(line) for line in first.decode("utf-8").splitlines()]
                 later = "".join(json.dumps(dict(r, utt="qq zz")) + "\n" for r in rows).encode()  # ids unchanged
-                with patch.dict(hf.FILES, hashes), rewritten_between_reads(path, first, later):
+                seen = []
+                with patch.dict(hf.FILES, hashes), rewritten_between_reads(path, first, later, seen):
                     got = hf.load_massive(root)[loc]
+                self.assertTrue(seen, f"the seam saw no open of {loc}.jsonl: it did not engage")  # 11be2f7, T8
                 self.assertEqual([r["utt"] for r in got], [r["utt"] for r in rows], loc)
 
     def test_candidates_record_the_hash_of_the_corpus_they_trained_on(self):
@@ -254,8 +256,10 @@ class HebrewFertilityTests(unittest.TestCase):
             first = path.read_bytes()
             later = "".join(json.dumps(dict(r, text="zqzq " + r["text"])) + "\n"
                             for r in map(json.loads, first.decode("utf-8").splitlines())).encode()
-            with patch.object(hf, "train", train), rewritten_between_reads(path, first, later):
+            seen = []
+            with patch.object(hf, "train", train), rewritten_between_reads(path, first, later, seen):
                 m = hf.candidates(massive(400), path, tmp / "out", sizes=(450,), shares=(25,), full=(450,))
+        self.assertTrue(seen, "the seam saw no open of the corpus: it did not engage")  # break test of 11be2f7, T8
         self.assertEqual(len(trained), 3)
         self.assertFalse(any("zqzq" in line for lines in trained for line in lines))  # trained on the first version
         self.assertEqual(m["corpus_sha256"], hashlib.sha256(first).hexdigest())

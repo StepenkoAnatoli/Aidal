@@ -34,15 +34,20 @@ def fake_massive(root):
     return {name: hf.sha256(root / name) for name in hf.FILES}
 
 
-def rewritten_between_reads(path, first, later):
+def rewritten_between_reads(path, first, later, seen=None):
     """open() and io.open() as if the file at path held the bytes `first` when first opened and `later` at every open
-    after that: a file rewritten between two reads (an editor save, a copy, a new extract). Other files open as usual."""
+    after that: a file rewritten between two reads (an editor save, a copy, a new extract). Other files open as usual.
+    Each open of path is also appended to `seen`, if given, and each test that uses this asserts it is not empty: a
+    seam that no longer engages (a Python whose pathlib does not open through io.open, say) fails the test instead of
+    passing it (break test of 11be2f7, T8). A read through os.open is not seen."""
     real, target, opened = io.open, os.path.realpath(path), []
 
     def fake(file, mode="r", buffering=-1, encoding=None, errors=None, newline=None, closefd=True, opener=None):
         if isinstance(file, (str, bytes, os.PathLike)) and os.path.realpath(os.fsdecode(file)) == target:
             data = io.BytesIO(later if opened else first)
             opened.append(mode)
+            if seen is not None:
+                seen.append(mode)
             return data if "b" in mode else io.TextIOWrapper(data, encoding=encoding, errors=errors, newline=newline)
         return real(file, mode, buffering, encoding, errors, newline, closefd, opener)
     stack = contextlib.ExitStack()
@@ -150,8 +155,10 @@ class KeywordBaselineTests(unittest.TestCase):
             first = he.read_bytes()
             later = first + json.dumps(dict(id="8", locale="he-IL", partition="dev", scenario="alarm",
                                             intent="alarm_set", utt="qq")).encode() + b"\n"
-            with patch.dict(hf.FILES, hashes), rewritten_between_reads(he, first, later):
+            seen = []
+            with patch.dict(hf.FILES, hashes), rewritten_between_reads(he, first, later, seen):
                 rows = hr.load_rows(tmp, ("dev",))
+        self.assertTrue(seen, "the seam saw no open of he-IL.jsonl: it did not engage")  # break test of 11be2f7, T8
         self.assertEqual([r["id"] for r in rows], [str(i) for i in range(1, 8)])
 
     def test_labels_hash_the_product_map_they_use(self):
@@ -165,11 +172,12 @@ class KeywordBaselineTests(unittest.TestCase):
             first, later = (json.dumps({"products": ["a", "b"], "intents": {"alarm_set": p, "weather_query": p}}).encode()
                             for p in ("a", "b"))
             products.write_bytes(first)
-            buf = io.StringIO()
+            buf, seen = io.StringIO(), []
             with patch.dict(hf.FILES, hashes), patch.object(hr, "PRODUCTS", products), \
-                    rewritten_between_reads(products, first, later), contextlib.redirect_stdout(buf), \
+                    rewritten_between_reads(products, first, later, seen), contextlib.redirect_stdout(buf), \
                     patch.object(sys, "argv", ["hebrew_router_baseline.py", "--massive", str(tmp / "m"), "--labels"]):
                 hr.main()
+        self.assertTrue(seen, "the seam saw no open of the product map: it did not engage")  # 11be2f7, T8
         out = json.loads(buf.getvalue())
         used = first if out["by_intent"]["alarm_set"]["product"] == "a" else later
         self.assertEqual(out["product_map_sha256"], hashlib.sha256(used).hexdigest())
@@ -182,7 +190,7 @@ class TestSplitStaysOutTests(unittest.TestCase):
     text where it parses it."""
 
     def run_main(self, root, hashes, *argv):
-        loaded, seen, inside, opened = [], [], [], []
+        loaded, seen, inside, opened, own = [], [], [], [], []
         spies = {name: getattr(mod, name) for mod, name in ((hf, "load_massive"), (hr, "load_rows")) if hasattr(mod, name)}
         data_dir, real_open = Path(os.path.realpath(Path(root) / "data")), io.open
 
@@ -197,10 +205,12 @@ class TestSplitStaysOutTests(unittest.TestCase):
                 return out
             return wrapped
 
-        def guarded_open(file, *a, **k):  # every open of MASSIVE's files outside load_rows is recorded
-            if not any(inside) and isinstance(file, (str, bytes, os.PathLike)):
+        def guarded_open(file, *a, **k):  # each open of MASSIVE's files through open() or io.open() (pathlib's
+            # included) is recorded, outside load_rows and in it; a read through os.open is not seen (break test of
+            # 11be2f7, T8)
+            if isinstance(file, (str, bytes, os.PathLike)):
                 if Path(os.path.realpath(os.fsdecode(file))).is_relative_to(data_dir):
-                    opened.append(Path(os.fsdecode(file)).name)
+                    (own if any(inside) else opened).append(Path(os.fsdecode(file)).name)
             return real_open(file, *a, **k)
 
         def record(fn):
@@ -221,6 +231,7 @@ class TestSplitStaysOutTests(unittest.TestCase):
             stack.enter_context(patch.object(hr, "labels", record(lambda rows, m: {"rows": len(rows)})))
             stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
             hr.main()
+        self.assertIn("he-IL.jsonl", own, "the guard saw load_rows open no he-IL.jsonl: it did not engage")  # T8
         self.assertEqual(opened, [], "MASSIVE's files were read outside load_rows, which drops test text")
         return loaded, seen
 
