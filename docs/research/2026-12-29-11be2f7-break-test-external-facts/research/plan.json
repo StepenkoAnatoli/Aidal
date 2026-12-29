@@ -1,0 +1,116 @@
+{
+  "topic": "Facts the break test of Aidal PR 35 at 11be2f7 could not observe: which C++ errors SentencePiece 0.2.1's Python binding turns into exceptions, whether CPython 3.14's pathlib opens files through io.open, open()'s newline translation in text and binary mode, and SWIG's swigvarlink DeprecationWarning",
+  "notes": "Fill queries and urls BEFORE collecting - every scrape spends a credit. q is the search query, why records which unknown in research/DISCOVERY.md it closes, prefer lists the official domains that carry the fact. depth sets the scrapes per run (probe 2, quick 4, normal 10, deep 25); maxScrapes can only lower that.",
+  "depth": "normal",
+  "refreshDays": 30,
+  "limit": 8,
+  "perQuery": 3,
+  "maxScrapes": 10,
+  "prefer": [
+    "raw.githubusercontent.com/google/sentencepiece",
+    "raw.githubusercontent.com/python/cpython",
+    "raw.githubusercontent.com/swig/swig",
+    "github.com/swig/swig",
+    "github.com/python/cpython",
+    "docs.python.org"
+  ],
+  "queries": [],
+  "urls": [
+    {
+      "url": "https://raw.githubusercontent.com/google/sentencepiece/v0.2.1/python/src/sentencepiece/sentencepiece.i",
+      "why": "U-1: the SWIG interface at v0.2.1: its %exception handler, which C++ exceptions it catches and the Python exception it raises"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/google/sentencepiece/v0.2.1/python/src/sentencepiece/sentencepiece_wrap.cxx",
+      "why": "U-1: the generated wrapper at v0.2.1: every catch around the wrapped calls, the trainer's among them, and the SWIG version that generated it (U-4)"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/google/sentencepiece/v0.2.1/src/util.h",
+      "why": "U-1: the trainer's thread pool at v0.2.1: how it starts its threads (std::thread)"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/google/sentencepiece/v0.2.1/src/trainer_interface.cc",
+      "why": "U-1: the trainer at v0.2.1: where it schedules work on the thread pool"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.14.6/Lib/pathlib/__init__.py",
+      "why": "U-2: Path.open, read_text, read_bytes, write_text and write_bytes in CPython 3.14.6 (the 3.14 on this machine)"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/Lib/pathlib/_local.py",
+      "why": "U-2: the same methods in CPython 3.13.18 (CI's 3.13 here), for the comparison"
+    },
+    {
+      "url": "https://docs.python.org/3.14/whatsnew/3.14.html",
+      "why": "U-2: what 3.14 says it changed in pathlib, and the 3.14 release the documentation is built for"
+    },
+    {
+      "url": "https://docs.python.org/3.13/library/functions.html",
+      "why": "U-3: open()'s text and binary modes and its newline parameter, 3.13"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/swig/swig/master/CHANGES.current",
+      "why": "U-4: SWIG's changes since its last release: a swigvarlink __module__ fix, if there"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.14.11/Lib/pathlib/__init__.py",
+      "why": "U-2: Path.open, read_text, read_bytes, write_text and write_bytes at v3.14.11, the 3.14 release docs.python.org/3.14 is built for (E-07's title)"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/Lib/pathlib/_abc.py",
+      "why": "U-2: PathBase.read_text, read_bytes, write_text and write_bytes in 3.13.18, which 3.13's Path inherits or calls"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/Doc/builtins/functions.rst",
+      "why": "U-3: the source of the rendered 3.13 functions page (its source link names Doc/builtins/functions.rst on 3.13): open()'s text and binary modes and newline"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/Objects/typeobject.c",
+      "why": "U-4: where CPython 3.13.18 raises 'builtin type ... has no __module__ attribute', and under which condition"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/swig/swig/v4.3.0/CHANGES.current",
+      "why": "U-4: SWIG 4.3.0's changes (the version that generated sentencepiece 0.2.1's wrapper, E-02)"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/swig/swig/v4.3.1/CHANGES.current",
+      "why": "U-4: SWIG 4.3.1's changes: a swigvarlink __module__ fix, if there"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/swig/swig/v4.4.0/CHANGES.current",
+      "why": "U-4: SWIG 4.4.0's changes: a swigvarlink __module__ fix, if there"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/swig/swig/v4.5.0/CHANGES.current",
+      "why": "U-4: SWIG 4.5.0's changes: a swigvarlink __module__ fix, if there"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/Doc/library/io.rst",
+      "why": "U-3: binary I/O against text I/O, and whether binary mode translates newlines"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/Doc/library/os.rst",
+      "why": "U-3: os.linesep, the separator text mode writes for '\\n', on POSIX and on Windows"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/Doc/library/warnings.rst",
+      "why": "U-4: which warnings Python shows by default, DeprecationWarning's default filter, and -W"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/python/cpython/v3.13.18/Python/_warnings.c",
+      "why": "U-4: where a warning raised with no Python frame is reported (the '<sys>:0' of the torch job's line)"
+    },
+    {
+      "url": "https://github.com/swig/swig/issues/2881",
+      "why": "U-4: SWIG issue named by 4.4.0's DeprecationWarning fix: whether it points at a CPython issue or names the Python version that began warning"
+    },
+    {
+      "url": "https://github.com/swig/swig/issues/3061",
+      "why": "U-4: SWIG issue named by 4.4.0's DeprecationWarning fix: the swigvarlink warning's report"
+    },
+    {
+      "url": "https://github.com/swig/swig/issues/3160",
+      "why": "U-4: SWIG issue named by 4.4.0's DeprecationWarning fix"
+    }
+  ]
+}
