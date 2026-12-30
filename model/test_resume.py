@@ -111,6 +111,89 @@ class ResumeTest(unittest.TestCase):
             again = torch.load(Path(tmp) / "early.pt", map_location="cpu", weights_only=True)
             self.assertEqual(again["step"], 200)
 
+    def test_checkpoint_averaging_changes_no_training_result(self):
+        # Feed suggestion of 30 December 2026 (TrainBarbaricWay PR #12, item 4), approved by the owner as a
+        # draft: the average must be decided before a run, so it must be safe to switch on. With
+        # --average-from, the latest and best checkpoints must be exactly those of the same run without it.
+        with tempfile.TemporaryDirectory() as tmp:
+            corpus = write_records(Path(tmp) / "text.jsonl")
+            self.enterContext(approved_toy_run(tmp, corpus))
+
+            def run(name, steps, *extra):
+                argv = ["train.py", "--out", tmp, "--run", "test", "--name", name, "--corpus", str(corpus),
+                        "--ctx", "8", "--layers", "1", "--dim", "16", "--vocab-size", "320",
+                        "--steps", str(steps), "--schedule-steps", "300", "--patience", "0", *extra]
+                with patch.object(sys, "argv", argv), patch("train.os.cpu_count", return_value=1):
+                    train.main()
+                return torch.load(Path(tmp) / (name + ".pt"), map_location="cpu", weights_only=True)
+
+            load = lambda name: torch.load(Path(tmp) / name, map_location="cpu", weights_only=True)
+            self.addTypeEqualityFunc(torch.Tensor, lambda a, b, msg=None: self.assertTrue(torch.equal(a, b), msg))
+
+            def compare(a, b):
+                if isinstance(a, dict):
+                    self.assertEqual(a.keys(), b.keys())
+                    for key in a:
+                        compare(a[key], b[key])
+                elif isinstance(a, (list, tuple)):
+                    self.assertEqual(len(a), len(b))
+                    for x, y in zip(a, b):
+                        compare(x, y)
+                else:
+                    self.assertEqual(a, b)
+
+            for flags in ([], ["--muon"]):
+                with self.subTest(flags=flags):
+                    plain = run("plain", 300, *flags)
+                    averaged = run("avg", 300, "--average-from", "100", *flags)
+                    # 1. training is untouched: every key a run without averaging saves is identical
+                    self.assertEqual(averaged.pop("average_from"), 100)
+                    average = averaged.pop("average")
+                    compare(plain, averaged)
+                    compare(load("plain-best.pt"), {k: v for k, v in load("avg-best.pt").items()
+                                                    if k not in ("average", "average_from")})
+                    self.assertFalse((Path(tmp) / "plain-avg.pt").exists())
+                    # 2. the average is the mean of the weights at steps 100, 200 and 300
+                    states = []
+                    for steps, extra in ((100, []), (100, ["--resume"]), (100, ["--resume"])):
+                        states.append(run("seg", steps, *extra, *flags)["state"])
+                    compare(states[-1], plain["state"])
+                    avg_file = load("avg-avg.pt")
+                    self.assertEqual(avg_file["average_of"], {"count": 3, "from_step": 100, "to_step": 300})
+                    self.assertEqual(avg_file["step"], 300)
+                    self.assertEqual(average["count"], 3)
+                    for key, value in avg_file["state"].items():
+                        expected = sum(s[key] for s in states) / 3
+                        self.assertTrue(torch.allclose(value, expected, atol=1e-6), key)
+                        self.assertTrue(torch.equal(value, average["state"][key]), key)
+                    self.assertFalse(torch.equal(avg_file["state"]["emb.weight"], plain["state"]["emb.weight"]))
+                    # 3. a run stopped at step 150 and resumed ends with the same checkpoint and average
+                    run("split", 150, "--average-from", "100", *flags)
+                    resumed = run("split", 150, "--resume", "--average-from", "100", *flags)
+                    compare(resumed, {**plain, "average_from": 100, "average": average})
+                    compare(load("split-avg.pt"), avg_file)
+                    # 4. the average cannot be switched on, off or moved halfway through a run
+                    with self.assertRaisesRegex(ValueError, "average-from"):
+                        run("split", 1, "--resume", *flags)
+                    with self.assertRaisesRegex(ValueError, "average-from"):
+                        run("plain", 1, "--resume", "--average-from", "100", *flags)
+                    for leftover in Path(tmp).glob("*.pt"):
+                        leftover.unlink()
+
+            # Codex's review of 1aa674c: with a horizon off the hundreds, a run stopped there averaged one
+            # more checkpoint than the same run straight through. Averages are taken every 100 steps only.
+            # (The best-checkpoint bookkeeping has the same horizon quirk and is left as it was, so only the
+            # weights and the average are compared here.)
+            def odd(name, steps, *extra):
+                return run(name, steps, "--average-from", "100", "--schedule-steps", "150", *extra)
+            straight = odd("odd", 300)
+            odd("oddsplit", 150)
+            resumed = odd("oddsplit", 150, "--resume")
+            self.assertEqual(load("odd-avg.pt")["average_of"], {"count": 3, "from_step": 100, "to_step": 300})
+            compare(resumed["state"], straight["state"])
+            compare(resumed["average"], straight["average"])
+            compare(load("oddsplit-avg.pt"), load("odd-avg.pt"))
+
 
 if __name__ == "__main__":
     unittest.main()
