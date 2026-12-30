@@ -464,3 +464,19 @@ Details in [EVALUATION.md](EVALUATION.md#business-benchmark-v2-2026-12-22-frozen
   a bilingual tokenizer, multi-step tool use and business capabilities, as runs
   that change one thing at a time. Design only; which change comes first waits
   for the re-scoring results.
+
+## Checkpoint averaging (opt-in, 30 December 2026)
+
+`train.py --average-from STEP` keeps a uniform average of the weights at every
+scheduled evaluation from `STEP` on (every 100 steps and the schedule horizon)
+and saves it as `<name>-avg.pt`, beside `aidal.pt` and `aidal-best.pt`, with its
+own validation loss on the same fixed validation batches. It is off by default.
+It is only recorded: the latest and best checkpoints are byte-for-byte the same
+weights, optimizer and random state as a run without it, and a stopped run
+resumes the same average (`test_resume.py`,
+`test_checkpoint_averaging_changes_no_training_result`). It cannot be switched
+on, off or moved on a resume, so it has to be in the run's command from the
+start. `<name>-avg.pt` loads like `aidal-best.pt` for evaluation and is not
+resumable. Whether the average scores better than the best checkpoint is not
+measured: no run has used it yet. The idea is a feed suggestion
+(TrainBarbaricWay PR #12, item 4); the owner approved trying it as a draft.

@@ -9,7 +9,7 @@ eval) that scales to adapters/distillation/bigger runs in research/OWN-MODEL.md 
   node model/build-corpus.cjs
   python3 model/train.py [--steps 1500] [--out model/build]
 """
-import argparse, json, math, os, random, re, time
+import argparse, copy, json, math, os, random, re, time
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -154,6 +154,10 @@ def main():
                          "checkpoint, and a resume keeps it. Several seeds measure run-to-run noise")
     ap.add_argument("--min-delta", type=float, default=0.0,
                     help="minimum val improvement that resets early-stopping patience")
+    ap.add_argument("--average-from", type=int, default=0,
+                    help="from this step on, keep a uniform average of the weights at every scheduled evaluation "
+                         "(every 100 steps and the schedule horizon) and save it as <name>-avg.pt; 0 (default) is off. "
+                         "The average is only recorded: it never changes training, the latest or the best checkpoint")
     args = ap.parse_args()
     if args.dim < 16 or args.dim % 16 or args.layers < 1:
         ap.error("eight RoPE heads require a positive multiple of 16 for dim and positive layers")
@@ -165,6 +169,8 @@ def main():
         ap.error("--steps must be positive")
     if args.patience < 0 or args.min_delta < 0:
         ap.error("--patience and --min-delta must be non-negative")
+    if args.average_from < 0:
+        ap.error("--average-from must be 0 (off) or a positive step")
     torch.set_num_threads(max(1, os.cpu_count() or 1))
     seed = 7 if args.seed is None else args.seed  # a resume restores the saved random state over this
     random.seed(seed); torch.manual_seed(seed)
@@ -267,6 +273,8 @@ def main():
         if args.seed is not None and args.seed != saved_seed:
             raise ValueError(f"cannot change seed on resume (the run used {saved_seed})")
         seed = saved_seed
+        if ckpt.get("average_from", 0) != args.average_from:
+            raise ValueError(f"cannot change --average-from on resume (the run used {ckpt.get('average_from', 0)})")
         model.load_state_dict(ckpt["state"])
         print(f"resumed from step {ckpt['step']} val {ckpt['val_loss']:.3f}", flush=True)
         if ckpt.get("early_stopped"):
@@ -347,15 +355,23 @@ def main():
         return x.to(device), y.to(device)
 
     @torch.no_grad()
-    def val_loss():
-        model.eval(); losses = []
+    def val_loss(m=model):
+        m.eval(); losses = []
         eval_rng = torch.Generator().manual_seed(12345)
         for _ in range(20):
             x, y = get_batch(val, eval_rng)
             with torch.autocast(device, dtype=torch.bfloat16, enabled=device == "cpu"):
-                losses.append(F.cross_entropy(model(x).reshape(-1, len(vocab)), y.reshape(-1)).item())
-        model.train()
+                losses.append(F.cross_entropy(m(x).reshape(-1, len(vocab)), y.reshape(-1)).item())
+        m.train()
         return sum(losses) / len(losses)
+
+    # Checkpoint averaging (--average-from): a uniform mean of the weights at each scheduled evaluation
+    # from that step on. It is kept on the CPU, read-only with respect to training: it draws no random
+    # numbers (the evaluation model is a deepcopy, and val_loss uses its own generator), so the latest
+    # and best checkpoints are identical with and without it (test_resume.py). It rides in every
+    # checkpoint so a resumed run continues the same average.
+    average = ckpt.get("average") if ckpt else None
+    avg_model = None
 
     # Best-checkpoint / early-stopping state persists in every checkpoint so a
     # resumed run continues the same patience count. Only scheduled evaluations
@@ -396,6 +412,25 @@ def main():
                     evals_since_best += 1
             early_stopped = bool(args.patience and scheduled_eval
                                  and evals_since_best >= args.patience)
+            avg_val = None
+            if args.average_from and scheduled_eval and step >= args.average_from:
+                current = {k: v.detach().to("cpu", copy=True) for k, v in model.state_dict().items()}
+                if average is None:
+                    average = {"state": current, "count": 1, "from_step": step, "to_step": step}
+                else:
+                    n = average["count"] + 1
+                    for k, v in current.items():
+                        if v.is_floating_point():
+                            average["state"][k] += (v - average["state"][k]) / n
+                        else:
+                            average["state"][k] = v
+                    average.update(count=n, to_step=step)
+                if avg_model is None:
+                    avg_model = copy.deepcopy(model)
+                avg_model.load_state_dict(average["state"])
+                avg_val = val_loss(avg_model)
+                print(f"  average of {average['count']} checkpoints (steps {average['from_step']} to {step}) "
+                      f"val {avg_val:.3f}", flush=True)
             payload = {"state": model.state_dict(), "vocab": vocab, "ctx": ctx,
                         "step": step, "val_loss": vl, "dim": args.dim, "layers": args.layers, "seed": seed,
                         "tokenizer_sha256": token_meta["model_sha256"], "train_sha256": train_hash,
@@ -411,9 +446,21 @@ def main():
                         "rng": torch.get_rng_state(), "py_rng": random.getstate(),
                         "run": args.run, "approved_run_sha256": policy_gate.run_sha256(run),
                         "parent_sha256": run.get("parent_sha256"), "data_notice": data_notice}
+            if args.average_from:
+                payload.update(average_from=args.average_from, average=average)
             checkpoint_path = os.path.join(args.out, args.name + ".pt")
             torch.save(payload, checkpoint_path + ".tmp")
             os.replace(checkpoint_path + ".tmp", checkpoint_path)
+            if avg_val is not None:
+                # loadable like aidal-best.pt for evaluation; not resumable (no optimizer or random state)
+                avg_payload = {k: payload[k] for k in ("vocab", "ctx", "dim", "layers", "seed", "tokenizer_sha256",
+                                                        "train_sha256", "validation_sha256", "run",
+                                                        "approved_run_sha256", "parent_sha256", "data_notice")}
+                avg_payload.update(state=average["state"], step=step, val_loss=avg_val,
+                                   average_of={k: average[k] for k in ("count", "from_step", "to_step")})
+                avg_path = os.path.join(args.out, args.name + "-avg.pt")
+                torch.save(avg_payload, avg_path + ".tmp")
+                os.replace(avg_path + ".tmp", avg_path)
             if improved:
                 best_path = os.path.join(args.out, args.name + "-best.pt")
                 torch.save(payload, best_path + ".tmp")
