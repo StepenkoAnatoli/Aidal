@@ -155,8 +155,8 @@ def main():
     ap.add_argument("--min-delta", type=float, default=0.0,
                     help="minimum val improvement that resets early-stopping patience")
     ap.add_argument("--average-from", type=int, default=0,
-                    help="from this step on, keep a uniform average of the weights at every scheduled evaluation "
-                         "(every 100 steps and the schedule horizon) and save it as <name>-avg.pt; 0 (default) is off. "
+                    help="from this step on, keep a uniform average of the weights every 100 steps "
+                         "and save it as <name>-avg.pt; 0 (default) is off. "
                          "The average is only recorded: it never changes training, the latest or the best checkpoint")
     args = ap.parse_args()
     if args.dim < 16 or args.dim % 16 or args.layers < 1:
@@ -365,8 +365,7 @@ def main():
         m.train()
         return sum(losses) / len(losses)
 
-    # Checkpoint averaging (--average-from): a uniform mean of the weights at each scheduled evaluation
-    # from that step on. It is kept on the CPU, read-only with respect to training: it draws no random
+    # Checkpoint averaging (--average-from): a uniform mean of the weights every 100 steps from that step on. It is kept on the CPU, read-only with respect to training: it draws no random
     # numbers (the evaluation model is a deepcopy, and val_loss uses its own generator), so the latest
     # and best checkpoints are identical with and without it (test_resume.py). It rides in every
     # checkpoint so a resumed run continues the same average.
@@ -413,7 +412,10 @@ def main():
             early_stopped = bool(args.patience and scheduled_eval
                                  and evals_since_best >= args.patience)
             avg_val = None
-            if args.average_from and scheduled_eval and step >= args.average_from:
+            # every 100 steps only: unlike scheduled_eval, never the schedule horizon, which this branch reaches
+            # only when it ends an invocation, so a stopped and resumed run would average one more checkpoint
+            # (Codex's review of 1aa674c)
+            if args.average_from and step % 100 == 0 and step >= args.average_from:
                 current = {k: v.detach().to("cpu", copy=True) for k, v in model.state_dict().items()}
                 if average is None:
                     average = {"state": current, "count": 1, "from_step": step, "to_step": step}

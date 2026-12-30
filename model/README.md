@@ -467,9 +467,9 @@ Details in [EVALUATION.md](EVALUATION.md#business-benchmark-v2-2026-12-22-frozen
 
 ## Checkpoint averaging (opt-in, 30 December 2026)
 
-`train.py --average-from STEP` keeps a uniform average of the weights at every
-scheduled evaluation from `STEP` on (every 100 steps and the schedule horizon)
-and saves it as `<name>-avg.pt`, beside `aidal.pt` and `aidal-best.pt`, with its
+`train.py --average-from STEP` keeps a uniform average of the weights every
+100 steps from `STEP` on (not at a schedule horizon off the hundreds, so a
+stopped and resumed run averages the same checkpoints) and saves it as `<name>-avg.pt`, beside `aidal.pt` and `aidal-best.pt`, with its
 own validation loss on the same fixed validation batches. It is off by default.
 It is only recorded: the latest and best checkpoints are byte-for-byte the same
 weights, optimizer and random state as a run without it, and a stopped run

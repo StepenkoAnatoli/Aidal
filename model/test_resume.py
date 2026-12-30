@@ -180,6 +180,20 @@ class ResumeTest(unittest.TestCase):
                     for leftover in Path(tmp).glob("*.pt"):
                         leftover.unlink()
 
+            # Codex's review of 1aa674c: with a horizon off the hundreds, a run stopped there averaged one
+            # more checkpoint than the same run straight through. Averages are taken every 100 steps only.
+            # (The best-checkpoint bookkeeping has the same horizon quirk and is left as it was, so only the
+            # weights and the average are compared here.)
+            def odd(name, steps, *extra):
+                return run(name, steps, "--average-from", "100", "--schedule-steps", "150", *extra)
+            straight = odd("odd", 300)
+            odd("oddsplit", 150)
+            resumed = odd("oddsplit", 150, "--resume")
+            self.assertEqual(load("odd-avg.pt")["average_of"], {"count": 3, "from_step": 100, "to_step": 300})
+            compare(resumed["state"], straight["state"])
+            compare(resumed["average"], straight["average"])
+            compare(load("oddsplit-avg.pt"), load("odd-avg.pt"))
+
 
 if __name__ == "__main__":
     unittest.main()
